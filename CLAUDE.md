@@ -49,3 +49,6 @@ Samples already provided (builder brochures, for extraction testing):
 - Excel schema / column names.
 - NoBroker brand assets (logo, colours, fonts), about-us and why-us copy, stats.
 - Output format: PDF only, or also web/HTML?
+
+## Design reference (decided)
+Use the design elements (not the page format) of the NoBroker x Raymond Ten X Habitat brochure: Montserrat tracked-caps titles, Cormorant Garamond italic taglines, red #E02B35 / gold #C9A24B / ink #14171F, cream cards, arch and circular image crops, gold hairlines, red cover band. Generator: `brochure/build.py` (see README.md).

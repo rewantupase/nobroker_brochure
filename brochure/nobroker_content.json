@@ -1,14 +1,16 @@
 {
  "web": "www.nobroker.in",
- "phone": "+91 00000 00000",
- "email": "resale@nobroker.in",
- "stats": [["XX+", "Happy clients"], ["XX+", "Resale homes sold"], ["XX+", "Societies covered"], ["XX", "Cities"]],
- "about": "NoBroker Resale helps you buy a home directly from verified owners. Every listing is legally checked and we support you with paperwork and home loans. [PLACEHOLDER COPY: replace with approved NoBroker text and stats]",
+ "phone": "[PHONE]",
+ "email": "[EMAIL]",
+ "cover_headline": "Directly from owners.",
+ "cover_sub": "Verified homes. Zero brokerage.",
+ "why_sub": "No broker. No brokerage. Just home.",
+ "about": "[PLACEHOLDER: replace with approved NoBroker about text] NoBroker connects home buyers directly with owners, so there is no brokerage to pay.",
  "why": [
-  {"title": "Verified listings", "text": "Owners and documents are checked before a home is listed."},
-  {"title": "End-to-end support", "text": "Legal checks, paperwork and registration handled with you."},
-  {"title": "Home loan help", "text": "Assistance with loan approval from leading banks."},
-  {"title": "Transparent pricing", "text": "Price per unit and society averages shown upfront."}
+  {"title": "Directly from owners", "text": "Homes listed by the people who own them. No middlemen in between."},
+  {"title": "Zero brokerage", "text": "You deal with the owner, so there is no broker fee to pay."},
+  {"title": "Verified homes", "text": "Listings are checked before they reach this brochure."},
+  {"title": "Society-level view", "text": "See every available layout, price and unit in one society, in one place."}
  ],
- "closing": "A better way to buy resale homes"
+ "closing": "No broker. No brokerage. Just home."
 }

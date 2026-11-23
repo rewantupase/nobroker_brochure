@@ -36,6 +36,8 @@ f.append(["C", 3, "images/plan_C.svg", "", ""])
 a = wb.create_sheet("amenities"); a.append(["name", "category"])
 for cat, items in {"Sports": ["Swimming pool", "Tennis court", "Basketball court", "Cricket net"], "Wellness": ["Gym", "Yoga deck", "Jogging track"], "Community": ["Clubhouse", "Party hall", "Co-working lounge", "Kids play area", "Amphitheatre"]}.items():
     for i in items: a.append([i, cat])
+lo = wb.create_sheet("location"); lo.append(["category", "name", "time"])
+for r in [["Metro", "Sample Metro Station", "7 min"], ["Malls", "Sample Mall", "5 min"], ["Schools", "Sample Public School", "9 min"], ["Hospitals", "Sample City Hospital", "6 min"], ["Highways", "Sample Expressway", "10 min"]]: lo.append(r)
 nb = wb.create_sheet("nearby"); nb.append(["name", "locality", "image", "count_2bhk", "count_3bhk", "median_2bhk_lac"])
 for r in [["Sample Park", "Whitefield", "", 14, 9, 110], ["Sample Gardens", "Varthur", "", 22, 11, 96], ["Sample Court", "Marathahalli", "", 8, 5, 125], ["Sample Residency", "Hoodi", "", 17, 12, 105]]: nb.append(r)
 wb.save(D / "sample_society.xlsx"); print("wrote", D / "sample_society.xlsx")
