@@ -54,6 +54,7 @@ for k, v in dict(
     about_society="Ten X Habitat is a gated community on Pokhran Road, Thane West. It blends sustainable design with modern architecture, with quick access to the Eastern Express Highway, Ghodbunder Road and the Mumbai-Nashik Highway.",
     cover_image="images/cover.jpg", hero_image="images/tower.jpg", site_plan_image="images/masterplan.jpg", back_image="images/back.jpg",
     developer_logo="images/raymond_logo.png", society_logo="images/tenx_logo.png",
+    amenities_count="50+",
     nearby_note="Illustrative cards. Replace with NoBroker inventory.").items(): ws.append([k, v])
 h = wb.create_sheet("highlights"); h.append(["value", "label"])
 for r in [["14", "acres of planned, gated development"], ["1,500", "trees in the central landscaping"], ["50+", "amenities for every age group"], ["25,000", "sq ft clubhouse with pool, courts and studios"]]: h.append(r)
@@ -67,11 +68,12 @@ for i, l in enumerate(units, 1):
 f = wb.create_sheet("floor_plans"); f.append(["floor_plan_type", "bhk", "plan_image", "rooms", "vastu"])
 f.append(["1 BHK", 1, None, None, "Unit entries as per Vaastu. Ask us for the facing of a specific home."])
 f.append(["2 BHK", 2, None, None, "Unit entries as per Vaastu. Ask us for the facing of a specific home."])
-a = wb.create_sheet("amenities"); a.append(["name", "category"])
+a = wb.create_sheet("amenities"); a.append(["name", "category", "image"])
+photos = {"Tennis courts": "images/am_tennis.jpg", "Hammock garden": "images/am_hammock.jpg", "Jogging track": "images/am_jogging.jpg", "Senior plaza": "images/am_senior.jpg"}
 for cat, items in {"Sports": ["Tennis courts", "Swimming pool", "Cricket practice pitch", "Cycling track", "Skate rink", "Jogging track"],
                    "Wellness": ["Gymnasium", "Yoga & meditation zone", "Reflexology path", "Butterfly garden", "Hammock garden"],
                    "Community": ["Music & dance zone", "Arts & crafts zone", "Central library", "Senior plaza", "25,000 sq ft clubhouse"]}.items():
-    for i in items: a.append([i, cat])
+    for i in items: a.append([i, cat, photos.get(i)])
 lo = wb.create_sheet("location"); lo.append(["category", "name", "time"])
 for cat, items in {"Metro": [("Majiwada Junction", 2), ("Cadbury Junction", 3), ("Teenhath Naka", 7), ("Thane Station", 10)],
                    "Malls": [("Lake Shore Mall", 2), ("Korum Mall", 5), ("R Mall", 12), ("Hypercity", 17)],
@@ -79,6 +81,7 @@ for cat, items in {"Metro": [("Majiwada Junction", 2), ("Cadbury Junction", 3), 
                    "Hospitals": [("Jupiter Hospital", 2), ("Bethany Hospital", 10), ("Titan Hospital", 10)],
                    "Highways": [("Mulund via Eastern Express Highway", 2), ("Kalyan-Bhiwandi via Mumbai-Nashik Highway", 5), ("Borivali via Ghodbunder Road", 10)]}.items():
     for n, t in items: lo.append([cat, n, f"{t} min"])
-nb = wb.create_sheet("nearby"); nb.append(["name", "locality", "image", "count_2bhk", "count_3bhk", "median_2bhk_lac"])
-for r in [["Nearby Society A", "Thane West", None, 18, 7, 150], ["Nearby Society B", "Ghodbunder Road", None, 24, 12, 135], ["Nearby Society C", "Majiwada", None, 11, 6, 170], ["Nearby Society D", "Kolshet Road", None, 15, 9, 145]]: nb.append(r)
+nb = wb.create_sheet("nearby"); nb.append(["name", "locality", "image", "count_2bhk", "from_2bhk_lac", "count_3bhk", "from_3bhk_lac", "count_4bhk", "from_4bhk_lac"])
+for r in [["Nearby Society A", "Thane West", None, 18, 112, 7, 185, 2, 310], ["Nearby Society B", "Ghodbunder Road", None, 24, 101, 12, 160, None, None],
+          ["Nearby Society C", "Majiwada", None, 11, 128, 6, 205, 3, 340], ["Nearby Society D", "Kolshet Road", None, 15, 109, 9, 172, 1, 295]]: nb.append(r)
 wb.save(D / "raymond_ten_x_habitat.xlsx"); print("wrote", D / "raymond_ten_x_habitat.xlsx")

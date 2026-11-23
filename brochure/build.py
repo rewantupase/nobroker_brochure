@@ -10,8 +10,6 @@ import openpyxl
 from jinja2 import Environment, FileSystemLoader
 
 HERE = Path(__file__).parent
-CHUNK = 44          # units per "available homes" page (2 columns x 22)
-INLINE_MAX = 10     # a type with <= this many units lists them on its details page
 
 def rows(wb, name):
     if name not in wb.sheetnames: return []
@@ -65,11 +63,13 @@ def build(xlsx, out_stem):
         fl = [u["floor"] for u in us if isinstance(u["floor"], int)]
         fc = Counter(u["facing"] for u in us if u["facing"] != "–"); total = sum(fc.values()) or 1
         rng = lambda a, f=str: (f"{f(min(a))}–{f(max(a))}" if a and min(a) != max(a) else (f(a[0]) if a else "–"))
-        chunks = [us[i:i + CHUNK] for i in range(0, len(us), CHUNK)] if len(us) > INLINE_MAX else []
+        pk = Counter(str(u["parking"]) for u in us if u["parking"])
+        avg = statistics.mean(pr) if pr else 0
         plans.append(dict(
             type=t, bhk=int(num(m.get("bhk")) or num(us[0].get("bhk")) or 0), plan_image=resolve(m.get("plan_image"), base),
             rooms=[[x.strip() for x in r.split("|")] for r in str(m.get("rooms") or "").split(";") if r.strip()],
-            vastu=m.get("vastu") or "", units=us, inline=len(us) <= INLINE_MAX, chunks=chunks,
+            vastu=m.get("vastu") or "", units=us, parking=pk.most_common(), high_floor=sum(1 for f in fl if f >= 20),
+            saving=(lambda v: f"₹{v:.1f} L" if v < 100 else price(v))(avg * c.get('brokerage_rate', 0.01)) if avg else '–',
             area_label=rng(ar), floors=rng(fl), avg_price=price(statistics.mean(pr)) if pr else "–",
             pmin=price(min(pr)) if pr else "–", pmax=price(max(pr)) if pr else "–",
             price_range=(f"{price(min(pr))} – {price(max(pr))}" if pr and min(pr) != max(pr) else (price(pr[0]) if pr else "–")),
@@ -78,8 +78,10 @@ def build(xlsx, out_stem):
             top_facing=fc.most_common(1)[0][0] if fc else "–"))
     plans.sort(key=lambda p: (p["bhk"], p["type"]))
 
-    amen = OrderedDict()
-    for a in rows(wb, "amenities"): amen.setdefault(a.get("category") or "Amenities", []).append(a["name"])
+    amen = OrderedDict(); amen_photos = []
+    for a in rows(wb, "amenities"):
+        amen.setdefault(a.get("category") or "Amenities", []).append(a["name"])
+        if resolve(a.get("image"), base): amen_photos.append(dict(name=a["name"], image=resolve(a["image"], base)))
     location = OrderedDict()
     for r in rows(wb, "location"): location.setdefault(r.get("category") or "Nearby", []).append(dict(name=r["name"], time=r.get("time", "")))
     features = [dict(title=r["title"], text=r.get("text", "")) for r in rows(wb, "features")]
@@ -90,17 +92,25 @@ def build(xlsx, out_stem):
             if s.get(k): highlights.append((f"{s[k]}{v}", l))
     nearby = []
     for n in rows(wb, "nearby"):
-        med = num(n.get("median_2bhk_lac"))
-        # Rule as briefed: starting 2 BHK price = 25% below the median (definition to be confirmed)
-        nearby.append(dict(name=n["name"], locality=n.get("locality", ""), image=resolve(n.get("image"), base),
-                           n2=n.get("count_2bhk") or 0, n3=n.get("count_3bhk") or 0, start=price(med * 0.75) if med else ""))
+        rs = []
+        for b in (1, 2, 3, 4, 5):
+            cnt = n.get(f"count_{b}bhk"); frm = num(n.get(f"from_{b}bhk_lac")); med = num(n.get(f"median_{b}bhk_lac"))
+            # Starting price: given directly, else 25% below the median as briefed (definition to be confirmed)
+            start = frm if frm else (med * 0.75 if med else None)
+            if cnt or start: rs.append(dict(bhk=b, count=int(cnt or 0), price=price(start) if start else "–"))
+        nearby.append(dict(name=n["name"], locality=n.get("locality", ""), image=resolve(n.get("image"), base), rows=rs))
+    def mins(t):
+        try: return float(str(t).split()[0])
+        except (ValueError, IndexError): return 999
+    allloc = [dict(cat=k, **i) for k, v in location.items() for i in v]
+    nearest = min(allloc, key=lambda i: mins(i["time"])) if allloc else None
 
     allp = [u["price_lac"] for u in units if u["price_lac"]]; alla = [u["area_sqft"] for u in units if u["area_sqft"]]
     bhks = sorted({int(num(u.get("bhk")) or 0) for u in units} - {0})
     cover_bhk = (" & ".join(map(str, bhks)) + " BHK") if bhks else ""
     amen_count = sum(len(v) for v in amen.values())
     html = Environment(loader=FileSystemLoader(HERE / "templates")).get_template("brochure.html.j2").render(
-        s=s, c=c, highlights=highlights[:6], features=features[:4], gallery=gallery[:3], amenities=amen, amen_count=amen_count,
+        s=s, c=c, highlights=highlights[:6], amen_photos=amen_photos[:4], amen_flat=[a for v in amen.values() for a in v], nearest=nearest, features=features[:4], gallery=gallery[:3], amenities=amen, amen_count=amen_count,
         location=location, plans=plans, nearby=nearby, cover_bhk=cover_bhk, units_count=len(units),
         from_price=price(min(allp)) if allp else "", area_range=(f"{min(alla)}–{max(alla)}" if alla else ""),
         has_tower=has_tower, has_parking=has_parking)

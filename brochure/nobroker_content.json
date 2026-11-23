@@ -2,14 +2,28 @@
  "web": "www.nobroker.in",
  "phone": "[PHONE]",
  "email": "[EMAIL]",
+ "tagline": "World's Largest NoBrokerage Property Site",
  "cover_headline": "Directly from owners.",
  "cover_sub": "Verified homes. Zero brokerage.",
- "about": "NoBroker connects home buyers directly with verified owners, so you save brokerage. [PLACEHOLDER: replace with approved NoBroker about text]",
+ "why_intro": "Buy your next home directly from its owner. No broker in between, no brokerage to pay.",
  "why": [
-  {"icon": "nobroker", "title": "Avoid brokers", "text": "We directly connect you to verified owners to save brokerage."},
-  {"icon": "listing", "title": "Society-level view", "text": "Every available layout, price and home in this society, in one place."},
-  {"icon": "house", "title": "Shortlist without visits", "text": "Extensive information makes it easy to decide before you go."},
-  {"icon": "agreement", "title": "Paperwork assistance", "text": "Assistance with agreement and paperwork. [CONFIRM scope]"}
+  {"icon": "why_avoidbrokers.png", "title": "Avoid Brokers", "text": "We directly connect you to verified owners to save brokerage."},
+  {"icon": "why_freelisting.png", "title": "Free Listing", "text": "Easy listing process. Also using WhatsApp."},
+  {"icon": "why_shortlist.png", "title": "Shortlist without Visit", "text": "Extensive information makes it easy."},
+  {"icon": "why_rentalagreement.png", "title": "Agreement & Paperwork", "text": "Assistance with sale agreement and paperwork."}
  ],
+ "stats_title": "We Make A Difference",
+ "stats": [["₹130 cr+", "Brokerage saved monthly"], ["30 Lakh+", "Customers connected monthly"], ["2 Lakh+", "New listings monthly"]],
+ "stats_source": "Figures as shown on nobroker.in.",
+ "services_title": "Everything after you find your home",
+ "services": [
+  {"icon": "home_loan.png", "name": "Home Loan"},
+  {"icon": "sale_agreement.png", "name": "Sale Agreement"},
+  {"icon": "property_legal_services.png", "name": "Legal Services"},
+  {"icon": "packers_movers.png", "name": "Packers & Movers"},
+  {"icon": "painting_cleaning.png", "name": "Painting & Cleaning"},
+  {"icon": "home_interiors.svg", "name": "Home Interiors"}
+ ],
+ "brokerage_rate": 0.01,
  "closing": "No broker. No brokerage. Just home."
 }

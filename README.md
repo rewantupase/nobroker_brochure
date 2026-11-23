@@ -24,11 +24,13 @@ python3 brochure/build.py sample_data/raymond/raymond_ten_x_habitat.xlsx -o outp
 Images: relative path (to the workbook) or http(s) URL. Missing image = placeholder, layout unchanged.
 
 ## Pages
-Cover · Why NoBroker + About · The Community · Masterplan · Amenities · Location · Inside the homes · per floor-plan type: layout, details, available-homes list · Similar societies · Thank you.
+Cover · Why use NoBroker · The Community · Masterplan & connectivity · Amenities (photo mosaic) · Inside the homes · per floor-plan type: layout + "what you get" overview · Similar societies · Thank you + NoBroker services.
 
-Design: NoBroker white + red theme (`#FD3752`) in the style of nobroker.in: line-and-circle section heads, red outlined stat circles, grey bands, line icons, red CTAs. Logo: `brochure/assets/nobroker-logo.png` (201px wide, replace with a high-res or SVG logo for print). Optional `society` keys: cover_image, developer, developer_logo, society_logo, address, about_society, location_map, back_image, nearby_note. Unit list columns used when present: tower, parking.
+## Optional inputs
+- `society` keys: cover_image, hero_image, site_plan_image, back_image, developer, developer_logo, address, tagline, about_society, amenities_count (e.g. "50+"), nearby_note.
+- `amenities.image`: first 4 photos go in the mosaic.
+- `location` (category, name, time): shown on the masterplan page; the shortest time becomes the red highlight.
+- `nearby`: count_Nbhk with from_Nbhk_lac (starting price) or median_Nbhk_lac (starting price = 75% of median), N = 1..5.
 
-## Placeholders to replace
-- `brochure/nobroker_content.json`: phone, stats, about copy (marked placeholder).
-- Why-page copy and About text in `nobroker_content.json` (marked placeholder).
-- Nearby "2 BHK from" = 75% of the given median (25% below median, as briefed; to be confirmed).
+## Brand
+Red `#FD3752`, ink `#222`, teal `#009587`, Source Sans 3; logo SVG, "Why" copy, stats and service icons from nobroker.in (`brochure/assets/`). Copy lives in `brochure/nobroker_content.json`; phone and email are placeholders. Brokerage saving uses `brokerage_rate` (default 1%).
