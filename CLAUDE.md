@@ -52,6 +52,7 @@ Samples already provided (builder brochures, for extraction testing):
 
 ## Design reference (decided)
 NoBroker brand from nobroker.in (red #FD3752, ink #222, teal #009587, Source Sans 3, official SVG logo, real "Why use NoBroker" copy and stats).
-Shape language: CURVES, not boxes. Arches, circles, pills, curved panels, translucent red layers, thin line circles (user's green arch reference + red editorial reference).
+Shape language: rounded boxes with soft corners (14-32px radius). NO circles, arches or ring decorations (user rejected them). Every page is a flex column whose main photo grows to fill space: no empty areas.
+Buyer-first content: how buying works (4 steps), per-BHK count, average price, indicative EMI, size, facing, parking, vastu, amenities, close-by times, brokerage saved.
 Pages: cover (no listing count: it changes) · Why use NoBroker (fixed brand page) · The Community · Masterplan + connectivity (no separate location page) · Amenities (photo + text side by side, alternating) · per floor-plan type: layout + "what you get" overview (no unit price list) · Similar societies (1-5 BHK counts and starting prices) · Thank you (fixed brand page with NoBroker services). No "Inside the homes" page.
 Pages 2 and the last are the same in every brochure and carry the brand identity. Generator: `brochure/build.py` (see README.md).

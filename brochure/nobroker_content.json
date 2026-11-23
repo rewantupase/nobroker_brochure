@@ -7,23 +7,93 @@
  "cover_sub": "Verified homes. Zero brokerage.",
  "why_intro": "Buy your next home directly from its owner. No broker in between, no brokerage to pay.",
  "why": [
-  {"icon": "why_avoidbrokers.png", "title": "Avoid Brokers", "text": "We directly connect you to verified owners to save brokerage."},
-  {"icon": "why_freelisting.png", "title": "Free Listing", "text": "Easy listing process. Also using WhatsApp."},
-  {"icon": "why_shortlist.png", "title": "Shortlist without Visit", "text": "Extensive information makes it easy."},
-  {"icon": "why_rentalagreement.png", "title": "Agreement & Paperwork", "text": "Assistance with sale agreement and paperwork."}
+  {
+   "icon": "why_avoidbrokers.png",
+   "title": "Avoid Brokers",
+   "text": "We directly connect you to verified owners to save brokerage."
+  },
+  {
+   "icon": "why_freelisting.png",
+   "title": "Free Listing",
+   "text": "Easy listing process. Also using WhatsApp."
+  },
+  {
+   "icon": "why_shortlist.png",
+   "title": "Shortlist without Visit",
+   "text": "Extensive information makes it easy."
+  },
+  {
+   "icon": "why_rentalagreement.png",
+   "title": "Agreement & Paperwork",
+   "text": "Assistance with sale agreement and paperwork."
+  }
  ],
  "stats_title": "We Make A Difference",
- "stats": [["₹130 cr+", "Brokerage saved monthly"], ["30 Lakh+", "Customers connected monthly"], ["2 Lakh+", "New listings monthly"]],
+ "stats": [
+  [
+   "₹130 cr+",
+   "Brokerage saved monthly"
+  ],
+  [
+   "30 Lakh+",
+   "Customers connected monthly"
+  ],
+  [
+   "2 Lakh+",
+   "New listings monthly"
+  ]
+ ],
  "stats_source": "Figures as shown on nobroker.in.",
  "services_title": "Everything after you find your home",
  "services": [
-  {"icon": "home_loan.png", "name": "Home Loan"},
-  {"icon": "sale_agreement.png", "name": "Sale Agreement"},
-  {"icon": "property_legal_services.png", "name": "Legal Services"},
-  {"icon": "packers_movers.png", "name": "Packers & Movers"},
-  {"icon": "painting_cleaning.png", "name": "Painting & Cleaning"},
-  {"icon": "home_interiors.svg", "name": "Home Interiors"}
+  {
+   "icon": "home_loan.png",
+   "name": "Home Loan"
+  },
+  {
+   "icon": "sale_agreement.png",
+   "name": "Sale Agreement"
+  },
+  {
+   "icon": "property_legal_services.png",
+   "name": "Legal Services"
+  },
+  {
+   "icon": "packers_movers.png",
+   "name": "Packers & Movers"
+  },
+  {
+   "icon": "painting_cleaning.png",
+   "name": "Painting & Cleaning"
+  },
+  {
+   "icon": "home_interiors.svg",
+   "name": "Home Interiors"
+  }
  ],
  "brokerage_rate": 0.01,
- "closing": "No broker. No brokerage. Just home."
+ "closing": "No broker. No brokerage. Just home.",
+ "steps": [
+  {
+   "title": "Shortlist",
+   "text": "Compare every available home in this society by size, price and facing."
+  },
+  {
+   "title": "Visit",
+   "text": "We arrange the site visit at a time that suits you."
+  },
+  {
+   "title": "Meet the owner",
+   "text": "Negotiate directly with the owner. No broker, no brokerage."
+  },
+  {
+   "title": "Close with help",
+   "text": "Home loan, sale agreement and legal checks through NoBroker."
+  }
+ ],
+ "emi": {
+  "rate": 8.5,
+  "years": 20,
+  "ltv": 0.8
+ }
 }

@@ -35,6 +35,11 @@ def resolve(p, base):
     f = (base / p).resolve()
     return f.as_uri() if f.exists() else ""
 
+def emi(avg_lac, c):
+    e = c.get("emi", {}); r = e.get("rate", 8.5) / 1200; n = e.get("years", 20) * 12
+    loan = avg_lac * 1e5 * e.get("ltv", 0.8); m = loan * r * (1 + r) ** n / ((1 + r) ** n - 1)
+    return f"₹{m/1000:.0f}K" if m < 1e5 else f"₹{m/1e5:.2f} L"
+
 def build(xlsx, out_stem):
     xlsx = Path(xlsx); base = xlsx.parent
     wb = openpyxl.load_workbook(xlsx, data_only=True)
@@ -69,6 +74,7 @@ def build(xlsx, out_stem):
             type=t, bhk=int(num(m.get("bhk")) or num(us[0].get("bhk")) or 0), plan_image=resolve(m.get("plan_image"), base),
             rooms=[[x.strip() for x in r.split("|")] for r in str(m.get("rooms") or "").split(";") if r.strip()],
             vastu=m.get("vastu") or "", units=us, parking=pk.most_common(), high_floor=sum(1 for f in fl if f >= 20),
+            emi=emi(avg, c) if avg else '–',
             saving=(lambda v: f"₹{v:.1f} L" if v < 100 else price(v))(avg * c.get('brokerage_rate', 0.01)) if avg else '–',
             area_label=rng(ar), floors=rng(fl), avg_price=price(statistics.mean(pr)) if pr else "–",
             pmin=price(min(pr)) if pr else "–", pmax=price(max(pr)) if pr else "–",
@@ -120,7 +126,7 @@ def build(xlsx, out_stem):
     cover_bhk = (" & ".join(map(str, bhks)) + " BHK") if bhks else ""
     amen_count = sum(len(v) for v in amen.values())
     html = Environment(loader=FileSystemLoader(HERE / "templates")).get_template("brochure.html.j2").render(
-        s=s, c=c, highlights=highlights[:6], amen_rows=amen_rows, amen_flat=[a for v in amen.values() for a in v], nearest=nearest, features=features[:4], gallery=gallery[:3], amenities=amen, amen_count=amen_count,
+        s=s, c=c, highlights=highlights[:6], amen_rows=amen_rows, amen_flat=[a for v in amen.values() for a in v], nearest=nearest, close_by=[min(v, key=lambda i: mins(i['time'])) | {'cat': k} for k, v in location.items()][:5], features=features[:4], gallery=gallery[:3], amenities=amen, amen_count=amen_count,
         location=location, plans=plans, nearby=nearby, cover_bhk=cover_bhk, units_count=len(units),
         from_price=price(min(allp)) if allp else "", area_range=(f"{min(alla)}–{max(alla)}" if alla else ""),
         has_tower=has_tower, has_parking=has_parking)
