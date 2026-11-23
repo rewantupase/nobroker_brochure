@@ -4,13 +4,12 @@
  "email": "[EMAIL]",
  "cover_headline": "Directly from owners.",
  "cover_sub": "Verified homes. Zero brokerage.",
- "why_sub": "No broker. No brokerage. Just home.",
- "about": "[PLACEHOLDER: replace with approved NoBroker about text] NoBroker connects home buyers directly with owners, so there is no brokerage to pay.",
+ "about": "NoBroker connects home buyers directly with verified owners, so you save brokerage. [PLACEHOLDER: replace with approved NoBroker about text]",
  "why": [
-  {"title": "Directly from owners", "text": "Homes listed by the people who own them. No middlemen in between."},
-  {"title": "Zero brokerage", "text": "You deal with the owner, so there is no broker fee to pay."},
-  {"title": "Verified homes", "text": "Listings are checked before they reach this brochure."},
-  {"title": "Society-level view", "text": "See every available layout, price and unit in one society, in one place."}
+  {"icon": "nobroker", "title": "Avoid brokers", "text": "We directly connect you to verified owners to save brokerage."},
+  {"icon": "listing", "title": "Society-level view", "text": "Every available layout, price and home in this society, in one place."},
+  {"icon": "house", "title": "Shortlist without visits", "text": "Extensive information makes it easy to decide before you go."},
+  {"icon": "agreement", "title": "Paperwork assistance", "text": "Assistance with agreement and paperwork. [CONFIRM scope]"}
  ],
  "closing": "No broker. No brokerage. Just home."
 }

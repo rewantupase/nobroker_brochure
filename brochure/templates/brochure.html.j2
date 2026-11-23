@@ -1,75 +1,108 @@
 <!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"></head><body>
-{% macro hd(label) %}<div class="hd"><div class="wm">nobroker</div><div class="sec">{{ label }}</div></div><div class="rule"></div>{% endmacro %}
-{% macro title(t, sub) %}<div class="title"><h1>{{ t }}</h1><div class="serif">{{ sub }}</div></div>{% endmacro %}
-{% macro ph(txt) %}<div class="ph" style="width:100%;height:100%">[ {{ txt }} ]</div>{% endmacro %}
+{% set logo = '../assets/nobroker-logo.png' %}
+{% macro hd(label) %}<div class="hd"><img src="{{ logo }}"><div class="r"><b>Resale</b> · {{ label }}</div></div>{% endmacro %}
+{% macro sh(t, sub='', top=104) %}<div class="sh" style="top:{{ top }}px"><span class="ln"></span><i class="dot"></i><h2>{{ t }}</h2><i class="dot"></i><span class="ln"></span></div>{% if sub %}<div class="sub">{{ sub }}</div>{% endif %}{% endmacro %}
+{% macro ft() %}<div class="ft"><span>{{ c.web }}</span><span>{{ s.name }}</span><span class="pn"></span></div>{% endmacro %}
+{% macro icon(k) %}<svg viewBox="0 0 64 64" fill="none" stroke="#6b6b6b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+{% if k == 'nobroker' %}<path d="M24 10h14a4 4 0 0 1 4 4v10a12 12 0 0 1-12 12h-2a12 12 0 0 1-12-12V14a4 4 0 0 1 4-4z"/><path d="M8 54c0-10 6-14 14-16M40 38c8 2 14 6 14 16"/><circle cx="44" cy="46" r="10" stroke="#FD3752"/><path d="M37 53l14-14" stroke="#FD3752"/>
+{% elif k == 'listing' %}<path d="M16 6h24l10 10v42H16z"/><path d="M40 6v10h10" stroke="#FD3752"/><path d="M24 24h18M24 32h18M24 40h18M24 48h10"/>
+{% elif k == 'house' %}<path d="M6 30L32 8l26 22M14 24v32h36V24"/><path d="M26 56V40h12v16"/><circle cx="32" cy="26" r="4" fill="#FD3752" stroke="#FD3752"/>
+{% else %}<path d="M16 6h26l8 8v44H16z"/><path d="M42 6v8h8"/><path d="M24 22h18M24 30h18M24 38h18M24 46h8"/><circle cx="42" cy="48" r="4" fill="#FD3752" stroke="#FD3752"/>{% endif %}</svg>{% endmacro %}
+{% macro homes(us) %}<table><tr><th>#</th>{% if has_tower %}<th>Tower</th>{% endif %}<th>Floor</th><th>Facing</th><th>Sq ft</th>{% if has_parking %}<th>Parking</th>{% endif %}<th>Price</th></tr>
+{% for u in us %}<tr><td>{{ u.unit_id }}</td>{% if has_tower %}<td>{{ u.tower }}</td>{% endif %}<td>{{ u.floor }}</td><td>{{ u.facing }}</td><td>{{ u.area_sqft }}</td>{% if has_parking %}<td>{{ u.parking }}</td>{% endif %}<td class="p">{{ u.price_fmt }}</td></tr>{% endfor %}</table>{% endmacro %}
+{% macro pin() %}<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#FD3752" stroke-width="1.6"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500" fill="#FD3752"/></svg>{% endmacro %}
 
 <!-- COVER -->
 <section class="page cover">
-{% if s.cover_image %}<img class="img" src="{{ s.cover_image }}">{% else %}<div class="ph img">[ cover image ]</div>{% endif %}<div class="fade"></div>
-<div class="hd"><div class="wm" style="font-size:24px">nobroker</div></div>
-{% if s.developer %}<div class="dev">DEVELOPED BY<br><span style="font-size:13px;letter-spacing:.1em;color:var(--ink);font-weight:600">{{ s.developer }}</span></div>{% endif %}
-<div class="lock"><div class="nm" style="margin-top:34px">{{ s.name }}</div><div class="g"></div><div class="loc">Resale homes · {{ s.locality }}</div></div>
-<div class="tag"><div class="serif">{{ c.cover_headline }}</div><p>{{ c.cover_sub }}</p></div>
-<div class="band"><span>{{ cover_bhk }}</span><i>·</i><span>{{ units_count }} homes</span>{% if from_price %}<i>·</i><span>from {{ from_price }}</span>{% endif %}</div>
+<div class="top"><img class="lg" src="{{ logo }}">{% if s.developer_logo %}<div class="dev">DEVELOPED BY<img src="{{ s.developer_logo }}"></div>{% elif s.developer %}<div class="dev">DEVELOPED BY<br><b style="color:#2b2b2b;font-size:12px">{{ s.developer }}</b></div>{% endif %}</div>
+<div class="t"><div class="eyebrow">Resale homes · {{ s.locality }}</div><h1>{{ s.name }}</h1></div>
+{% if s.cover_image %}<img class="hero" src="{{ s.cover_image }}">{% else %}<div class="ph hero" style="border-radius:30px">[ cover image ]</div>{% endif %}
+<div class="badge circle big fill"><b>{{ units_count }}</b><span style="font-size:11px">homes on<br>NoBroker</span></div>
+<div class="cta"><div><div class="h">{{ c.cover_headline | replace('.', '') }}<em>.</em></div><p>{{ c.cover_sub }}</p></div>{% if from_price %}<div class="circle"><b style="font-size:20px">{{ from_price }}</b><span>onwards</span></div>{% endif %}</div>
+<div class="band"><span>{{ cover_bhk }}</span><i>·</i><span>{{ units_count }} homes</span><i>·</i><span>Zero brokerage</span></div>
 </section>
 
-<!-- WHY + ABOUT -->
-<section class="page">{{ hd('Why NoBroker') }}{{ title('Why NoBroker', c.why_sub) }}
-<div class="body"><div class="pillars">{% for p in c.why %}<div class="pl"><div class="n">{{ loop.index }}</div><div><h3>{{p.title}}</h3><p>{{p.text}}</p></div></div>{% endfor %}</div>
-<div class="about"><div class="gl" style="border:0;padding:0">About NoBroker</div><p>{{ c.about }}</p></div></div><div class="pn"></div></section>
+<!-- WHY NOBROKER -->
+<section class="page">{{ hd('Why NoBroker') }}{{ sh('Why NoBroker', 'No broker. No brokerage. Just home.') }}
+<div class="body"><div class="icons">{% for p in c.why %}<div class="ic">{{ icon(p.icon) }}<h3>{{ p.title }}</h3><p>{{ p.text }}</p></div>{% endfor %}</div></div>
+<div class="greyband" style="top:420px;height:250px"><div class="about"><div><h3>About NoBroker</h3><p>{{ c.about }}</p><span class="btn">Enquire Now</span></div></div></div>
+{{ sh('We Make A Difference', '', 716) }}
+<div class="body" style="top:780px"><div class="circs" style="justify-content:space-around">
+<div class="circle big"><b>{{ units_count }}</b><span>homes in this society</span></div>
+<div class="circle big"><b>₹0</b><span>brokerage</span></div>
+<div class="circle big"><b>100%</b><span>direct from owners</span></div></div></div>
+{{ ft() }}</section>
 
 <!-- COMMUNITY -->
-<section class="page">{{ hd(s.name) }}{{ title('The Community', s.tagline) }}
+<section class="page">{{ hd(s.name) }}{{ sh('The Community', s.tagline) }}
 <div class="body"><div class="comm">
-{% if s.hero_image %}<img class="arch" src="{{ s.hero_image }}">{% else %}<div class="ph archph">[ society image ]</div>{% endif %}
-<div><div class="stats">{% for n,l in facts %}<div class="st"><b>{{n}}</b><span>{{l}}</span></div>{% endfor %}</div>
-<div class="listing">{% for n,l in listing %}<div class="chip"><b>{{n}}</b> {{l}}</div>{% endfor %}</div></div></div></div>
-<div class="note">Details as provided by the developer and owners. Please verify on site visit.</div><div class="pn"></div></section>
+{% if s.hero_image %}<img class="arch" src="{{ s.hero_image }}">{% else %}<div class="ph arch">[ society image ]</div>{% endif %}
+<div>{% if s.about_society %}<p class="lead">{{ s.about_society }}</p>{% endif %}
+<div class="hl">{% for v,l in highlights %}<div class="circle big"><b>{{ v }}</b><span>{{ l }}</span></div>{% endfor %}</div>
+{% if features %}<div class="feat">{% for f in features %}<div><i></i><p style="margin:0"><b>{{ f.title }}</b><span>{{ f.text }}</span></p></div>{% endfor %}</div>{% endif %}</div></div>
+<div class="chips" style="margin-top:22px"><span class="chip o">{{ units_count }} homes on NoBroker</span>{% if area_range %}<span class="chip o">{{ area_range }} sq ft</span>{% endif %}{% if from_price %}<span class="chip o">from {{ from_price }}</span>{% endif %}</div></div>
+{{ ft() }}</section>
 
 <!-- MASTERPLAN -->
-<section class="page">{{ hd('Masterplan') }}{{ title('Masterplan', 'How the society is laid out.') }}
-<div class="body"><div class="mp">{% if s.site_plan_image %}<img src="{{ s.site_plan_image }}">{% else %}{{ ph('site plan') }}{% endif %}</div><div class="cap">MASTERPLAN · NOT TO SCALE</div></div><div class="pn"></div></section>
+<section class="page">{{ hd('Masterplan') }}{{ sh('Masterplan', 'How the society is laid out.') }}
+<div class="body"><div class="mp"><span class="tag">MASTERPLAN · NOT TO SCALE</span>{% if s.site_plan_image %}<img src="{{ s.site_plan_image }}">{% else %}<div class="ph" style="width:100%;height:100%">{{ pin() }}[ masterplan image ]</div>{% endif %}</div></div>
+{{ ft() }}</section>
 
 <!-- AMENITIES -->
-<section class="page">{{ hd('Amenities') }}{{ title('Amenities', amen_sub) }}
-<div class="body">{% if amen_photos %}<div class="circ">{% for a in amen_photos %}<div class="cp"><img src="{{ a.image }}"><div class="serif">{{ a.name }}</div></div>{% endfor %}</div>{% endif %}
-<div class="acols">{% for cat, items in amenities.items() %}<div class="acat"><div class="gl">{{cat}}</div><ul>{% for a in items %}<li>{{a}}</li>{% endfor %}</ul></div>{% endfor %}</div></div>
-<div class="note">Amenities are for the whole project and may be delivered in phases.</div><div class="pn"></div></section>
+<section class="page">{{ hd('Amenities') }}{{ sh('Amenities', amen_count ~ ' ways to spend a weekend.') }}
+<div class="body"><div class="acols">{% for cat, items in amenities.items() %}<div class="acat"><h4>{{ cat }}</h4><ul>{% for a in items %}<li>{{ a }}</li>{% endfor %}</ul></div>{% endfor %}</div>
+{% if s.site_plan_image %}<div style="margin-top:24px;height:300px;border-radius:24px;overflow:hidden;position:relative"><img src="{{ s.site_plan_image }}" style="width:100%;height:100%;object-fit:cover"><span class="tag">{{ amen_count }} AMENITIES ACROSS THE SOCIETY</span></div>{% endif %}<p class="note">Amenities are for the whole project and may be delivered in phases. Images are indicative.</p></div>{{ ft() }}</section>
 
 <!-- LOCATION -->
-{% if location %}<section class="page">{{ hd('Location') }}{{ title('Location', 'Everything is minutes away.') }}
-<div class="body"><div class="lgrid">{% for cat, items in location.items() %}<div><div class="gl">{{cat}}</div>{% for i in items %}<div class="lr"><span>{{i.name}}</span><b>{{i.time}}</b></div>{% endfor %}</div>{% endfor %}</div></div>
-<div class="note">Travel times are approximate and may vary with traffic.</div><div class="pn"></div></section>{% endif %}
+{% if location %}<section class="page">{{ hd('Location') }}{{ sh('Location', s.address or 'Everything is minutes away.') }}
+<div class="body">{% if s.location_map %}<div class="lmap"><img src="{{ s.location_map }}"></div>{% else %}<div class="ph lmap" style="height:190px">{{ pin() }}[ replace with map screenshot ]</div>{% endif %}
+<div class="lgrid">{% for cat, items in location.items() %}<div class="lc"><h4>{{ cat }}</h4>{% for i in items %}<div class="lr"><span>{{ i.name }}</span><b>{{ i.time }}</b></div>{% endfor %}</div>{% endfor %}</div>
+<p class="note">Travel times are approximate, from the project site. Actual times may vary.</p></div>{{ ft() }}</section>{% endif %}
 
-<!-- FLOOR PLAN PAIRS -->
+<!-- GALLERY -->
+{% if gallery %}<section class="page">{{ hd('Inside the homes') }}{{ sh('Inside The Homes', 'Smart-size homes, thoughtfully planned.') }}
+<div class="body"><div class="gal">{% for g in gallery %}<figure class="{{ 'a' if loop.first }}"><img src="{{ g.image }}"><figcaption>{{ g.caption }}</figcaption></figure>{% endfor %}</div>
+{% if features %}<div class="fr">{% for f in features[:3] %}<div><b>{{ f.title }}</b><span>{{ f.text }}</span></div>{% endfor %}</div>{% endif %}
+<p class="note">Photos are from the developer's show home. Actual homes may vary.</p></div>{{ ft() }}</section>{% endif %}
+
+<!-- PER FLOOR-PLAN TYPE -->
 {% for fp in plans %}
-<section class="page">{{ hd('Unit layouts') }}
-<div class="body" style="top:110px"><div class="ptitle"><div style="display:flex;align-items:baseline"><span class="serif">{{ fp.bhk }} BHK</span><small>TYPE {{ fp.type }} · {{ fp.units|length }} HOMES ON NOBROKER</small></div>
-<div class="r">{{ fp.area_label }}<br><b>{{ fp.price_range }}</b></div></div>
-<div class="planbox">{% if fp.plan_image %}<img src="{{ fp.plan_image }}">{% else %}<div class="ph" style="border:0;background:none">[ place floor plan here ]</div>{% endif %}</div>
-<div class="note" style="position:static;margin-top:22px">Plans are indicative and for space planning only.</div></div><div class="pn"></div></section>
+<section class="page">{{ hd(fp.bhk ~ ' BHK layouts') }}{{ sh('Unit Layout', fp.type ~ ' · ' ~ fp.units|length ~ ' homes on NoBroker') }}
+<div class="body"><div class="phd"><h3>{{ fp.bhk }} <em>BHK</em></h3><div class="m">{{ fp.area_label }} sq ft · Floors {{ fp.floors }}<b>{{ fp.price_range }}</b></div></div>
+<div class="planbox">{% if fp.plan_image %}<img src="{{ fp.plan_image }}">{% else %}<div class="ph" style="width:100%;height:100%">{{ icon('listing') }}[ place {{ fp.type }} layout here ]</div>{% endif %}</div>
+<p class="note">Plans are indicative and for space planning only.</p></div>{{ ft() }}</section>
 
-<section class="page">{{ hd('Unit details') }}{{ title(fp.bhk ~ ' BHK · Type ' ~ fp.type, 'The details, at a glance.') }}
-<div class="body" style="top:200px"><div class="circs">
-<div class="circle"><b>{{ fp.units|length }}</b><span>homes<br>available</span></div>
-<div class="circle"><b style="font-size:22px">{{ fp.area_label_short }}</b><span>sq ft</span></div>
-<div class="circle"><b style="font-size:24px">{{ fp.avg_price }}</b><span>average price</span></div>
-<div class="circle"><b style="font-size:20px">{{ fp.facing_mix }}</b><span>facing mix</span></div>
-<div class="circle"><b>{{ fp.bhk }}</b><span>bedrooms</span></div></div>
-{% if fp.rooms %}<div class="gl">Room layout</div><table><tr><th>Room</th><th>Dimensions</th><th>Area (sq ft)</th></tr>{% for r in fp.rooms %}<tr><td>{{r[0]}}</td><td>{{r[1]}}</td><td>{{r[2]}}</td></tr>{% endfor %}</table>{% endif %}
+<section class="page">{{ hd(fp.bhk ~ ' BHK details') }}{{ sh(fp.bhk ~ ' BHK At A Glance', fp.type) }}
+<div class="body"><div class="circs">
+<div class="circle"><b>{{ fp.units|length }}</b><span>homes available</span></div>
+<div class="circle"><b style="font-size:17px">{{ fp.area_label }}</b><span>sq ft</span></div>
+<div class="circle"><b>{{ fp.avg_price }}</b><span>average price</span></div>
+<div class="circle"><b style="font-size:19px">{{ fp.floors }}</b><span>floors</span></div>
+<div class="circle"><b>{{ fp.top_facing }}</b><span>most common facing</span></div></div>
+<div class="pr"><div class="row"><span>Lowest<b>{{ fp.pmin }}</b></span><span style="text-align:center">Average<b style="color:#FD3752">{{ fp.avg_price }}</b></span><span style="text-align:right">Highest<b>{{ fp.pmax }}</b></span></div><div class="track"><i style="left:calc({{ fp.avg_pos }}% - 8px)"></i></div></div>
+{% if fp.facing %}<div class="hd2">Facing</div><div class="bars">{% for k,v,p in fp.facing %}<div class="bar"><span>{{ k }}</span><div class="t"><i style="width:{{ p }}%"></i></div><b>{{ v }} homes</b></div>{% endfor %}</div>{% endif %}
+{% if fp.rooms %}<div class="hd2">Room layout</div><table><tr><th>Room</th><th>Dimensions</th><th>Area (sq ft)</th></tr>{% for r in fp.rooms %}<tr><td>{{ r[0] }}</td><td>{{ r[1] }}</td><td>{{ r[2] }}</td></tr>{% endfor %}</table>{% endif %}
 {% if fp.vastu %}<div class="vastu"><b>Vastu</b><br>{{ fp.vastu }}</div>{% endif %}
-<div class="gl" style="margin-top:26px">Available homes</div>
-<table><tr><th>Unit</th><th>Tower</th><th>Floor</th><th>Facing</th><th>Sq ft</th><th>Price</th></tr>
-{% for u in fp.units[:8] %}<tr><td>{{u.unit_id}}</td><td>{{u.tower}}</td><td>{{u.floor}}</td><td>{{u.facing}}</td><td>{{u.area_sqft}}</td><td class="p">{{u.price_fmt}}</td></tr>{% endfor %}</table>
-{% if fp.units|length > 8 %}<div class="more">+ {{ fp.units|length - 8 }} more homes in this layout. Ask us for the full list.</div>{% endif %}</div><div class="pn"></div></section>
+{% if fp.inline %}<div class="hd2">Available homes</div>{{ homes(fp.units) }}{% endif %}
+<div class="cta2"><b>Found one you like? We'll arrange your visit.</b><span class="btn">{{ c.phone }}</span></div></div>{{ ft() }}</section>
+
+{% for ch in fp.chunks %}
+<section class="page">{{ hd(fp.bhk ~ ' BHK homes') }}{{ sh('Available Homes', fp.bhk ~ ' BHK · ' ~ fp.units|length ~ ' homes · zero brokerage') }}
+<div class="body"><div class="two">{{ homes(ch[:22]) }}{{ homes(ch[22:]) if ch[22:] else '' }}</div>
+<p class="note">Prices are owners' asking prices as entered on NoBroker and may reflect built-up rather than carpet area. First come, first served.</p></div>{{ ft() }}</section>
+{% endfor %}
 {% endfor %}
 
+
+
 <!-- NEARBY -->
-{% if nearby %}<section class="page">{{ hd('Nearby') }}{{ title('Similar Societies', 'Also worth a visit nearby.') }}
-<div class="body"><div class="ncards">{% for n in nearby %}<div class="nc">{% if n.image %}<img class="im" src="{{ n.image }}">{% else %}<div class="ph">[ society image ]</div>{% endif %}
-<div class="bd"><h3>{{n.name}}</h3><div class="m">{{n.locality}}</div><div class="c">{{n.n2}} homes · 2 BHK &nbsp;|&nbsp; {{n.n3}} homes · 3 BHK</div>{% if n.start %}<div class="pr">2 BHK starting from<b>{{n.start}}</b></div>{% endif %}</div></div>{% endfor %}</div></div><div class="pn"></div></section>{% endif %}
+{% if nearby %}<section class="page">{{ hd('Nearby') }}{{ sh('Similar Societies Nearby', 'Also worth a visit.') }}
+<div class="body"><div class="ncards">{% for n in nearby %}<div class="nc">{% if n.image %}<img class="im" src="{{ n.image }}">{% else %}<div class="ph">{{ pin() }}[ society image ]</div>{% endif %}
+<div class="bd"><h3>{{ n.name }}</h3><div class="l">{{ n.locality }}</div><div class="c"><div><b>{{ n.n2 }}</b>2 BHK homes</div><div><b>{{ n.n3 }}</b>3 BHK homes</div></div>{% if n.start %}<div class="s">2 BHK starting from<b>{{ n.start }}</b></div>{% endif %}</div></div>{% endfor %}</div>
+{% if s.nearby_note %}<p class="note">{{ s.nearby_note }}</p>{% endif %}</div>{{ ft() }}</section>{% endif %}
 
 <!-- BACK -->
-<section class="page back"><div class="wm">nobroker</div><div class="big">Thank you.</div><div class="sub">Your next home is waiting</div><div class="sig serif">{{ c.closing }}</div>
-<div class="ct"><b>BOOK A SITE VISIT</b>{{ c.phone }}<br>{{ c.email }} · {{ c.web }}</div><div class="pn"></div></section>
+<section class="page back">{% if s.back_image %}<img class="img" src="{{ s.back_image }}"><div class="fade"></div>{% endif %}
+<div class="logo"><span><img src="{{ logo }}"></span></div><h2>Thank you.</h2><div class="sub2">{{ c.closing }}</div>
+<div class="ct"><div>{{ c.phone }}</div><div>{{ c.email }}</div><div>{{ c.web }}</div></div></section>
 </body></html>

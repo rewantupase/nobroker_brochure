@@ -51,4 +51,4 @@ Samples already provided (builder brochures, for extraction testing):
 - Output format: PDF only, or also web/HTML?
 
 ## Design reference (decided)
-Use the design elements (not the page format) of the NoBroker x Raymond Ten X Habitat brochure: Montserrat tracked-caps titles, Cormorant Garamond italic taglines, red #E02B35 / gold #C9A24B / ink #14171F, cream cards, arch and circular image crops, gold hairlines, red cover band. Generator: `brochure/build.py` (see README.md).
+NoBroker white + red theme (#FD3752, grey #F4F4F4) following nobroker.in: line-and-circle section headings, red outlined stat circles, grey bands, line icons, red CTAs; arch image crop; Montserrat. Raymond Ten X Habitat (NoBroker brochure) is the content/sample reference; the logo is brochure/assets/nobroker-logo.png. Generator: `brochure/build.py` (see README.md).

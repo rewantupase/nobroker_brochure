@@ -4,8 +4,8 @@ Excel in, society-level PDF brochure out. Template is fixed; only data changes. 
 
 ```bash
 pip install openpyxl jinja2          # plus node + playwright (chromium) for PDF
-python3 sample_data/make_sample.py   # writes a fictional sample workbook
-python3 brochure/build.py sample_data/sample_society.xlsx   # -> output/sample_society.pdf
+python3 sample_data/make_raymond.py   # workbook built from the Raymond Ten X Habitat brochure data
+python3 brochure/build.py sample_data/raymond/raymond_ten_x_habitat.xlsx -o output/raymond_ten_x_habitat
 ```
 
 ## Workbook sheets
@@ -15,14 +15,18 @@ python3 brochure/build.py sample_data/sample_society.xlsx   # -> output/sample_s
 | `units` | unit_id, tower, floor, bhk, floor_plan_type, area_sqft, facing, price_lac, status (`available` only are shown) |
 | `floor_plans` | floor_plan_type, bhk, plan_image, rooms (`Room\|dims\|sqft;Room\|dims\|sqft`), vastu |
 | `amenities` | name, category |
+| `location` | category, name, time (optional) |
+| `highlights` | value, label: red circles on the community page (optional) |
+| `features` | title, text (optional) |
+| `gallery` | image, caption: up to 3 photos (optional) |
 | `nearby` | name, locality, image, count_2bhk, count_3bhk, median_2bhk_lac |
 
 Images: relative path (to the workbook) or http(s) URL. Missing image = placeholder, layout unchanged.
 
 ## Pages
-Cover · Why NoBroker + About · The Community (overview) · Masterplan · Amenities · Location (optional `location` sheet: category, name, time) · 2 pages per floor-plan type (plan, details) · Similar societies · Thank you.
+Cover · Why NoBroker + About · The Community · Masterplan · Amenities · Location · Inside the homes · per floor-plan type: layout, details, available-homes list · Similar societies · Thank you.
 
-Design: Montserrat + Cormorant Garamond italic, NoBroker red `#E02B35`, gold `#C9A24B`, ink `#14171F`, taken from the NoBroker x Raymond Ten X Habitat brochure (design elements only, not its page format). Fonts are in `brochure/fonts/`. Optional `cover_image`, `developer` keys in `society`; optional `image` column in `amenities` (first 4 shown as circles).
+Design: NoBroker white + red theme (`#FD3752`) in the style of nobroker.in: line-and-circle section heads, red outlined stat circles, grey bands, line icons, red CTAs. Logo: `brochure/assets/nobroker-logo.png` (201px wide, replace with a high-res or SVG logo for print). Optional `society` keys: cover_image, developer, developer_logo, society_logo, address, about_society, location_map, back_image, nearby_note. Unit list columns used when present: tower, parking.
 
 ## Placeholders to replace
 - `brochure/nobroker_content.json`: phone, stats, about copy (marked placeholder).
