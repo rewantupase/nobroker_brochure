@@ -6,7 +6,7 @@ Excel in, society-level PDF brochure out. Template is fixed; only data changes. 
 pip install openpyxl jinja2          # plus node + playwright (chromium) for PDF
 python3 sample_data/make_raymond.py   # workbook built from the Raymond Ten X Habitat brochure data
 python3 brochure/build.py sample_data/raymond/raymond_ten_x_habitat.xlsx -o output/raymond_ten_x_habitat --style all
-# --style rounded | sharp | all  ->  output/<name>_<style>.pdf
+# --style rounded | sharp | wave | column | minimal | chevron | arc | all  ->  output/<name>_<style>.pdf
 ```
 
 ## Workbook sheets
@@ -37,6 +37,12 @@ Cover · Why use NoBroker · The Community · Masterplan & connectivity · Ameni
 Red `#FD3752`, ink `#222`, teal `#009587`, Source Sans 3; logo SVG, "Why" copy, stats and service icons from nobroker.in (`brochure/assets/`). Copy lives in `brochure/nobroker_content.json`; phone and email are placeholders. Brokerage saving uses `brokerage_rate` (default 1%).
 
 ## Styles
-Two design options share the same data, pages and cover (`templates/_cover.html.j2`, `templates/cover.css`):
-- `rounded` (`templates/rounded/`): soft rounded boxes.
-- `sharp` (`templates/sharp/`): squares, triangles, diagonal cuts, vertical red section band.
+Seven design options share the same data, pages and cover (`templates/_cover.html.j2`, `templates/cover.css`):
+- `rounded`: soft rounded boxes.
+- `sharp`: squares, triangles, diagonal cuts, vertical red section band.
+- `wave`: flowing red/ink wave bands, wave-edged photos.
+- `column`: red side column with vertical section name, beige panels, black-and-white photos.
+- `minimal`: light grey paper, offset red frames behind B&W photos, thin red outlines, italic serif accents.
+- `chevron`: chevron/arrow-cut photos, dot grids, hexagon number badges, bar headings.
+- `arc`: big quarter-circle photo arcs, tinted corner arcs, two-tone headings.
+`rounded` and `sharp` are standalone templates. The other five extend `templates/_base.html.j2` and only differ in `style.css` (which imports `templates/base.css`).

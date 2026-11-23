@@ -1,0 +1,39 @@
+/* COLUMN: solid red column blocks, warm beige panels, black-and-white photos, condensed bold caps
+   (ref: orange profile-company layout), in NoBroker red. */
+@import url("../base.css");
+:root{--beige:#EEE8E0;--r:0px;--r-lg:0px;--r-sm:0px}
+*{border-radius:0!important}
+.page{padding-left:150px}
+.d1{display:block;left:0;top:0;width:120px;height:520px;background:var(--red)}
+.d2{display:block;left:0;top:520px;width:120px;bottom:0;background:var(--beige)}
+.vlabel{display:block;left:0;top:40px;width:120px;height:440px}
+.vlabel span{position:absolute;left:60px;top:20px;transform:rotate(90deg);transform-origin:left top;white-space:nowrap;color:#fff;font-weight:900;font-size:26px;letter-spacing:.04em;text-transform:uppercase;margin-left:14px}
+.d3{display:block;left:28px;bottom:40px;width:64px;height:64px;border:4px solid var(--red);background:transparent}
+.hd img{height:26px}
+.h1{text-transform:uppercase;font-weight:900;letter-spacing:-.02em;line-height:.92}
+.kicker{background:transparent;padding:0;color:var(--red)}
+.pic img,.tintpic img{filter:grayscale(1) contrast(1.08)}
+.tintpic::after{display:none}
+.box{background:var(--beige)}.box.o{background:#fff;border:2px solid var(--beige)}.box.t{background:#F7DCDF}
+.box.r{background:var(--red)}.box.k{background:#2A2A2A}
+.stat b{font-weight:900}
+.why .panel{background:var(--red)}
+.why .st{background:rgba(0,0,0,.12);border:0}
+.step{background:var(--beige);border:0;border-top:6px solid var(--red)}
+.band,.save,.back .bar{background:#2A2A2A}
+.comm .hero .tagbox{background:var(--red);left:0;bottom:0;right:auto;border-radius:0}
+.mp .plan{background:var(--beige)}.mp .near{right:0;top:0;border-radius:0}
+.ar .txt{background:var(--beige);border-top:6px solid var(--red)}
+.ar .txt li::before{border-radius:0}
+.frame{background:var(--beige)}
+.ncard{background:var(--beige)}.nrow{background:#fff}
+.back .panel{background:var(--red)}.back .svc .s{background:var(--beige)}.back .app{background:#F7DCDF}
+.ft{background:var(--beige)}
+.cr b{background:var(--red);color:#fff}
+.page{padding-left:112px}
+.d1,.d2,.vlabel{width:84px}.vlabel span{left:42px;font-size:22px}.d3{left:14px;width:56px;height:56px}
+.why .panel{grid-template-columns:1fr;gap:14px;padding:24px 28px}.why .panel .h1{font-size:52px}
+.why .sts{flex-direction:row}.why .st{flex:1;flex-direction:column;gap:2px;padding:10px 12px}.why .st b{min-width:0;font-size:24px}.why .st span{font-size:11.5px}
+.why .sts .note{display:none}
+.ov .chip{font-size:11px;padding:5px 10px}.ov .box{padding:14px 16px}.ov .h1{font-size:34px!important}
+.ov .stat b{font-size:34px!important}

@@ -1,0 +1,30 @@
+/* CHEVRON: arrow/chevron-cut photos, dot-grid accents, hexagon number badges, vertical bar headings
+   (ref: blue company-profile 2026), in NoBroker red. */
+@import url("../base.css");
+:root{--r:4px;--r-lg:6px;--r-sm:4px}
+.d1{display:block;right:30px;top:70px;width:120px;height:70px;background-image:radial-gradient(var(--red) 2.2px,transparent 2.6px);background-size:14px 14px;opacity:.6}
+.d2{display:block;left:0;bottom:0;width:0;height:0;border-left:150px solid var(--tint);border-top:150px solid transparent}
+.h1{font-weight:900;text-transform:uppercase;padding-left:16px;border-left:6px solid var(--red);font-size:40px}
+.kicker{background:transparent;padding:0;color:var(--red);margin-left:22px}
+.no{clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);border-radius:0!important;min-width:36px;height:32px}
+.pic.hero,.ov .pic.grow{clip-path:polygon(0 0,100% 0,100% 82%,50% 100%,0 82%)}
+.ar .pics .pic:first-child{clip-path:polygon(0 0,86% 0,100% 50%,86% 100%,0 100%)}
+.ar.flip .pics .pic:first-child{clip-path:polygon(14% 0,100% 0,100% 100%,14% 100%,0 50%)}
+.tintpic img{filter:grayscale(1)}.tintpic::after{opacity:.75}
+.comm .hero .tagbox{bottom:auto;top:18px}
+.box{background:#F3F4F6}.box.o{border-color:#DFE2E6}.box.k,.band,.save,.back .bar{background:#1F2329}
+.why .panel{clip-path:polygon(0 0,100% 0,100% 100%,8% 100%,0 86%)}
+.why .st{border-radius:4px}
+.steps{position:relative}
+.step{border:0;background:#F3F4F6;border-left:4px solid var(--red)}
+.mp .near{clip-path:polygon(0 0,100% 0,100% 100%,0 100%,12% 50%);padding-left:34px}
+.ar .txt{border-left:5px solid var(--red)}
+.ar.flip .txt{border-left:0;border-right:5px solid var(--red)}
+.frame{border:2px solid #DFE2E6}
+.ncard{border-top:5px solid var(--red)}.ncard .pic{clip-path:polygon(0 0,100% 0,100% 85%,50% 100%,0 85%)}
+.back .panel{clip-path:polygon(0 0,100% 0,100% 100%,0 100%,0 0);position:relative}
+.back .panel .pic{clip-path:polygon(18% 0,100% 0,100% 100%,18% 100%,0 50%)}
+.ft{border-radius:4px}
+
+.page>*:not(.d){position:relative;z-index:1}.d{z-index:0}
+.ar .pics .pic:first-child .tag{left:40px}

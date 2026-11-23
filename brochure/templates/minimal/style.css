@@ -1,0 +1,45 @@
+/* MINIMAL: airy light-grey pages, black-and-white photos framed by offset red blocks, thin red outline
+   boxes, italic serif accent words (ref: minimal red book). */
+@import url("../base.css");
+:root{--r:0px;--r-lg:0px;--r-sm:0px;--paper:#F1F1F1}
+*{border-radius:0!important}
+.page{background:var(--paper)}
+.serif,.h1 em{font-family:Georgia,"DejaVu Serif",serif;font-style:italic;font-weight:400;color:var(--red);text-transform:none}
+.h1{font-weight:800;text-transform:uppercase;letter-spacing:.02em;font-size:40px}
+.kicker{background:transparent;padding:0;color:var(--ink);letter-spacing:.32em}
+.kicker.w{color:#fff}
+.vlabel{display:block;right:14px;top:120px;width:20px;height:400px}
+.vlabel span{position:absolute;left:0;top:0;transform:rotate(90deg);transform-origin:left top;margin-left:16px;white-space:nowrap;font-size:10px;letter-spacing:.4em;color:#9a9a9a;text-transform:uppercase}
+.d1{display:block;right:36px;top:30px;width:46px;height:46px;background:var(--red);clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+.hd{padding-right:60px}
+.pic{overflow:visible!important;background:transparent}
+.pic>img,.pic>.ph{position:relative;z-index:1}
+.pic img{filter:grayscale(1) contrast(1.05)}
+.pic::before{content:"";position:absolute;left:18px;top:18px;right:-12px;bottom:-12px;background:var(--red);z-index:0}
+.tintpic::after{display:none}
+.pic .tag{z-index:2}
+.box{background:#fff}.box.o{background:transparent;border:1.5px solid var(--red)}.box.t{background:transparent;border:1.5px solid var(--red)}
+.box.r{background:var(--red)}.box.k{background:var(--ink)}
+.stat b{font-weight:800}
+.why .panel{background:#fff;color:var(--ink);border:1.5px solid var(--red)}
+.why .panel .h1{color:var(--ink)}.why .panel .h1::after{content:" ";}
+.why .panel p{color:var(--grey)}.why .panel .tg{color:var(--red)}
+.why .panel .kicker.w{color:var(--red)}
+.why .st{background:var(--paper);border:0}.why .st b{color:var(--red)}.why .st span{color:var(--ink)}
+.why .sts .note{color:var(--muted)!important}
+.step{background:transparent;border:0;border-top:1.5px solid var(--red)}
+.band{background:var(--red)}.band .q em{color:var(--ink);font-family:Georgia,serif;font-style:italic;font-weight:400}.band .zero{background:#fff;color:var(--red)}
+.comm .hero .tagbox{background:#fff;color:var(--ink);border:1.5px solid var(--red);z-index:3}.comm .hero .tagbox span{color:var(--grey)}
+.mp .plan{background:#fff}.mp .plan::before{display:none}.mp .near{z-index:3}
+.ar .txt{background:#fff;border:1.5px solid var(--red)}
+.frame{background:#fff;border:1.5px solid var(--red)}
+.save{background:var(--ink)}
+.ncard{background:#fff;border:1.5px solid var(--red)}.ncard .pic::before{display:none}.nrow{background:var(--paper)}
+.back .panel{background:#fff;color:var(--ink);border:1.5px solid var(--red)}.back .panel p{color:var(--grey)}
+.back .panel b.ty{color:var(--red);font-family:Georgia,serif;font-style:italic;font-weight:400;font-size:96px}
+.back .panel img[src*="white"]{filter:invert(1) brightness(.2)}
+.back .panel .btn.w{background:var(--red);color:#fff}
+.back .svc .s{background:#fff}.back .app{background:#fff;border:1.5px solid var(--red)}.back .bar{background:var(--ink)}
+.ft{background:transparent;border-top:1.5px solid var(--red)}
+
+.d1{right:auto!important;left:50%;top:22px!important;transform:translateX(-50%);width:30px!important;height:30px!important}

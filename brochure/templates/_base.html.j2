@@ -1,0 +1,102 @@
+{# Shared page skeleton for the extra styles (wave, column, minimal, chevron, arc).
+   Each style folder: brochure.html.j2 = extends this; style.css = @import ../base.css + overrides.
+   .d1/.d2/.d3 and .vlabel are free decoration hooks every inner page carries. #}
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../cover.css"><link rel="stylesheet" href="style.css">{% block head %}{% endblock %}</head><body>
+{% set logo = '../../assets/nobroker-logo.svg' %}{% set logo_w = '../../assets/nobroker-logo-white.svg' %}{% set nb = '../../assets/nb/' %}
+{% macro hd(label) %}<i class="d d1"></i><i class="d d2"></i><i class="d d3"></i><div class="vlabel"><span>{{ label }}</span></div><div class="hd"><img src="{{ logo }}"><div class="r">{{ label }}<span class="no pg"></span></div></div>{% endmacro %}
+{% macro ft() %}<div class="ft"><span><b>NoBroker</b> · {{ c.tagline }}</span><span>{{ s.name }} · {{ c.web }}</span></div>{% endmacro %}
+{% macro img(src, label='image') %}{% if src %}<img class="cov" src="{{ src }}">{% else %}<div class="ph">[ {{ label }} ]</div>{% endif %}{% endmacro %}
+
+<!-- 1 COVER (shared) -->
+{% include '_cover.html.j2' %}
+
+<!-- 2 WHY NOBROKER (brand page) -->
+<section class="page why">{{ hd('Why NoBroker') }}
+<div class="stack grow">
+<div class="panel grow"><div><span class="kicker w">About NoBroker</span><div class="h1">Why use NoBroker</div><p>{{ c.why_intro }}</p><div class="tg">{{ c.tagline }}</div></div>
+<div class="sts">{% for v,l in c.stats %}<div class="st"><b>{{ v }}</b><span>{{ l }}</span></div>{% endfor %}<div class="note" style="color:#ffd0d6">{{ c.stats_source }}</div></div></div>
+<div class="g2">{% for p in c.why %}<div class="box it"><div class="ic"><img src="{{ nb ~ p.icon }}"></div><div><h3>{{ p.title }}</h3><p>{{ p.text }}</p></div></div>{% endfor %}</div>
+<div><span class="kicker">How buying works</span></div>
+<div class="g4 steps">{% for st in c.steps %}<div class="step"><span class="no">{{ loop.index }}</span><b>{{ st.title }}</b><span>{{ st.text }}</span></div>{% endfor %}</div>
+<div class="band"><div><div class="q">No broker. No brokerage. <em>Just home.</em></div><div class="s">Talk to the owner directly, see the home, close the deal.</div></div><div class="zero"><b>₹0</b><span>BROKERAGE</span></div></div>
+</div>{{ ft() }}</section>
+
+<!-- 3 COMMUNITY -->
+<section class="page comm">{{ hd('The community') }}
+<div class="stack grow">
+<div class="g2" style="grid-template-columns:1.2fr 1fr;align-items:end"><div><span class="kicker">The community</span><div class="h1">{{ s.name }}</div></div>{% if s.about_society %}<p class="lede" style="margin:0">{{ s.about_society }}</p>{% endif %}</div>
+<div class="pic hero grow">{{ img(s.hero_image, 'society image') }}<div class="tagbox"><b>{{ s.tagline }}</b><span>{{ cover_bhk }}{% if from_price %} · from {{ from_price }}{% endif %} · 0% brokerage</span></div></div>
+<div class="g4">{% for v,l in highlights[:4] %}<div class="box stat {{ ['r','','k','t'][loop.index0] }}"><b>{{ v }}</b><span>{{ l }}</span></div>{% endfor %}</div>
+{% if features %}<div class="g3">{% for f in features[:3] %}<div class="box o feat"><span class="no">{{ loop.index }}</span><div><b>{{ f.title }}</b><span>{{ f.text }}</span></div></div>{% endfor %}</div>{% endif %}
+</div>{{ ft() }}</section>
+
+<!-- 4 MASTERPLAN + CONNECTIVITY -->
+<section class="page mp">{{ hd('Masterplan') }}
+<div class="stack grow">
+<div class="g2" style="align-items:end"><div><span class="kicker">Masterplan & connectivity</span><div class="h1">Where it <em>all fits</em></div></div>{% if s.address %}<div class="box t" style="padding:12px 16px;font-size:13px;color:var(--ink)"><b style="color:var(--red)">Address</b><br>{{ s.address }}</div>{% endif %}</div>
+<div class="pic plan grow">{{ img(s.site_plan_image, 'masterplan') }}<span class="chip w tag">Masterplan · not to scale</span>
+{% if nearest %}<div class="near"><b>{{ nearest.time }}</b><span>to {{ nearest.name }}, the nearest {{ nearest.cat | lower }}</span></div>{% endif %}</div>
+<div class="g3">{% for cat, items in location.items() %}{% if loop.index <= 6 %}<div class="box cc" style="padding:14px 16px"><h4><i></i>{{ cat }}</h4>{% for i in items[:4] %}<div class="cr"><span>{{ i.name }}</span><b>{{ i.time }}</b></div>{% endfor %}</div>{% endif %}{% endfor %}
+{% if location|length == 5 %}<div class="box r" style="display:flex;flex-direction:column;justify-content:center"><b style="font-size:20px;line-height:1.15">Commute times from the society gate.</b><span style="font-size:12px;opacity:.9;margin-top:6px">Approximate, may vary with traffic.</span></div>{% endif %}</div>
+</div>{{ ft() }}</section>
+
+<!-- 5 AMENITIES -->
+<section class="page am">{{ hd('Amenities') }}
+<div class="stack grow">
+<div class="g2" style="grid-template-columns:1fr auto;align-items:end"><div><span class="kicker">Lifestyle amenities</span><div class="h1">Ways to spend <em>a weekend</em></div></div><div class="box r stat" style="padding:14px 22px;text-align:right"><b style="font-size:40px">{{ s.amenities_count or amen_count }}</b><span>amenities</span></div></div>
+{% for r in amen_rows %}<div class="ar{{ ' flip' if loop.index is even }}">
+<div class="pics{{ ' two' if r.photos|length > 1 }}">{% for p in r.photos[:2] %}<div class="pic">{{ img(p.image) }}<span class="chip w tag">{{ p.name }}</span></div>{% else %}<div class="pic">{{ img('', r.cat ~ ' photo') }}</div>{% endfor %}</div>
+<div class="txt"><h3><span class="no">{{ loop.index }}</span>{{ r.cat }}</h3><ul>{% for a in r.names %}<li>{{ a }}</li>{% endfor %}</ul></div>
+</div>{% endfor %}
+</div>{{ ft() }}</section>
+
+<!-- PER TYPE: layout + overview -->
+{% for fp in plans %}
+<section class="page lay">{{ hd(fp.type ~ ' layout') }}
+<div class="stack grow">
+<div class="g2" style="grid-template-columns:1fr auto;align-items:end"><div><span class="kicker">Unit layout · {{ fp.type }}</span><div class="bhk" style="margin-top:12px">{{ fp.bhk }}<em>BHK</em></div></div>
+<div class="row"><div class="box stat" style="padding:14px 18px"><b style="font-size:24px">{{ fp.area_label }}</b><span>sq ft</span></div><div class="box r stat" style="padding:14px 18px"><b style="font-size:24px">{{ fp.pmin }}</b><span>starting price</span></div></div></div>
+<div class="frame grow">{% if fp.plan_image %}<img src="{{ fp.plan_image }}">{% else %}<div class="ph">[ place {{ fp.type }} layout here ]</div>{% endif %}</div>
+<div class="note">Plans are indicative and for space planning only.</div>
+</div>{{ ft() }}</section>
+
+<section class="page ov">{{ hd(fp.type ~ ' overview') }}
+<div class="stack grow">
+<div><span class="kicker">What you get</span><div class="h1" style="font-size:40px">Your {{ fp.bhk }} BHK at <em>{{ s.name }}</em></div></div>
+<div class="g3">
+<div class="box r stat"><b style="font-size:46px">{{ fp.units|length }}</b><span>homes available right now</span></div>
+<div class="box stat"><b style="font-size:40px">{{ fp.avg_price }}</b><span>average asking price<br>range {{ fp.price_range }}</span></div>
+<div class="box k stat"><b style="font-size:40px">{{ fp.emi }}</b><span>approx. monthly EMI*</span></div></div>
+<div class="g2">
+<div class="box o"><h4>Size</h4><div style="font-size:24px;font-weight:700;color:var(--ink)">{{ fp.area_label }} sq ft</div><div class="note">Floors {{ fp.floors }} · {{ fp.high_floor }} homes on floor 20+</div></div>
+<div class="box o"><h4>Facing</h4><div class="chips">{% for k,v,pct in fp.facing %}<span class="chip">{{ k }} <b>{{ v }}</b></span>{% endfor %}</div></div>
+<div class="box o"><h4>Parking</h4><div class="chips">{% for k,v in fp.parking %}<span class="chip">{{ k }} <b>{{ v }}</b></span>{% else %}<span class="chip">Ask us</span>{% endfor %}</div></div>
+<div class="box t"><h4>Vastu</h4><div style="color:var(--ink)">{{ fp.vastu or 'Ask us about the facing and entry of a specific home.' }}</div></div></div>
+<div class="box o"><h4>Included with every home</h4><div class="chips">{% for a in amen_flat[:10] %}<span class="chip">{{ a }}</span>{% endfor %}{% if amen_flat|length > 10 %}<span class="chip r">+{{ amen_flat|length - 10 }} more</span>{% endif %}</div>
+<h4 style="margin-top:16px">Close by</h4><div class="chips">{% for x in close_by %}<span class="chip">{{ x.name }} <b>{{ x.time }}</b></span>{% endfor %}</div></div>
+{% set gp = gallery[loop.index0 % gallery|length] if gallery else none %}
+<div class="pic grow">{{ img(gp.image if gp else s.hero_image, 'home photo') }}{% if gp %}<span class="chip w tag">{{ gp.caption }} · photo from the developer's show home</span>{% endif %}</div>
+<div class="save"><div><b>Save ~{{ fp.saving }} <em>in brokerage</em></b><small>vs {{ (c.brokerage_rate*100)|round(1) }}% brokerage on an average {{ fp.bhk }} BHK here. *EMI at {{ c.emi.rate }}% for {{ c.emi.years }} years on {{ (c.emi.ltv*100)|int }}% of the average price; indicative only.</small></div><span class="btn">{{ c.phone }}</span></div>
+</div>{{ ft() }}</section>
+{% endfor %}
+
+<!-- NEARBY -->
+{% if nearby %}<section class="page nb">{{ hd('Similar societies') }}
+<div class="stack grow">
+<div><span class="kicker">Also worth a visit</span><div class="h1">Similar societies <em>nearby</em></div></div>
+<div class="g2 grow" style="grid-auto-rows:1fr">{% for n in nearby[:4] %}<div class="ncard"><div class="pic grow">{{ img(n.image, 'society image') }}<span class="chip r tag">0% brokerage</span></div>
+<div class="bd"><h3>{{ n.name }}</h3><div class="l">{{ n.locality }}</div>{% for r in n.rows %}<div class="nrow"><span class="no">{{ r.bhk }} BHK</span><span class="c">{{ r.count }} homes</span><span class="p">from {{ r.price }}</span></div>{% endfor %}</div></div>{% endfor %}</div>
+{% if s.nearby_note %}<div class="note">{{ s.nearby_note }}</div>{% endif %}
+</div>{{ ft() }}</section>{% endif %}
+
+<!-- BACK (brand page) -->
+<section class="page back">{{ hd('Thank you') }}
+<div class="stack grow">
+<div class="panel grow"><div><img src="{{ logo_w }}" style="height:32px"><b class="ty">Thank you.</b><p>{{ c.closing }}</p><span class="btn w">Book a site visit · {{ c.phone }}</span></div>
+<div class="pic tintpic" style="border-radius:24px">{{ img(s.back_image or s.cover_image) }}</div></div>
+<div><span class="kicker">{{ c.services_title }}</span></div>
+<div class="g3 svc">{% for x in c.services %}<div class="s"><div class="ic"><img src="{{ nb ~ x.icon }}"></div>{{ x.name }}</div>{% endfor %}</div>
+<div class="app"><div><b>Find a new home on the go</b>Download the NoBroker app. Where convenience is at your fingertip.</div><span class="t">Get the app</span></div>
+<div class="bar"><img src="{{ logo_w }}"><div class="c">{{ c.web }}<br>{{ c.email }} · <span>{{ c.phone }}</span></div></div>
+</div></section>
+</body></html>

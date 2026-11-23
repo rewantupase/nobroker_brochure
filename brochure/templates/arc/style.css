@@ -1,0 +1,34 @@
+/* ARC: big quarter-circle photo arcs, soft tinted arc rings in the corners, two-tone headings,
+   large numbered lists (ref: modern annual report), in NoBroker red. */
+@import url("../base.css");
+:root{--soft:#FFF4F5;--r:16px;--r-lg:20px}
+.d1{display:block;right:-180px;top:-180px;width:420px;height:420px;border-radius:50%;border:60px solid var(--soft)}
+.d2{display:block;left:-140px;bottom:-140px;width:320px;height:320px;border-radius:50%;background:var(--soft)}
+.page>*:not(.d){position:relative;z-index:1}
+.h1{font-weight:800;text-transform:uppercase;font-size:40px;line-height:1}
+.h1 em{display:block;color:var(--red)}
+.kicker{background:transparent;padding:0}
+.pic.hero{border-radius:0 0 0 260px}
+.ov .pic.grow{border-radius:0 140px 0 0}
+.ar .pics .pic:first-child{border-radius:0 0 160px 0}
+.ar.flip .pics .pic:first-child{border-radius:0 0 0 160px}
+.ar .pics .pic:nth-child(2){border-radius:50%;aspect-ratio:1/1;align-self:center}
+.comm .hero .tagbox{left:auto;right:18px;bottom:18px}
+.mp .plan{border-radius:0 0 0 200px}
+.mp .near{border-radius:0 0 0 60px;top:0;right:0}
+.box{background:#F5F6F8}.box.t{background:var(--soft)}
+.no{border-radius:50%!important;min-width:32px;height:32px;padding:0}
+.why .panel{border-radius:0 0 180px 0}
+.why .st{border-radius:999px}
+.step{border-radius:0;border:0;border-left:3px solid var(--red);background:transparent}
+.step .no{font-size:13px}
+.frame{border-radius:0 0 0 180px}
+.ncard .pic{border-radius:0 0 0 90px}
+.back .panel{border-radius:0 220px 0 0}
+.back .panel .pic{border-radius:50%;aspect-ratio:1/1;align-self:center}
+.save{border-radius:999px}.band{border-radius:0 120px 120px 0}
+
+.nrow .no{border-radius:8px!important;padding:0 8px;min-width:46px}
+.frame{border-radius:0 0 0 180px!important}
+.mp .plan .tag{left:auto;right:14px;bottom:14px}
+.ar .pics .pic:first-child .tag{left:auto;right:14px}

@@ -40,7 +40,7 @@ def emi(avg_lac, c):
     loan = avg_lac * 1e5 * e.get("ltv", 0.8); m = loan * r * (1 + r) ** n / ((1 + r) ** n - 1)
     return f"₹{m/1000:.0f}K" if m < 1e5 else f"₹{m/1e5:.2f} L"
 
-STYLES = ("rounded", "sharp")
+STYLES = ("rounded", "sharp", "wave", "column", "minimal", "chevron", "arc")
 
 def build(xlsx, out_stem, style="rounded"):
     xlsx = Path(xlsx); base = xlsx.parent
@@ -141,7 +141,7 @@ def build(xlsx, out_stem, style="rounded"):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("xlsx"); ap.add_argument("-o", default=None)
-    ap.add_argument("--style", choices=STYLES + ("all",), default="rounded", help="rounded (soft boxes) or sharp (squares, triangles); all = both")
+    ap.add_argument("--style", choices=STYLES + ("all",), default="rounded", help="design style; all = every style")
     a = ap.parse_args()
     for st in (STYLES if a.style == "all" else (a.style,)):
         build(a.xlsx, f"{a.o or 'output/' + Path(a.xlsx).stem}_{st}", st)
