@@ -1,17 +1,11 @@
-<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"></head><body>
-{% set logo = '../assets/nobroker-logo.svg' %}{% set logo_w = '../assets/nobroker-logo-white.svg' %}{% set nb = '../assets/nb/' %}
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../cover.css"><link rel="stylesheet" href="style.css"></head><body>
+{% set logo = '../../assets/nobroker-logo.svg' %}{% set logo_w = '../../assets/nobroker-logo-white.svg' %}{% set nb = '../../assets/nb/' %}
 {% macro hd(label) %}<div class="hd"><img src="{{ logo }}"><div class="r">{{ label }}<span class="no pg"></span></div></div>{% endmacro %}
 {% macro ft() %}<div class="ft"><span><b>NoBroker</b> · {{ c.tagline }}</span><span>{{ s.name }} · {{ c.web }}</span></div>{% endmacro %}
 {% macro img(src, label='image') %}{% if src %}<img class="cov" src="{{ src }}">{% else %}<div class="ph">[ {{ label }} ]</div>{% endif %}{% endmacro %}
 
-<!-- 1 COVER -->
-<section class="page cover">
-<div class="top"><img class="lg" src="{{ logo_w }}">{% if s.developer_logo %}<div class="dev">DEVELOPED BY <span><img src="{{ s.developer_logo }}"></span></div>{% elif s.developer %}<div class="dev">DEVELOPED BY {{ s.developer | upper }}</div>{% endif %}</div>
-<div style="margin-top:44px"><span class="kicker w">Resale homes · {{ s.locality }}</span><h1>{{ s.name }}</h1><div class="sub">{{ s.tagline }}</div></div>
-<div class="pic tintpic hero grow">{{ img(s.cover_image, 'cover image') }}
-<div class="ov"><div class="glass"><b>{{ c.cover_headline }}</b><span>{{ c.cover_sub }}</span></div><div class="seal"><b>0%</b><span>BROKERAGE</span></div></div></div>
-<div class="bottom"><div class="chips"><span class="chip r">{{ cover_bhk }}</span>{% if from_price %}<span class="chip w">From {{ from_price }}</span>{% endif %}<span class="chip w">{{ s.locality }}</span></div><span style="font-size:11px;letter-spacing:.18em;color:#9a9a9a">{{ c.web | upper }}</span></div>
-</section>
+<!-- 1 COVER (shared) -->
+{% include '_cover.html.j2' %}
 
 <!-- 2 WHY NOBROKER (brand page) -->
 <section class="page why">{{ hd('Why NoBroker') }}

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Excel -> society-level resale brochure (PDF).
-Usage: python3 brochure/build.py data.xlsx [-o output/name]
+Usage: python3 brochure/build.py data.xlsx [-o output/name] [--style rounded|sharp|all]
 Sheets: society (key,value) | units | floor_plans | amenities | location | highlights | features | gallery | nearby
 Only society and units are required. See README.md for columns."""
 import argparse, json, statistics, subprocess
@@ -40,7 +40,9 @@ def emi(avg_lac, c):
     loan = avg_lac * 1e5 * e.get("ltv", 0.8); m = loan * r * (1 + r) ** n / ((1 + r) ** n - 1)
     return f"₹{m/1000:.0f}K" if m < 1e5 else f"₹{m/1e5:.2f} L"
 
-def build(xlsx, out_stem):
+STYLES = ("rounded", "sharp")
+
+def build(xlsx, out_stem, style="rounded"):
     xlsx = Path(xlsx); base = xlsx.parent
     wb = openpyxl.load_workbook(xlsx, data_only=True)
     s = {str(r["key"]).strip(): r["value"] for r in rows(wb, "society")}
@@ -125,13 +127,13 @@ def build(xlsx, out_stem):
     bhks = sorted({int(num(u.get("bhk")) or 0) for u in units} - {0})
     cover_bhk = (" & ".join(map(str, bhks)) + " BHK") if bhks else ""
     amen_count = sum(len(v) for v in amen.values())
-    html = Environment(loader=FileSystemLoader(HERE / "templates")).get_template("brochure.html.j2").render(
+    html = Environment(loader=FileSystemLoader([HERE / "templates" / style, HERE / "templates"])).get_template("brochure.html.j2").render(
         s=s, c=c, highlights=highlights[:6], amen_rows=amen_rows, amen_flat=[a for v in amen.values() for a in v], nearest=nearest, close_by=[min(v, key=lambda i: mins(i['time'])) | {'cat': k} for k, v in location.items()][:5], features=features[:4], gallery=gallery[:3], amenities=amen, amen_count=amen_count,
         location=location, plans=plans, nearby=nearby, cover_bhk=cover_bhk, units_count=len(units),
         from_price=price(min(allp)) if allp else "", area_range=(f"{min(alla)}–{max(alla)}" if alla else ""),
         has_tower=has_tower, has_parking=has_parking)
     out_stem = Path(out_stem); out_stem.parent.mkdir(parents=True, exist_ok=True)
-    page = HERE / "templates" / f"_{out_stem.name}.html"; page.write_text(html, encoding="utf-8")
+    page = HERE / "templates" / style / f"_{out_stem.name}.html"; page.write_text(html, encoding="utf-8")
     pdf = out_stem.with_suffix(".pdf")
     try: subprocess.run(["node", str(HERE / "render_pdf.js"), str(page), str(pdf)], check=True)
     finally: page.unlink(missing_ok=True)
@@ -139,5 +141,7 @@ def build(xlsx, out_stem):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("xlsx"); ap.add_argument("-o", default=None)
+    ap.add_argument("--style", choices=STYLES + ("all",), default="rounded", help="rounded (soft boxes) or sharp (squares, triangles); all = both")
     a = ap.parse_args()
-    build(a.xlsx, a.o or f"output/{Path(a.xlsx).stem}")
+    for st in (STYLES if a.style == "all" else (a.style,)):
+        build(a.xlsx, f"{a.o or 'output/' + Path(a.xlsx).stem}_{st}", st)

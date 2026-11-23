@@ -1,7 +1,7 @@
 /* NoBroker resale brochure. Brand from nobroker.in: red #FD3752, ink #222, teal #009587, Source Sans 3.
    Shape language: rounded boxes with soft corners (no circles). Every page is a flex column so the main
    visual absorbs leftover space and nothing is left empty. */
-@font-face{font-family:"Source Sans 3";src:url("../fonts/SourceSans3-var.woff2") format("woff2");font-weight:200 900}
+@font-face{font-family:"Source Sans 3";src:url("../../fonts/SourceSans3-var.woff2") format("woff2");font-weight:200 900}
 :root{--red:#FD3752;--red-dk:#D31831;--tint:#FFEEF0;--ink:#222;--grey:#424242;--body:#4A4A4A;--muted:#8C8F8F;--light:#F5F3F2;--line:#E8E5E3;--teal:#009587;
  --r:22px;--r-lg:32px;--r-sm:14px}
 @page{size:794px 1123px;margin:0}

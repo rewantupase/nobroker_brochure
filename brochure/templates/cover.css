@@ -1,0 +1,23 @@
+/* Shared cover (all styles). Dark top, big live listing count, red duotone photo. */
+.page.cv{background:#222!important;padding:0!important;display:block!important;font-family:"Source Sans 3",system-ui,sans-serif}
+.cv-photo{position:absolute;left:0;right:0;top:470px;bottom:0}
+.cv-photo img{width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.15) brightness(1.05)}
+.cv-ph{width:100%;height:100%;background:#555}
+.cv-tint{position:absolute;inset:0;background:#FD3752;mix-blend-mode:multiply}
+.cv-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(34,34,34,.55),rgba(34,34,34,0) 30%,rgba(34,34,34,0) 70%,rgba(34,34,34,.5))}
+.cv-logo{position:absolute;left:48px;top:44px;height:38px}
+.cv-big{position:absolute;right:56px;top:200px;font-size:250px;font-weight:900;line-height:.8;color:#fff;letter-spacing:-.04em;z-index:3;text-align:right}
+.cv-big small{display:block;margin-top:14px;font-size:18px;font-weight:700;letter-spacing:.14em;color:#fff;white-space:nowrap}
+.cv-title{position:absolute;left:48px;top:150px;width:360px;color:#fff}
+.cv-kicker{font-size:12px;font-weight:700;letter-spacing:.24em;color:#FD3752;text-transform:uppercase}
+.cv-title h1{margin:10px 0 0;font-size:44px;line-height:1;font-weight:800;text-transform:uppercase;color:#fff}
+.cv-title p{margin:14px 0 0;font-size:15px;color:#cfcfcf}
+.cv-dev{position:absolute;left:48px;top:380px;display:flex;align-items:center;gap:12px;font-size:10px;letter-spacing:.24em;color:#9a9a9a}
+.cv-dev span{background:#fff;padding:6px 10px;border-radius:2px}.cv-dev img{height:26px}
+.cv-tagline{position:absolute;left:48px;bottom:118px;color:#fff;z-index:3}
+.cv-tagline b{display:block;font-size:40px;font-weight:800;line-height:1.05}
+.cv-tagline span{display:block;margin-top:8px;font-size:16px;letter-spacing:.06em}
+.cv-chips{position:absolute;left:48px;bottom:56px;display:flex;gap:10px;z-index:3}
+.cv-chips span{background:#fff;color:#222;font-weight:700;font-size:12px;letter-spacing:.08em;padding:8px 14px;text-transform:uppercase}
+.cv-chips span.r{background:#FD3752;color:#fff}
+.cv-site{position:absolute;right:48px;bottom:60px;z-index:3;color:#fff;font-size:11px;letter-spacing:.2em;text-align:right;text-transform:uppercase}

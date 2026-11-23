@@ -1,0 +1,11 @@
+{# Shared cover for every style (user's chosen cover). Needs: img macro args passed in, logo_w path. #}
+<section class="page cv">
+<div class="cv-photo">{% if s.cover_image %}<img src="{{ s.cover_image }}">{% else %}<div class="cv-ph">[ cover image ]</div>{% endif %}<div class="cv-tint"></div><div class="cv-shade"></div></div>
+<img class="cv-logo" src="{{ logo_w }}">
+<div class="cv-title"><div class="cv-kicker">Resale homes · {{ s.locality }}</div><h1>{{ s.name }}</h1><p>{{ s.tagline }}</p></div>
+{% if s.developer_logo %}<div class="cv-dev">DEVELOPED BY <span><img src="{{ s.developer_logo }}"></span></div>{% elif s.developer %}<div class="cv-dev">DEVELOPED BY {{ s.developer | upper }}</div>{% endif %}
+<div class="cv-big">{{ units_count }}<small>HOMES ON NOBROKER</small></div>
+<div class="cv-tagline"><b>{{ c.cover_headline }}</b><span>{{ c.cover_sub }}</span></div>
+<div class="cv-chips"><span class="r">{{ cover_bhk }}</span>{% if from_price %}<span>From {{ from_price }}</span>{% endif %}<span>0% brokerage</span></div>
+<div class="cv-site">{{ c.tagline }}</div>
+</section>

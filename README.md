@@ -5,7 +5,8 @@ Excel in, society-level PDF brochure out. Template is fixed; only data changes. 
 ```bash
 pip install openpyxl jinja2          # plus node + playwright (chromium) for PDF
 python3 sample_data/make_raymond.py   # workbook built from the Raymond Ten X Habitat brochure data
-python3 brochure/build.py sample_data/raymond/raymond_ten_x_habitat.xlsx -o output/raymond_ten_x_habitat
+python3 brochure/build.py sample_data/raymond/raymond_ten_x_habitat.xlsx -o output/raymond_ten_x_habitat --style all
+# --style rounded | sharp | all  ->  output/<name>_<style>.pdf
 ```
 
 ## Workbook sheets
@@ -34,3 +35,8 @@ Cover · Why use NoBroker · The Community · Masterplan & connectivity · Ameni
 
 ## Brand
 Red `#FD3752`, ink `#222`, teal `#009587`, Source Sans 3; logo SVG, "Why" copy, stats and service icons from nobroker.in (`brochure/assets/`). Copy lives in `brochure/nobroker_content.json`; phone and email are placeholders. Brokerage saving uses `brokerage_rate` (default 1%).
+
+## Styles
+Two design options share the same data, pages and cover (`templates/_cover.html.j2`, `templates/cover.css`):
+- `rounded` (`templates/rounded/`): soft rounded boxes.
+- `sharp` (`templates/sharp/`): squares, triangles, diagonal cuts, vertical red section band.
