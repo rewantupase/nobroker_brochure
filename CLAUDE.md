@@ -51,4 +51,7 @@ Samples already provided (builder brochures, for extraction testing):
 - Output format: PDF only, or also web/HTML?
 
 ## Design reference (decided)
-NoBroker brand from nobroker.in (red #FD3752, ink #222, teal #009587, Source Sans 3, official SVG logo, real "Why use NoBroker" copy and stats). Editorial red layout inspired by user's references: red blocks over photos, numbered red squares, duotone red photos, geometric crops (circle, arch, triangle, cut corner) on amenities. Location lives on the masterplan page (no separate page). Per floor-plan type: layout page + "what you get" overview (count, average price, sizes, facing, parking, amenities, brokerage saved); no unit-by-unit price list. Similar societies show 1-5 BHK counts and starting prices. Generator: `brochure/build.py` (see README.md).
+NoBroker brand from nobroker.in (red #FD3752, ink #222, teal #009587, Source Sans 3, official SVG logo, real "Why use NoBroker" copy and stats).
+Shape language: CURVES, not boxes. Arches, circles, pills, curved panels, translucent red layers, thin line circles (user's green arch reference + red editorial reference).
+Pages: cover (no listing count: it changes) · Why use NoBroker (fixed brand page) · The Community · Masterplan + connectivity (no separate location page) · Amenities (photo + text side by side, alternating) · per floor-plan type: layout + "what you get" overview (no unit price list) · Similar societies (1-5 BHK counts and starting prices) · Thank you (fixed brand page with NoBroker services). No "Inside the homes" page.
+Pages 2 and the last are the same in every brochure and carry the brand identity. Generator: `brochure/build.py` (see README.md).

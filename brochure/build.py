@@ -82,6 +82,16 @@ def build(xlsx, out_stem):
     for a in rows(wb, "amenities"):
         amen.setdefault(a.get("category") or "Amenities", []).append(a["name"])
         if resolve(a.get("image"), base): amen_photos.append(dict(name=a["name"], image=resolve(a["image"], base)))
+    # amenities page: up to 3 rows (category + its photos); extra categories fold into the last row
+    cats = list(amen.items())
+    if len(cats) > 3: cats = cats[:2] + [("More", [a for _, v in cats[2:] for a in v])]
+    used, amen_rows = set(), []
+    for k, v in cats:
+        ph = [p for p in amen_photos if p["name"] in v]
+        used.update(p["name"] for p in ph); amen_rows.append(dict(cat=k, names=v, photos=ph))
+    spare = [p for p in amen_photos if p["name"] not in used]
+    for r in amen_rows:
+        if not r["photos"] and spare: r["photos"].append(spare.pop(0))
     location = OrderedDict()
     for r in rows(wb, "location"): location.setdefault(r.get("category") or "Nearby", []).append(dict(name=r["name"], time=r.get("time", "")))
     features = [dict(title=r["title"], text=r.get("text", "")) for r in rows(wb, "features")]
@@ -110,7 +120,7 @@ def build(xlsx, out_stem):
     cover_bhk = (" & ".join(map(str, bhks)) + " BHK") if bhks else ""
     amen_count = sum(len(v) for v in amen.values())
     html = Environment(loader=FileSystemLoader(HERE / "templates")).get_template("brochure.html.j2").render(
-        s=s, c=c, highlights=highlights[:6], amen_photos=amen_photos[:4], amen_flat=[a for v in amen.values() for a in v], nearest=nearest, features=features[:4], gallery=gallery[:3], amenities=amen, amen_count=amen_count,
+        s=s, c=c, highlights=highlights[:6], amen_rows=amen_rows, amen_flat=[a for v in amen.values() for a in v], nearest=nearest, features=features[:4], gallery=gallery[:3], amenities=amen, amen_count=amen_count,
         location=location, plans=plans, nearby=nearby, cover_bhk=cover_bhk, units_count=len(units),
         from_price=price(min(allp)) if allp else "", area_range=(f"{min(alla)}–{max(alla)}" if alla else ""),
         has_tower=has_tower, has_parking=has_parking)

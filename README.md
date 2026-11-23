@@ -24,11 +24,11 @@ python3 brochure/build.py sample_data/raymond/raymond_ten_x_habitat.xlsx -o outp
 Images: relative path (to the workbook) or http(s) URL. Missing image = placeholder, layout unchanged.
 
 ## Pages
-Cover · Why use NoBroker · The Community · Masterplan & connectivity · Amenities (photo mosaic) · Inside the homes · per floor-plan type: layout + "what you get" overview · Similar societies · Thank you + NoBroker services.
+Cover · Why use NoBroker · The Community · Masterplan & connectivity · Amenities (photos beside text) · per floor-plan type: layout + "what you get" overview · Similar societies · Thank you + NoBroker services.
 
 ## Optional inputs
 - `society` keys: cover_image, hero_image, site_plan_image, back_image, developer, developer_logo, address, tagline, about_society, amenities_count (e.g. "50+"), nearby_note.
-- `amenities.image`: first 4 photos go in the mosaic.
+- `amenities.image`: photos sit beside their category (up to 3 category rows; extra categories fold into the last).
 - `location` (category, name, time): shown on the masterplan page; the shortest time becomes the red highlight.
 - `nearby`: count_Nbhk with from_Nbhk_lac (starting price) or median_Nbhk_lac (starting price = 75% of median), N = 1..5.
 
