@@ -1,0 +1,14 @@
+{
+ "web": "www.nobroker.in",
+ "phone": "+91 00000 00000",
+ "email": "resale@nobroker.in",
+ "stats": [["XX+", "Happy clients"], ["XX+", "Resale homes sold"], ["XX+", "Societies covered"], ["XX", "Cities"]],
+ "about": "NoBroker Resale helps you buy a home directly from verified owners. Every listing is legally checked and we support you with paperwork and home loans. [PLACEHOLDER COPY: replace with approved NoBroker text and stats]",
+ "why": [
+  {"title": "Verified listings", "text": "Owners and documents are checked before a home is listed."},
+  {"title": "End-to-end support", "text": "Legal checks, paperwork and registration handled with you."},
+  {"title": "Home loan help", "text": "Assistance with loan approval from leading banks."},
+  {"title": "Transparent pricing", "text": "Price per unit and society averages shown upfront."}
+ ],
+ "closing": "A better way to buy resale homes"
+}

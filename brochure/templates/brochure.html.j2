@@ -1,0 +1,65 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"></head><body>
+{% macro img(src, cls='img', style='') %}{% if src %}<img class="{{cls}}" style="{{style}}" src="{{src}}">{% else %}<div class="ph" style="{{style}}">Image not provided</div>{% endif %}{% endmacro %}
+{% macro top() %}<div class="top"><div class="logo">No<b>Broker</b> Resale</div><div class="soc">{{ s.name }} · {{ s.locality }}</div></div>{% endmacro %}
+{% macro foot() %}<div class="foot"><span>{{ c.web }}</span><span>{{ c.phone }}</span></div>{% endmacro %}
+
+<!-- 1 COVER + ABOUT -->
+<section class="page cover"><div class="in"><div class="logo">No<b style="color:#ff6b5e">Broker</b> Resale</div>
+<h1>{{ s.name }}<br><em>{{ s.locality }}, {{ s.city }}</em></h1><div class="sub">{{ s.tagline }}</div></div>
+<div class="tiles t4">{% for n,l in c.stats %}<div class="tile"><div class="n">{{n}}</div><div class="l">{{l}}</div></div>{% endfor %}</div>
+<div class="band"><span>{{ c.web }}</span><span>{{ c.phone }}</span></div></section>
+
+<section class="page">{{ top() }}
+<div class="about"><h2>About NoBroker Resale</h2><p>{{ c.about }}</p></div>
+<h1>Why <em>NoBroker</em></h1>
+{% for p in c.why %}<div class="pill"><div class="ic">{{ loop.index }}</div><div><h3>{{p.title}}</h3><p>{{p.text}}</p></div></div>{% endfor %}
+{{ foot() }}</section>
+
+<!-- 3 SOCIETY OVERVIEW -->
+<section class="page">{{ top() }}
+<h1>{{ s.name }}<br><em>{{ s.tagline_short }}</em></h1>
+{{ img(s.hero_image, 'img hero', 'height:105mm;margin-bottom:6mm') }}
+<div class="tiles t4" style="margin-bottom:4mm">{% for n,l in facts %}<div class="tile"><div class="n">{{n}}</div><div class="l">{{l}}</div></div>{% endfor %}</div>
+<div class="tiles t3">{% for n,l in listing %}<div class="tile" style="background:var(--brand-tint)"><div class="n">{{n}}</div><div class="l">{{l}}</div></div>{% endfor %}</div>
+{{ foot() }}</section>
+
+<!-- 4 SITE PLAN -->
+<section class="page">{{ top() }}<h1>Society <em>site plan</em></h1>
+<div class="plan" style="height:200mm">{% if s.site_plan_image %}<img src="{{ s.site_plan_image }}">{% else %}<div class="ph" style="width:100%;height:100%">Site plan not provided</div>{% endif %}</div>
+{{ foot() }}</section>
+
+<!-- 5 AMENITIES -->
+<section class="page">{{ top() }}<h1>Lifestyle <em>amenities</em></h1>
+{% for cat, items in amenities.items() %}<div class="cat">{{cat}}</div><div class="amen">{% for a in items %}<div class="am"><i></i>{{a}}</div>{% endfor %}</div>{% endfor %}
+{{ foot() }}</section>
+
+<!-- 6 FLOOR PLAN PAIRS -->
+{% for fp in plans %}
+<section class="page">{{ top() }}<h1>{{ fp.label }} <em>· floor plan</em></h1>
+<div class="plan">{% if fp.plan_image %}<img src="{{ fp.plan_image }}">{% else %}<div class="ph" style="width:100%;height:100%">Floor plan not provided</div>{% endif %}</div>
+<p class="muted" style="margin-top:4mm">{{ fp.units|length }} units available in this layout · {{ fp.area_label }}</p>{{ foot() }}</section>
+
+<section class="page">{{ top() }}<h1>{{ fp.label }} <em>· details</em></h1>
+<div class="tiles t4" style="margin-bottom:5mm">
+<div class="tile"><div class="n">{{ fp.units|length }}</div><div class="l">Units available</div></div>
+<div class="tile"><div class="n">{{ fp.area_label_short }}</div><div class="l">Area (sq ft)</div></div>
+<div class="tile"><div class="n">{{ fp.avg_price }}</div><div class="l">Average price</div></div>
+<div class="tile"><div class="n">{{ fp.price_range }}</div><div class="l">Price range</div></div></div>
+{% if fp.rooms %}<h2>Room layout</h2><table><tr><th>Room</th><th>Dimensions</th><th>Area (sq ft)</th></tr>{% for r in fp.rooms %}<tr><td>{{r[0]}}</td><td>{{r[1]}}</td><td>{{r[2]}}</td></tr>{% endfor %}</table>{% endif %}
+{% if fp.vastu %}<div class="vastu"><b>Vastu notes</b><br>{{ fp.vastu }}</div>{% endif %}
+<h2 style="margin-top:6mm">Available units</h2>
+<table><tr><th>Unit</th><th>Tower</th><th>Floor</th><th>Facing</th><th>Area</th><th>Price</th></tr>
+{% for u in fp.units[:9] %}<tr><td>{{u.unit_id}}</td><td>{{u.tower}}</td><td>{{u.floor}}</td><td>{{u.facing}}</td><td>{{u.area_sqft}}</td><td>{{u.price_fmt}}</td></tr>{% endfor %}</table>
+{% if fp.units|length > 9 %}<p class="muted" style="margin-top:2mm">+ {{ fp.units|length - 9 }} more units in this layout. Contact us for the full list.</p>{% endif %}
+{{ foot() }}</section>
+{% endfor %}
+
+<!-- 7 NEARBY -->
+{% if nearby %}<section class="page">{{ top() }}<h1>Similar societies <em>nearby</em></h1>
+<div class="cards">{% for n in nearby %}<div class="card">{{ img(n.image) }}<div class="b"><h3>{{n.name}}</h3><div class="m">{{n.locality}}</div><div class="m">{{n.n2}} × 2 BHK · {{n.n3}} × 3 BHK</div>{% if n.start %}<span class="p">2 BHK from {{n.start}}</span>{% endif %}</div></div>{% endfor %}</div>
+{{ foot() }}</section>{% endif %}
+
+<!-- BACK COVER -->
+<section class="page back"><div class="in"><div class="logo">No<b style="color:#ff6b5e">Broker</b> Resale</div><h1>{{ c.closing }}</h1></div>
+<div class="contact"><b>Contact us</b><br>{{ c.web }}<br>{{ c.phone }}<br>{{ c.email }}</div></section>
+</body></html>
