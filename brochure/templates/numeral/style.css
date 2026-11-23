@@ -1,0 +1,32 @@
+/* NUMERAL: warm cream paper, giant thin serif page numerals, short red rule at the top, colour blocks
+   overlapping photos, serif headings (ref: SlideCraft versatile company profile). */
+@import url("../base.css");
+:root{--paper:#F3EEE6;--warm:#E6DED2;--sage:#5E6B66;--r:0px;--r-lg:0px;--r-sm:0px}
+*{border-radius:0!important}
+.page{background:var(--paper)}
+.page>*:not(.d){position:relative;z-index:1}
+.d1{display:block;right:44px;top:56px;z-index:0;font-family:Georgia,"DejaVu Serif",serif;font-style:italic;font-size:150px;line-height:1;color:transparent;-webkit-text-stroke:1.5px var(--red);opacity:.55}
+.d1::after{content:counter(pg,decimal-leading-zero)}
+.d2{display:block;left:36px;top:18px;width:70px;height:4px;background:var(--red)}
+.d3{display:block;right:84px;top:18px;width:110px;height:4px;background:var(--red)}
+.hd .r{display:none}
+.h1,.ar .txt h3,.why .it h3,.ncard h3,.back .panel b.ty{font-family:Georgia,"DejaVu Serif",serif;font-weight:400;letter-spacing:0}
+.h1 em{font-style:italic}
+.kicker{background:transparent;padding:0;color:var(--red)}
+.box{background:var(--warm)}.box.o{background:transparent;border:1.5px solid var(--warm)}.box.t{background:#F5DCD9}
+.box.k,.band,.save,.back .bar{background:var(--sage)}
+.pic img{filter:saturate(.85)}
+.comm .hero .tagbox{left:0;bottom:0;right:auto;background:var(--sage);width:340px}
+.why .panel{background:var(--sage)}.why .st{background:rgba(255,255,255,.1);border:0}
+.step{background:transparent;border:0;border-top:4px solid var(--red)}
+.mp .plan{background:var(--warm)}.mp .near{background:var(--red)}
+.ar .txt{background:var(--warm)}
+.ar .pics .pic:first-child::after{content:"";position:absolute;right:0;bottom:0;width:38%;height:30%;background:var(--red);opacity:.9}
+.frame{background:var(--warm)}
+.ncard{background:var(--warm)}.nrow{background:var(--paper)}
+.back .panel{background:var(--sage)}.back .svc .s{background:var(--warm)}.back .app{background:#F5DCD9}
+.ft{background:transparent;border-top:1.5px solid var(--warm)}
+.cr b{background:var(--paper)}
+
+.d1{top:6px!important;right:84px!important;font-size:64px!important;opacity:.9!important;-webkit-text-stroke:1.2px var(--red)!important}
+.d3{display:none!important}

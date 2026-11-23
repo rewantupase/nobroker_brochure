@@ -1,0 +1,24 @@
+/* ORGANIC: charcoal and red blocks with big sweeping curves, serif headings, an arch panel feel
+   (ref: green matcha company profile), in NoBroker red. */
+@import url("../base.css");
+:root{--char:#2B2D2F;--r:18px;--r-lg:26px}
+.page>*:not(.d){position:relative;z-index:1}
+.d1{display:block;left:-220px;bottom:-260px;width:620px;height:520px;border-radius:50%;background:var(--tint);z-index:0}
+.d2{display:block;right:36px;top:18px;width:80px;height:4px;background:var(--red);border-radius:2px}
+.h1,.ar .txt h3,.ncard h3,.back .panel b.ty{font-family:Georgia,"DejaVu Serif",serif;font-weight:700;letter-spacing:0}
+.kicker{background:transparent;padding:0}
+.box.k,.band,.save,.back .bar{background:var(--char)}
+.why .panel{background:var(--char);border-radius:26px 26px 220px 26px}
+.why .panel .h1{color:#fff}.why .st{background:rgba(253,55,82,.25);border:0;border-radius:40px}
+.pic.hero{border-radius:26px 260px 26px 26px}
+.comm .hero .tagbox{background:var(--char);border-radius:22px 22px 22px 90px}
+.ov .pic.grow{border-radius:120px 26px 26px 26px}
+.ar .pics .pic:first-child{border-radius:150px 150px 26px 26px}
+.ar .txt{background:#F4F4F4;border-radius:26px}
+.ar:nth-child(odd) .txt{background:var(--char);color:#ddd}.ar:nth-child(odd) .txt h3,.ar:nth-child(odd) .txt li{color:#fff}
+.mp .plan{border-radius:26px 26px 180px 26px}
+.frame{border-radius:26px 26px 26px 200px}
+.step{border-radius:20px;border-color:#E6E6E6}
+.ncard{border-radius:26px}.ncard .pic{border-radius:20px 90px 20px 20px}
+.back .panel{background:var(--char);border-radius:26px 200px 26px 26px}
+.back .panel .pic{border-radius:140px 140px 22px 22px}

@@ -1,0 +1,31 @@
+/* ANGULAR: dark ink pages with big overlapping triangles in two reds, triangle overlays on photos,
+   condensed caps (ref: green/teal geometric corporate brochure), in NoBroker red. */
+@import url("../base.css");
+:root{--r:0px;--r-lg:0px;--r-sm:0px;--deep:#1B1F27}
+*{border-radius:0!important}
+.page>*:not(.d){position:relative;z-index:1}
+.d1{display:block;right:0;top:0;width:260px;height:220px;background:var(--red);clip-path:polygon(100% 0,100% 100%,0 0);z-index:0}
+.d2{display:block;right:0;top:0;width:170px;height:300px;background:var(--deep);clip-path:polygon(100% 0,100% 100%,30% 0);z-index:0;opacity:.95}
+.d3{display:block;left:0;bottom:0;width:180px;height:160px;background:var(--red-dk);clip-path:polygon(0 0,100% 100%,0 100%);z-index:0}
+.hd .r{color:#fff;position:relative;z-index:2}
+.h1{text-transform:uppercase;font-weight:900;letter-spacing:-.01em;line-height:.92}
+.kicker{background:transparent;padding:0;color:var(--red)}
+.pic::after{content:"";position:absolute;left:0;bottom:0;width:45%;height:55%;background:var(--red);opacity:.85;clip-path:polygon(0 0,100% 100%,0 100%);pointer-events:none}
+.pic::before{content:"";position:absolute;right:0;top:0;width:30%;height:40%;background:var(--deep);opacity:.8;clip-path:polygon(0 0,100% 0,100% 100%);z-index:1;pointer-events:none}
+.pic .tag{z-index:3;left:auto;right:0;bottom:0}
+.tintpic::after{opacity:.6}
+.box{background:#F2F3F5}.box.k,.band,.save,.back .bar{background:var(--deep)}
+.why .panel{background:var(--deep);clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}
+.why .panel::after{content:"";position:absolute;right:0;bottom:0;width:45%;height:60%;background:var(--red);clip-path:polygon(100% 0,100% 100%,0 100%)}
+.why .panel{position:relative}.why .panel>*{position:relative;z-index:1}.why .st{background:rgba(255,255,255,.08);border:0}
+.step{border:0;background:#F2F3F5;border-bottom:4px solid var(--red)}
+.comm .hero .tagbox{background:var(--deep);z-index:3}
+.mp .plan::after,.mp .plan::before,.frame::after{display:none}
+.mp .near{z-index:3}
+.ar .txt{background:#F2F3F5}
+.ncard{background:#F2F3F5}.nrow{background:#fff}
+.back .panel{background:var(--deep);position:relative}.back .panel::after{content:"";position:absolute;left:0;bottom:0;width:55%;height:45%;background:var(--red);clip-path:polygon(0 0,100% 100%,0 100%)}
+.back .panel>*{position:relative;z-index:1}
+
+.d1{width:230px!important;height:70px!important}.d2{width:120px!important;height:96px!important}
+.hd .r{padding-right:6px}

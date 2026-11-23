@@ -40,7 +40,7 @@ def emi(avg_lac, c):
     loan = avg_lac * 1e5 * e.get("ltv", 0.8); m = loan * r * (1 + r) ** n / ((1 + r) ** n - 1)
     return f"₹{m/1000:.0f}K" if m < 1e5 else f"₹{m/1e5:.2f} L"
 
-STYLES = ("rounded", "sharp", "wave", "column", "minimal", "chevron", "arc")
+STYLES = ("rounded", "sharp", "wave", "column", "minimal", "chevron", "arc", "numeral", "organic", "angular", "fold")
 
 def build(xlsx, out_stem, style="rounded"):
     xlsx = Path(xlsx); base = xlsx.parent
