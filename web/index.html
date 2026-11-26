@@ -1,129 +1,205 @@
 <meta charset="utf-8">
 <title>NoBroker Brochure Studio</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&display=swap">
 <style>
-/* Layout: left rail = three steps (data, photos, design); right = live preview with a page bar that switches the design of the page in view. */
+/* Poster style: tomato red from top to bottom, cream condensed type, one egg yolk block, zero radius, solid 3px cream rules. */
+@font-face{font-family:"Dela";src:url("fonts/DelaGothicOne.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"Archivo";src:url("fonts/Archivo-var.woff2") format("woff2");font-weight:100 900}
 :root{
-  --bg:#FFFAF5; --panel:#FFFFFF; --line:#EFDFDB; --fg:#1F1A1A; --muted:#766866; --red:#FD3753; --red-ink:#D31831; --soft:#FFEDEF;
-  --ok:#0B7A5E; --ok-bg:#E1F4EE; --warn:#9A5600; --warn-bg:#FFF1DC; --stage:#ECE4DF;
-  --font:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --paper:#C8281C; --ink:#FFF3E0; --surface:#A51F15; --yolk:#FFC93C; --broth:#1C0F0A; --muted:#FFE6DA; --line:#FFF3E0;
+  --display:"Dela","Arial Black",Impact,sans-serif; --body:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:dark;
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#171313; --panel:#211B1B; --line:#3A2E2D; --fg:#F4ECEA; --muted:#B5A6A3; --red:#FF5A71; --red-ink:#FF8293; --soft:#3A2126;
-  --ok:#5FD3B0; --ok-bg:#163029; --warn:#F2B866; --warn-bg:#35281A; --stage:#0F0C0C; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#171313; --panel:#211B1B; --line:#3A2E2D; --fg:#F4ECEA; --muted:#B5A6A3; --red:#FF5A71; --red-ink:#FF8293; --soft:#3A2126;
-  --ok:#5FD3B0; --ok-bg:#163029; --warn:#F2B866; --warn-bg:#35281A; --stage:#0F0C0C; color-scheme:dark}
-*{box-sizing:border-box}
+*{box-sizing:border-box;border-radius:0}
 html,body{height:100%}
-body{background:var(--bg);color:var(--fg);font:15px/1.45 var(--font);margin:0;overflow:hidden}
-button{font:600 14px var(--font);border-radius:10px;padding:9px 15px;border:1.5px solid var(--red);background:var(--red);color:#fff;cursor:pointer}
-button.ghost{background:transparent;color:var(--red-ink)}
-button.sm{padding:5px 10px;font-size:12.5px;border-radius:8px}
-button:disabled{opacity:.55;cursor:progress}
-button:focus-visible,summary:focus-visible,label:focus-within{outline:2px solid var(--red);outline-offset:2px}
-.top{display:flex;align-items:center;gap:14px;height:58px;padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px));border-bottom:1px solid var(--line);background:var(--panel)}
-.top img{height:26px}
-.top .t{font-weight:800;font-size:17px;white-space:nowrap}
-.top .sp{flex:1}
-.top .st{font-size:13px;color:var(--muted);max-width:320px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.app{display:grid;grid-template-columns:372px minmax(0,1fr);height:calc(100% - 58px)}
-aside{border-right:1px solid var(--line);overflow:auto;padding:16px;background:var(--bg);display:flex;flex-direction:column;gap:14px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
-.card h2{margin:0 0 3px;font-size:16px;display:flex;align-items:center;gap:9px}
-.card h2 i{font-style:normal;display:inline-flex;width:24px;height:24px;border-radius:50%;background:var(--red);color:#fff;font-size:13px;align-items:center;justify-content:center}
-.card>p{margin:0 0 12px;color:var(--muted);font-size:13.5px}
-.row{display:flex;flex-wrap:wrap;gap:8px}
-.up{display:inline-block;padding:9px 15px;border-radius:10px;background:var(--red);color:#fff;font-weight:600;cursor:pointer}
+body{margin:0;background:var(--paper);color:var(--ink);font:500 17px/1.5 var(--body);overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+a{color:inherit;text-decoration:none}
+button:focus-visible,a:focus-visible,label:focus-within,summary:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.lbl{font:800 15px/1.2 var(--body);text-transform:uppercase;letter-spacing:.08em}
+.lnk{display:inline-block;font:800 16px/1.2 var(--body);text-transform:uppercase;letter-spacing:.04em;color:var(--ink);border-bottom:3px solid var(--line);padding-bottom:2px}
+.broth .lnk:hover,.modal .lnk:hover{border-color:var(--yolk)}
+.lnk:disabled{opacity:.6}
+.block{display:flex;align-items:center;justify-content:center;width:100%;height:76px;background:var(--ink);color:var(--paper);font:400 30px/1 var(--display);text-transform:uppercase;text-align:center;transition:background .15s,color .15s;cursor:pointer}
+.block:hover{background:var(--yolk);color:var(--broth)}
+.block:disabled{opacity:.6;cursor:progress}
 input[type=file]{display:none}
-.sum{margin-top:12px;border-radius:10px;background:var(--soft);padding:10px 12px;font-size:13.5px;display:grid;gap:1px}
-.sum b{font-size:16px}.sum span{color:var(--muted)}
-.err{margin-top:10px;background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:13.5px}
-.drop{display:block;cursor:pointer;border:1.5px dashed var(--line);border-radius:12px;padding:14px;text-align:center;color:var(--muted);font-size:13.5px}
-.drop.on{border-color:var(--red);background:var(--soft)}
-.meter{height:6px;border-radius:6px;background:var(--line);overflow:hidden;margin:10px 0 4px}.meter i{display:block;height:100%;background:var(--red)}
-.hint{font-size:12.5px;color:var(--muted)}
-.slots h3{margin:14px 0 4px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
-.slot{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
-.slot .th{width:48px;height:38px;border-radius:6px;background:var(--line) center/cover no-repeat}
-.slot .n{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.slot .b{display:flex;gap:6px}
-.tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:5px;margin-top:2px}
-.t-up{background:var(--ok-bg);color:var(--ok)}.t-xl{background:var(--soft);color:var(--red-ink)}.t-miss{background:var(--warn-bg);color:var(--warn)}
-details.filled{margin-top:12px}details.filled summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--red-ink)}
-.styles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.sty{border:1.5px solid var(--line);background:var(--panel);color:var(--fg);border-radius:12px;padding:10px;text-align:left;display:flex;flex-direction:column;gap:7px}
-.sty.on{border-color:var(--red);box-shadow:0 0 0 2px var(--soft)}
-.sty b{font-size:14px}.sty span{font-size:12px;color:var(--muted);font-weight:400}
-.sw{height:34px;border-radius:6px;display:flex;overflow:hidden;border:1px solid var(--line)}.sw i{flex:1}
-main{overflow:auto;background:var(--stage);position:relative}
-.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
-.bar .pn{display:flex;align-items:center;gap:6px;font-weight:700;min-width:210px}
-.bar .pn button{padding:3px 10px}
-.chips{display:flex;gap:6px;flex-wrap:wrap}
-.chip{border:1.5px solid var(--line);background:transparent;color:var(--fg);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600}
-.chip.on{background:var(--red);border-color:var(--red);color:#fff}
-#frameWrap{margin:18px auto 40px;transform-origin:top left}
-#frame{border:0;width:794px;display:block;background:transparent}
-#modal{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:18px}
+
+/* navbar */
+.nav{position:relative;z-index:6;height:72px;display:flex;align-items:center;gap:32px;padding-inline:max(24px,env(safe-area-inset-left,0px)) max(24px,env(safe-area-inset-right,0px));background:var(--paper);border-bottom:3px solid var(--line)}
+.mark{font:400 32px/1 var(--display);text-transform:uppercase;letter-spacing:-.01em;white-space:nowrap}
+.nav .links{display:flex;gap:30px;flex:1;justify-content:center}
+.nav .st{max-width:340px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.menuBtn{display:none}
+
+.app{display:grid;grid-template-columns:460px minmax(0,1fr);height:calc(100% - 72px)}
+#rail{overflow-x:hidden;overflow-y:auto;border-right:3px solid var(--line);background:var(--paper)}
+
+/* hero poster (top of the rail) */
+.hero{padding:30px 28px 34px}
+.disp{margin:0 0 22px;font:400 46px/.86 var(--display);text-transform:uppercase;letter-spacing:-.01em}
+.disp span{display:block}
+.facts{border-top:3px solid var(--line);margin-bottom:24px}
+.fact{border-bottom:3px solid var(--line);padding:11px 0;font:800 15px/1.3 var(--body);text-transform:uppercase;letter-spacing:.08em}
+.links2{display:flex;gap:24px;flex-wrap:wrap;margin-top:20px}
+.sum{margin-top:22px;border-top:3px solid var(--line);padding-top:14px;display:grid;gap:2px}
+.sum b{font:400 28px/1 var(--display);text-transform:uppercase}
+.sum span{font-size:16px;color:var(--muted)}
+.err{margin-top:16px;background:var(--ink);color:var(--paper);padding:12px 14px;font:800 16px/1.3 var(--body)}
+
+/* numbered rows */
+.row{padding:36px 28px 40px;border-top:3px solid var(--line)}
+.num{font:400 84px/.85 var(--display);margin-bottom:12px}
+.row h2{margin:0 0 12px;font:400 52px/.9 var(--display);text-transform:uppercase}
+.lead{margin:0 0 20px;font-size:17px;color:var(--muted)}
+#photos{background:var(--surface)}
+.drop{display:block;border:3px solid var(--line);padding:18px;text-align:center;cursor:pointer;font:800 15px/1.4 var(--body);text-transform:uppercase;letter-spacing:.08em}
+.drop.on{background:var(--ink);color:var(--paper)}
+.drop small{display:block;margin-top:6px;font:500 15px/1.4 var(--body);text-transform:none;letter-spacing:0;color:var(--muted)}
+.drop.on small{color:var(--paper)}
+.hint{font-size:15px;color:var(--muted)}
+.meter{height:18px;border:3px solid var(--line);margin:20px 0 8px}.meter i{display:block;height:100%;background:var(--ink)}
+.slots h3{margin:26px 0 6px;font:800 15px/1.2 var(--body);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.slots .need{margin-top:20px;font:400 26px/1 var(--display);text-transform:uppercase}
+.slot{display:grid;grid-template-columns:60px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 0;border-top:3px solid var(--line)}
+.slot .th{width:60px;height:46px;background:var(--paper) center/cover no-repeat;border:3px solid var(--line);transition:transform .2s}
+.slot:hover .th{transform:rotate(4deg)}
+.slot .n{font:700 17px/1.2 var(--body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{display:inline-block;margin-top:3px;font:800 14px/1.2 var(--body);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.t-miss{background:var(--ink);color:var(--paper);padding:2px 8px}
+.slot .b{display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.slot .lnk{font-size:14px}
+details.filled{margin-top:22px;border-top:3px solid var(--line)}
+details.filled summary{cursor:pointer;padding:14px 0;font:800 16px/1.2 var(--body);text-transform:uppercase;letter-spacing:.04em}
+
+/* the one yolk block */
+.yolk{background:var(--yolk);color:var(--broth);border-top:3px solid var(--broth)}
+.yolk .lead,.yolk .hint{color:var(--broth)}
+.styles{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-top:3px solid var(--broth);border-left:3px solid var(--broth)}
+.sty{border-right:3px solid var(--broth);border-bottom:3px solid var(--broth);padding:14px;text-align:left;display:flex;flex-direction:column;gap:9px;color:var(--broth);transition:background .15s,color .15s}
+.sty b{font:400 20px/1 var(--display);text-transform:uppercase;overflow-wrap:anywhere}
+.sty span{font:500 15px/1.3 var(--body)}
+.sty:hover{background:var(--paper);color:var(--ink)}
+.sty.on{background:var(--broth);color:var(--ink)}
+.sw{display:flex;height:30px;border:3px solid currentColor}.sw i{flex:1}
+.styles .hint{grid-column:1/3;padding:12px 14px;border-right:3px solid var(--broth);border-bottom:3px solid var(--broth);font-weight:800}
+
+/* download (the black section) */
+.broth{background:var(--broth);color:var(--ink)}
+.broth .lead{color:var(--muted)}
+
+/* preview */
+main{overflow:auto;background:var(--surface);position:relative}
+.bar{position:sticky;top:0;z-index:5;display:flex;align-items:stretch;flex-wrap:wrap;background:var(--paper);border-bottom:3px solid var(--line)}
+.bar .pn{display:flex;align-items:center;gap:22px;padding:14px 22px;order:1}
+#pgName{font:400 22px/1 var(--display);text-transform:uppercase;white-space:nowrap}
+.chips{display:flex;flex:1 1 100%;order:3;border-top:3px solid var(--line)}
+.chip{flex:1;height:56px;padding:0 10px;font:800 15px/1 var(--body);text-transform:uppercase;letter-spacing:.06em;color:var(--ink);border-right:3px solid var(--line);transition:background .15s,color .15s}
+.chip:hover:not(.on){background:var(--surface)}
+.chip:last-child{border-right:0}
+.chip.on{background:var(--ink);color:var(--paper)}
+.bar .cmpw{display:flex;align-items:center;padding:0 22px;margin-left:auto;order:2}
+#frameWrap{margin:30px auto 48px;transform-origin:top left}
+#frame{border:0;width:794px;display:block;background:transparent;animation:drop .5s cubic-bezier(.2,1.3,.4,1) both}
+
+/* compare view */
+#modal{position:fixed;inset:0;z-index:20;background:var(--broth);overflow:auto;padding:28px max(24px,env(safe-area-inset-right,0px)) 40px max(24px,env(safe-area-inset-left,0px))}
 #modal[hidden]{display:none}
-.mbox{background:var(--panel);border-radius:16px;max-width:1040px;width:100%;max-height:100%;overflow:auto;padding:18px}
-.mbox h2{margin:0 0 4px;font-size:18px}.mbox>p{margin:0 0 14px;color:var(--muted);font-size:13.5px}
-.cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
-.cc{border:2px solid var(--line);border-radius:12px;padding:8px;background:var(--bg);cursor:pointer;text-align:left;color:var(--fg);display:flex;flex-direction:column;gap:6px}
-.cc.on{border-color:var(--red)}
-.cc .th{width:100%;aspect-ratio:794/1123;position:relative;overflow:hidden;border-radius:6px;background:#fff}
+.mbox{max-width:1240px;margin:0 auto}
+.mtop{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;margin-bottom:12px}
+.mbox h2{margin:0;font:400 clamp(44px,6vw,92px)/.9 var(--display);text-transform:uppercase}
+.mbox>p{margin:0 0 28px;color:var(--muted);font-size:17px}
+.cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));border-top:3px solid var(--line);border-left:3px solid var(--line)}
+.cc{border-right:3px solid var(--line);border-bottom:3px solid var(--line);padding:14px;text-align:left;color:var(--ink);display:flex;flex-direction:column;gap:8px;transition:background .15s,color .15s}
+.cc:hover{background:var(--surface)}
+.cc.on{background:var(--ink);color:var(--paper)}
+.cc .th{width:100%;aspect-ratio:794/1123;position:relative;overflow:hidden;background:#fff}
 .cc .th iframe{position:absolute;left:0;top:0;width:794px;height:1123px;border:0;transform-origin:0 0;pointer-events:none}
-.cc b{font-size:14px}.cc span{font-size:12px;color:var(--muted);font-weight:400}
-@media (max-width:900px){body{overflow:auto}.app{grid-template-columns:1fr;height:auto}aside{border-right:0}main{min-height:80vh}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.cc b{font:400 24px/1 var(--display);text-transform:uppercase}
+.cc span{font-size:15px;color:var(--muted)}.cc.on span{color:var(--paper)}
+
+/* phone: menu panel and the fixed cream bar */
+#menu{position:fixed;inset:0;z-index:30;background:var(--paper);display:none;flex-direction:column;justify-content:center;gap:10px;padding:28px max(28px,env(safe-area-inset-left,0px))}
+#menu.open{display:flex}
+#menu a,#menu button{font:400 56px/1 var(--display);text-transform:uppercase;text-align:left}
+.mbar{display:none}
+@keyframes up{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
+@keyframes drop{from{opacity:0;transform:translateY(-30px)}to{opacity:1;transform:none}}
+.disp span{animation:up .45s both}.disp span:nth-child(2){animation-delay:.08s}.disp span:nth-child(3){animation-delay:.16s}
+.facts,.hero .block,.hero .links2{animation:up .45s .24s both}
+.row{animation:up .45s both}.row:nth-of-type(3){animation-delay:.08s}.row:nth-of-type(4){animation-delay:.16s}
+@media (max-width:768px){
+  body{overflow:auto;padding-bottom:calc(60px + env(safe-area-inset-bottom,0px))}
+  .nav{gap:12px}.nav .links,.nav .st{display:none}.menuBtn{display:block;margin-left:auto}
+  .app{grid-template-columns:1fr;height:auto}#rail{border-right:0}
+  .disp{font-size:10.4vw}.mark{font-size:22px}.row h2{font-size:44px}.num{font-size:64px}
+  .chip{flex:1 1 33%;border-bottom:3px solid var(--line)}.chip:nth-child(3n){border-right:0}
+  .mbar .lbl{font-size:14px}.mbar .lnk{white-space:nowrap}
+  main{min-height:80vh}.bar .pn{width:100%;border-right:0;border-bottom:3px solid var(--line)}
+  .mbar{position:fixed;left:0;right:0;bottom:0;z-index:9;display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--ink);color:var(--paper);padding:14px 20px calc(14px + env(safe-area-inset-bottom,0px))}
+  .mbar button{color:var(--paper);border-color:var(--paper)}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .slot:hover .th{transform:none}
+}
 </style>
 
-<div class="top"><img src="assets/nobroker-logo.svg" alt="NoBroker"><div class="t">Brochure Studio</div><div class="sp"></div><div class="st" id="exp" role="status"></div>
-  <button class="ghost" id="htmlBtn">Download HTML</button><button id="pdfBtn">Download PDF</button></div>
+<header class="nav">
+  <div class="mark">NoBroker Studio</div>
+  <nav class="links lbl"><a href="#photos">Photos</a><a href="#design">Design</a><a href="#download">Download</a></nav>
+  <div class="st lbl" id="exp" role="status">Six designs per page</div>
+  <button class="menuBtn lbl" id="menuBtn" aria-expanded="false">Menu</button>
+</header>
 <div class="app">
-<aside>
-  <section class="card">
-    <h2><i>1</i>Society data</h2>
-    <p>Upload the filled input Excel for one society.</p>
-    <div class="row">
-      <label class="up" for="xlsx" tabindex="0">Upload Excel</label><input id="xlsx" type="file" accept=".xlsx">
-      <button class="ghost" id="sampleBtn">Try the sample</button>
-      <button class="ghost" id="tplBtn">Blank Excel</button>
-    </div>
+<aside id="rail">
+  <section class="hero">
+    <h1 class="disp"><span>Society</span><span>brochures</span><span>done.</span></h1>
+    <div class="facts"><div class="fact">One Excel per society</div><div class="fact">Six designs for every page</div><div class="fact">PDF or editable HTML</div></div>
+    <label class="block" for="xlsx" tabindex="0">Upload Excel</label><input id="xlsx" type="file" accept=".xlsx">
+    <div class="links2"><button class="lnk" id="sampleBtn">Try the sample</button><button class="lnk" id="tplBtn">Blank Excel</button></div>
     <div id="sum" class="sum" hidden></div>
     <div id="xerr" class="err" hidden></div>
   </section>
 
-  <section class="card">
-    <h2><i>2</i>Photos</h2>
-    <p>Add the pictures the brochure needs. Map and floor plans turn upright by themselves.</p>
-    <label class="drop" id="drop" for="bulk">Drop photos here, or click to choose many.<br><span class="hint">Name a file after its slot (cover.jpg, 2bhk_layout.png) and it lands there.</span></label><input id="bulk" type="file" accept="image/*" multiple>
+  <section class="row" id="photos">
+    <div class="num">01</div><h2>Photos</h2>
+    <p class="lead">Add the pictures the brochure needs. Maps and floor plans turn upright by themselves.</p>
+    <label class="drop" id="drop" for="bulk">Drop photos here or click to choose many<small>Name a file after its slot, like cover.jpg or 2bhk_layout.png, and it lands there.</small></label><input id="bulk" type="file" accept="image/*" multiple>
     <div id="bulkMsg" class="hint"></div>
     <div class="meter"><i id="meter" style="width:0"></i></div><div id="meterTxt" class="hint"></div>
     <div id="slots" class="slots"></div>
     <input id="one" type="file" accept="image/*">
   </section>
 
-  <section class="card">
-    <h2><i>3</i>Design</h2>
-    <p>Pick one design for the whole brochure. To change a single page, use the bar above the preview.</p>
+  <section class="row yolk" id="design">
+    <div class="num">02</div><h2>Design</h2>
+    <p class="lead">Pick one design for the whole brochure. To change a single page, use the bar above the preview.</p>
     <div id="styles" class="styles"></div>
+  </section>
+
+  <section class="row broth" id="download">
+    <div class="num">03</div><h2>Download</h2>
+    <p class="lead">The PDF is ready to share. The HTML is one file you can edit.</p>
+    <button class="block" id="pdfBtn">Download PDF</button>
+    <div class="links2"><button class="lnk" id="htmlBtn">Download HTML</button></div>
   </section>
 </aside>
 <main id="main">
   <div class="bar" id="bar">
-    <div class="pn"><button class="ghost sm" id="prev" aria-label="Previous page">‹</button><span id="pgName">Page 1</span><button class="ghost sm" id="next" aria-label="Next page">›</button></div>
+    <div class="pn"><button class="lnk" id="prev">Prev</button><span id="pgName">Page 1</span><button class="lnk" id="next">Next</button></div>
     <div class="chips" id="chips" role="group" aria-label="Design for this page"></div>
-    <button class="ghost sm" id="cmp">Compare all 6</button>
+    <div class="cmpw"><button class="lnk" id="cmp">Compare all 6</button></div>
   </div>
   <div id="frameWrap"><iframe id="frame" title="Brochure preview"></iframe></div>
 </main>
 </div>
 
+<div class="mbar"><span class="lbl">Six designs per page</span><button class="lnk" id="pdfLink">Download PDF</button></div>
+<div id="menu" role="dialog" aria-label="Menu"><a href="#photos">Photos</a><a href="#design">Design</a><a href="#download">Download</a><button id="menuClose">Close</button></div>
+
 <div id="modal" hidden><div class="mbox" role="dialog" aria-label="Compare designs">
-  <div class="row" style="justify-content:space-between;align-items:center"><h2 id="mTitle">Designs</h2><button class="ghost sm" id="mClose">Close</button></div>
+  <div class="mtop"><h2 id="mTitle">Pick a design</h2><button class="lnk" id="mClose">Close</button></div>
   <p>Click a design to use it for this page.</p><div class="cg" id="cg"></div></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -224,7 +300,7 @@ function buildCtx(wb){
 
 /* ---------------- documents ---------------- */
 const opts = () => ({C, icon, dims:st.dims, rot:st.rot, siteName:st.ctx.s.name, web:C.web});
-const SCREEN = '.pt b::after{content:none}@media screen{html{background:transparent}body{padding:0 0 10px}.page{margin:0 auto 24px;box-shadow:0 2px 14px rgba(0,0,0,.18)}}';
+const SCREEN = '.pt b::after{content:none}@media screen{html{background:transparent}body{padding:0 0 10px}.page{margin:0 auto 28px;outline:3px solid #FFF3E0}}';
 const ONE = 'html,body{margin:0;background:#fff}.pt b::after{content:none}';
 function docHTML(pagesHtml, {base = BASE, css = CSS_A + '\n' + CSS_S, extraHead = '', screen = true} = {}){
   return `<!doctype html><html><head><meta charset="utf-8">${base ? `<base href="${base}">` : ''}<title>${esc(st.ctx.s.name)} · NoBroker brochure</title><style>${css}\n${screen ? SCREEN : ONE}</style>${extraHead}</head><body>${pagesHtml}<script>${FIT}<\/script></body></html>`;
@@ -267,10 +343,10 @@ function drawSummary(){
 }
 const ROT_SLOT = s => s === 'masterplan' || /_layout$/.test(s);
 function slotRow(r){
-  const rot = ROT_SLOT(r.slot) && r.uri ? `<button class="ghost sm" data-rot="${esc(r.slot)}" title="Turn the picture 90 degrees">Turn: ${st.rot[r.slot] === true ? 'on' : st.rot[r.slot] === false ? 'off' : 'auto'}</button>` : '';
+  const rot = ROT_SLOT(r.slot) && r.uri ? `<button class="lnk" data-rot="${esc(r.slot)}" title="Turn the picture 90 degrees">Turn: ${st.rot[r.slot] === true ? 'on' : st.rot[r.slot] === false ? 'off' : 'auto'}</button>` : '';
   return `<div class="slot"><div class="th" style="${r.uri ? `background-image:url('${esc(r.uri)}')` : ''}"></div>
-<div style="min-width:0"><div class="n" title="${esc(r.label)}">${esc(r.label)}</div>${r.src === 'upload' ? '<span class="tag t-up">Uploaded</span>' : r.src ? '<span class="tag t-xl">From Excel</span>' : `<span class="tag t-miss">${r.link ? 'Web link: upload it here' : 'Needed'}</span>`}</div>
-<div class="b">${rot}<button class="${r.uri ? 'ghost ' : ''}sm" data-slot="${esc(r.slot)}">${r.uri ? 'Replace' : 'Upload'}</button></div></div>`;
+<div style="min-width:0"><div class="n" title="${esc(r.label)}">${esc(r.label)}</div>${r.src === 'upload' ? '<span class="tag">Uploaded</span>' : r.src ? '<span class="tag">From Excel</span>' : `<span class="tag t-miss">${r.link ? 'Web link, upload it here' : 'Needed'}</span>`}</div>
+<div class="b"><button class="lnk" data-slot="${esc(r.slot)}">${r.uri ? 'Replace' : 'Upload'}</button>${rot}</div></div>`;
 }
 function drawSlots(){
   const list = st.ctx.status, filled = list.filter(r => r.src).length;
@@ -279,8 +355,8 @@ function drawSlots(){
   const sorted = [...list].sort((a,b) => (order.indexOf(a.page) + 1 || 99) - (order.indexOf(b.page) + 1 || 99));
   const need = sorted.filter(r => !r.src), have = sorted.filter(r => r.src);
   const grp = rs => { const g = new Map(); rs.forEach(r => { if (!g.has(r.page)) g.set(r.page, []); g.get(r.page).push(r); }); return [...g].map(([p, a]) => `<h3>${esc(p)}</h3>${a.map(slotRow).join('')}`).join(''); };
-  $('slots').innerHTML = (need.length ? `<div class="hint" style="margin-top:12px"><b>Still needed (${need.length})</b></div>${grp(need)}` : '<div class="hint" style="margin-top:12px">All photos are in place.</div>')
-    + (have.length ? `<details class="filled"><summary>In place (${have.length})</summary>${grp(have)}</details>` : '');
+  $('slots').innerHTML = (need.length ? `<div class="need">Still needed ${need.length}</div>${grp(need)}` : '<div class="need">All photos in place</div>')
+    + (have.length ? `<details class="filled"><summary>In place ${have.length}</summary>${grp(have)}</details>` : '');
 }
 let pending = '';
 $('slots').addEventListener('click', e => {
@@ -301,7 +377,7 @@ const SWATCH = {a:['#222','#FD3753','#FFFAF5'], b:['#FBF4E4','#FD3753','#1B1B1B'
 function drawStyles(){
   const vs = Object.values(st.picks), all = vs.every(v => v === vs[0]) ? vs[0] : null;
   $('styles').innerHTML = S.STYLES.map(s => `<button class="sty${all === s.id ? ' on' : ''}" data-style="${s.id}"><div class="sw">${SWATCH[s.id].map(c => `<i style="background:${c}"></i>`).join('')}</div><b>${s.name}</b><span>${s.note}</span></button>`).join('')
-    + (all ? '' : `<div class="hint" style="grid-column:1/3">Mixed: some pages use a different design.</div>`);
+    + (all ? '' : `<div class="hint">Mixed: some pages use a different design.</div>`);
 }
 $('styles').addEventListener('click', e => { const b = e.target.closest('[data-style]'); if (!b) return; S.PAGE_KEYS.forEach(k => st.picks[k] = b.dataset.style); render(); });
 
@@ -320,7 +396,7 @@ $('prev').addEventListener('click', () => goto(st.cur - 1)); $('next').addEventL
 
 /* compare view: the page in view, in all 6 designs */
 $('cmp').addEventListener('click', () => {
-  const pg = st.pages[st.cur]; if (!pg) return; $('mTitle').textContent = `${pg.label}: choose a design`;
+  const pg = st.pages[st.cur]; if (!pg) return; $('mTitle').textContent = `${pg.label}`;
   $('cg').innerHTML = S.STYLES.map(s => `<button class="cc${pg.v === s.id ? ' on' : ''}" data-v="${s.id}"><div class="th"></div><b>${s.name}</b><span>${s.note}</span></button>`).join('');
   $('modal').hidden = false;
   [...$('cg').children].forEach((c, i) => { const th = c.querySelector('.th'), f = document.createElement('iframe'); f.title = S.STYLES[i].name; th.appendChild(f);
@@ -359,7 +435,7 @@ $('pdfBtn').addEventListener('click', async () => {
     const pages = [...frame.contentDocument.querySelectorAll('section.page')], pdf = new jspdf.jsPDF({orientation:'p', unit:'px', format:[794,1123], hotfixes:['px_scaling'], compress:true});
     for (let i = 0; i < pages.length; i++){
       say(`Rendering page ${i+1} of ${pages.length}…`);
-      const url = await w.htmlToImage.toJpeg(pages[i], {pixelRatio:2, quality:0.92, width:794, height:1123, style:{margin:'0', boxShadow:'none'}});
+      const url = await w.htmlToImage.toJpeg(pages[i], {pixelRatio:2, quality:0.92, width:794, height:1123, style:{margin:'0', outline:'none'}});
       if (i) pdf.addPage([794,1123], 'p'); pdf.addImage(url, 'JPEG', 0, 0, 794, 1123, undefined, 'FAST');
     }
     say('Preparing the file…'); await save(`${fileStem()}_NoBroker_brochure.pdf`, pdf.output('blob'));
@@ -383,6 +459,10 @@ $('htmlBtn').addEventListener('click', async () => {
 });
 const CS_S_FIX = () => CSS_S;
 
+$('pdfLink').addEventListener('click', () => $('pdfBtn').click());
+const menu = $('menu'), setMenu = o => { menu.classList.toggle('open', o); $('menuBtn').setAttribute('aria-expanded', o); };
+$('menuBtn').addEventListener('click', () => setMenu(true)); $('menuClose').addEventListener('click', () => setMenu(false));
+menu.addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });
 window.__app = {st, render, S, picks: p => { Object.assign(st.picks, p); return render(); }, ready: () => rendering};
 drawStyles();
 $('sampleBtn').click();

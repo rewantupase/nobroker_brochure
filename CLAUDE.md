@@ -72,3 +72,6 @@ Pages 2 and the last are the same in every brochure and carry the brand identity
 
 ## Website designs (2026-11-26)
 Website (`web/`, artifact https://claude.ai/artifact/38McHV39qk4Ry57AFhViuv) offers six designs per page, mixable per page: a Signature (Canva template, default), b Brandbook, c Minimal, d Atelier, e Profile, f Column. All keep NoBroker red, Source Sans, the shared logo/QR/brand copy; text fits its box (autofit). Layout tables for b..f live in `web/studio.js` (L.b..L.f, part -> [x,y,w,h,shape]); CSS in `web/studio.css`. Landscape maps/floor plans are rotated upright and fill the page. The Python CLI/app still render Signature plus the older styles (not the six-design mixer).
+
+## Website look (2026-11-26, poster style)
+The website UI (not the brochure pages) follows the user's poster brief: tomato red #C8281C everywhere, cream #FFF3E0 type in Dela Gothic One + Archivo, ONE yolk #FFC93C block (the Design section, broth-black text), broth #1C0F0A download section, zero radius, solid 3px cream rules, full-width block buttons that turn yolk on hover, drop-in motion with reduced-motion fallback, phone menu panel and fixed cream bottom bar. Fonts bundled in web/fonts. No gradients, shadows or rounded corners in the UI.
