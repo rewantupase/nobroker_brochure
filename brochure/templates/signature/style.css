@@ -114,7 +114,7 @@ img{display:block}
 /* ---- 10 back ---- */
 .back{background:#1C2120}
 .back .waves{position:absolute;left:0;top:0;width:794px;height:1123px;object-fit:cover}
-.back .logo-big{position:absolute;left:217px;top:532px;height:66px}
+.back .logo-big{position:absolute;left:50%;transform:translateX(-50%);top:532px;height:66px}
 .back .badge{position:absolute;top:1051px;height:42px}
 .back .qr{position:absolute;left:590px;top:938px;width:150px;height:150px;background:#fff;padding:6px;border-radius:6px}
 
