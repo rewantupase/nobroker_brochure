@@ -44,8 +44,8 @@ input[type=file]{display:none}
 .facts{display:flex;flex-wrap:wrap;gap:10px 40px;margin:32px 0;font:800 16px/1.3 var(--f);text-transform:uppercase;letter-spacing:.02em}
 .btns{display:flex;flex-wrap:wrap;gap:14px}
 .hero .pill.sec:hover{background:var(--ink);color:var(--paper)}
-.shot{position:absolute;right:max(48px,calc((100vw - 1280px)/2 + 48px));bottom:-40px;width:min(32vw,400px);aspect-ratio:4/3;border:2px solid var(--line);border-radius:24px;overflow:hidden;background:#fff;z-index:2}
-.shot img{width:100%;height:100%;object-fit:contain;display:block;padding:14px}
+.shot{--sw:min(36vw,520px);position:absolute;right:max(48px,calc((100vw - 1280px)/2 + 48px));bottom:calc(var(--sw)*-0.065);width:var(--sw);aspect-ratio:1391/1131;z-index:2}
+.shot img{width:100%;height:100%;object-fit:contain;display:block}
 .sum{margin-top:26px;border:2px solid var(--line);border-radius:20px;padding:14px 20px;max-width:520px;background:var(--paper)}
 .sum b{display:block;font:800 22px/1.1 var(--f);text-transform:uppercase}
 .sum span{display:block;font-size:16px;color:var(--muted)}
@@ -165,7 +165,7 @@ main{overflow:auto;background:var(--surface);position:relative}
 .disp span{animation:drop .5s both}.disp span:nth-child(2){animation-delay:.1s}.disp span:nth-child(3){animation-delay:.2s}
 .shot{animation:drop .5s .35s both}
 
-@media (max-width:1100px){.shot{width:min(36vw,330px)}}
+@media (max-width:1100px){.shot{--sw:min(40vw,400px)}}
 @media (max-width:768px){
   .wrap{padding-inline:max(20px,env(safe-area-inset-left,0px)) max(20px,env(safe-area-inset-right,0px))}
   .nav .wrap{height:72px;gap:12px}.nav .links,.nav .navpill{display:none}.menuBtn{display:inline-flex;margin-left:auto}
@@ -173,7 +173,7 @@ main{overflow:auto;background:var(--surface);position:relative}
   .disp{font-size:min(64px,14.2vw)}
   .btns .pill{width:100%}
   .hero .wrap{padding-block:40px 28px}
-  .shot{position:relative;right:auto;bottom:auto;width:100%;margin-top:30px;border-radius:24px;aspect-ratio:16/10}
+  .shot{--sw:calc(100vw - 40px);position:relative;right:auto;bottom:calc(var(--sw)*-0.065);width:var(--sw);margin-top:18px}
   .hero{padding-bottom:0}.hero .wrap{padding-bottom:40px}
   .app{grid-template-columns:1fr;height:auto;margin-top:0}
   #rail{border-right:0;border-bottom:2px solid var(--line);padding:16px}
