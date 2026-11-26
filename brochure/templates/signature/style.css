@@ -209,3 +209,18 @@ img{display:block}
 .why .cp{position:absolute;width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;border-top:8px solid #4A4A4A}
 .why .stem{position:absolute;width:2px;background:#4A4A4A}
 .why .ill{display:block}
+
+/* why page: calmer vertical rhythm */
+.why .band{height:235px;padding:18px 48px 0}
+.why .band h1{font-size:38px}
+.why .ptxt{height:112px}
+.why .dstat{top:414px}
+.why .dstat .c{width:90px;height:90px}
+.why .dstat .c b{font-size:20px;width:76px}
+.why .dstat span{margin-top:8px;font-size:13.5px}
+.why .cta{top:905px;height:150px;padding:44px 0 0 32px}
+.why .qr{top:918px}
+/* footer bar: website on every inner page, centred in the bar */
+.bar{display:flex;align-items:center}
+.bar .bw{display:flex;align-items:center;gap:9px;margin-left:35px;color:#fff;font:600 15px/1 "Source Sans 3",sans-serif;letter-spacing:.04em}
+.bar .bw img{width:20px;height:20px;display:block}

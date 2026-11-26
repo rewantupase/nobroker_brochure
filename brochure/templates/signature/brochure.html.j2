@@ -3,7 +3,7 @@
    Every variable text sits in a fixed box (data-fit): it shrinks to fit, it never moves the design. #}
 {% set A = A|default('../../assets/') %}{% set S = A ~ 'signature/' %}{% set NB = A ~ 'nb/' %}
 {% macro img(src, label='image', fit=false) %}{% if src %}<img class="{{ 'fit' if fit else 'cov' }}" src="{{ src }}">{% else %}<div class="ph">[ {{ label }} ]</div>{% endif %}{% endmacro %}
-{% macro deco() %}<div class="ring"></div><div class="disc"></div><div class="bar"></div>{% endmacro %}
+{% macro deco() %}<div class="ring"></div><div class="disc"></div><div class="bar"><span class="bw"><img src="{{ S }}globe.png">{{ c.web }}</span></div>{% endmacro %}
 {% macro head(title) %}<img class="logo" src="{{ A }}nobroker-logo.svg"><div class="pt"><span class="one" data-fit data-min="7">{{ title }}</span><b></b></div>{% endmacro %}
 
 <!-- 1 COVER -->
@@ -31,10 +31,10 @@
 <div class="num" style="left:{{ (cxs[i] - 22)|round(1) }}px;top:{{ (wys[i] - 22)|round(1) }}px">{{ i + 1 }}</div>
 <div class="ill" style="left:{{ (cxs[i] - 52)|round(1) }}px;top:{{ (wys[i] + 25)|round(1) }}px;width:104px;height:76px"><img class="fit" src="{{ S }}{{ ills[i] }}.png"></div>{% endfor %}
 <div class="cta"><b>No broker. No brokerage. <em>Just home</em>.</b><span>Talk to the owner directly, see the home, close the deal.</span></div>
-<div class="lh" style="top:408px"><i class="ln"></i><i class="dt"></i><h3>{{ c.stats_title }}</h3><i class="dt"></i><i class="ln"></i></div>
+<div class="lh" style="top:366px"><i class="ln"></i><i class="dt"></i><h3>{{ c.stats_title }}</h3><i class="dt"></i><i class="ln"></i></div>
+<div class="lh" style="top:556px"><i class="ln"></i><i class="dt"></i><h3>{{ c.steps_title }}</h3><i class="dt"></i><i class="ln"></i></div>
 {% for v, l in c.stats %}<div class="dstat" style="left:{{ (46.7 + 235.3 * loop.index0)|round(1) }}px"><div class="c"><b class="one" data-fit data-min="12">{{ v }}</b></div><span class="one" data-fit data-min="10">{{ l }}</span></div>{% endfor %}
 <div class="qr"><img class="fit" src="{{ qr }}"></div>
-<div class="web"><img src="{{ S }}globe.png">{{ c.web }}</div>
 </section>
 
 <!-- 3 THE SOCIETY -->

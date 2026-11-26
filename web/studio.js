@@ -230,7 +230,8 @@ const ptsBk = (x, o, v) => {
 };
 
 /* ---------- Signature (a): the team's Canva template, positions as designed ---------- */
-const deco = '<div class="ring"></div><div class="disc"></div><div class="bar"></div>';
+let WEB = 'www.nobroker.in';
+const deco = () => `<div class="ring"></div><div class="disc"></div><div class="bar"><span class="bw"><img src="${SG}globe.png">${esc(WEB)}</span></div>`;
 const imA = (src, label, fit) => src ? `<img class="${fit ? 'fit' : 'cov'}" src="${esc(src)}">` : `<div class="ph">[ ${esc(label)} ]</div>`;
 const headA = (t, n) => `<img class="logo" src="${A}nobroker-logo.svg"><div class="pt"><span class="one" data-fit data-min="7">${esc(t)}</span><b>${n}</b></div>`;
 const A_PAGES = {
@@ -242,27 +243,28 @@ const A_PAGES = {
 <div class="chips"><span class="r">${esc(x.cover_bhk)}</span>${x.from_price ? `<span>From ${esc(x.from_price)}</span>` : ''}<span>0% brokerage</span></div>
 <div class="site">${esc(c.tagline.toUpperCase())}</div></section>`; },
   why(x, o, n) { const c = o.C, cx = [68, 236, 400, 564], cy = [638, 623, 635, 623], nx = [123, 289, 450, 612], ny = [735, 695, 735, 696];
-    return `<section class="page why" data-key="why" data-v="a">${deco}<img class="logo" src="${A}nobroker-logo.svg"><div class="pt"><span class="one">${esc(c.tagline)}</span><b>${n}</b></div>
+    return `<section class="page why" data-key="why" data-v="a">${deco()}<img class="logo" src="${A}nobroker-logo.svg"><div class="pt"><span class="one">${esc(c.tagline)}</span><b>${n}</b></div>
 <div class="band"><h1>WHY NOBROKER?<br><span>ABOUT US</span></h1><div class="ptxt" data-fit data-min="12">${c.about_us.map(p => `<p>${esc(p)}</p>`).join('')}</div></div>
 <img class="wave" src="${SG}wave_line.png" style="top:641.5px;height:auto">
 ${c.steps.map((t, i) => { const cx = [132.3, 308.8, 485.3, 661.8][i], wy = [767.6, 772.3, 771.7, 766.2][i], ill = ['step1_shortlist', 'step2_visit', 'step3_meet', 'step4_close'][i];
   return `<div class="card" style="left:${(cx - 78).toFixed(1)}px;top:612px" data-fit data-min="8"><b>${esc(t.title)}</b>${esc(t.text)}</div><i class="cp" style="left:${(cx - 8).toFixed(1)}px;top:704px"></i><i class="stem" style="left:${(cx - 1).toFixed(1)}px;top:712px;height:${(wy - 22 - 712).toFixed(1)}px"></i><div class="num" style="left:${(cx - 22).toFixed(1)}px;top:${(wy - 22).toFixed(1)}px">${i + 1}</div><div class="ill" style="left:${(cx - 52).toFixed(1)}px;top:${(wy + 25).toFixed(1)}px;width:104px;height:76px"><img class="fit" src="${SG}${ill}.png"></div>`; }).join('')}
 <div class="cta"><b>No broker. No brokerage. <em>Just home</em>.</b><span>Talk to the owner directly, see the home, close the deal.</span></div>
-<div class="lh" style="top:408px"><i class="ln"></i><i class="dt"></i><h3>${esc(c.stats_title)}</h3><i class="dt"></i><i class="ln"></i></div>
+<div class="lh" style="top:366px"><i class="ln"></i><i class="dt"></i><h3>${esc(c.stats_title)}</h3><i class="dt"></i><i class="ln"></i></div>
+<div class="lh" style="top:556px"><i class="ln"></i><i class="dt"></i><h3>${esc(c.steps_title)}</h3><i class="dt"></i><i class="ln"></i></div>
 ${c.stats.map(([v, l], i) => `<div class="dstat" style="left:${(46.7 + 235.3 * i).toFixed(1)}px"><div class="c"><b class="one" data-fit data-min="12">${esc(v)}</b></div><span class="one" data-fit data-min="10">${esc(l)}</span></div>`).join('')}
-<div class="qr"><img class="fit" src="${x.qr}"></div><div class="web"><img src="${SG}globe.png">${esc(c.web)}</div></section>`; },
+<div class="qr"><img class="fit" src="${x.qr}"></div></section>`; },
   soc(x, o, n) { const s = x.s, sx = [27, 219, 411, 587, 123, 315, 507], sy = [860, 860, 860, 860, 965, 965, 965];
     const few = x.highlights.length <= 4, cell = 706 / (x.highlights.length || 1);
-    return `<section class="page soc${few ? ' few' : ''}" data-key="soc" data-v="a">${deco}${headA('The society', n)}
+    return `<section class="page soc${few ? ' few' : ''}" data-key="soc" data-v="a">${deco()}${headA('The society', n)}
 <div class="kick one sk" data-fit data-min="7">Resale homes \u00b7 ${esc(s.locality)}</div><div class="title sn" data-fit data-min="18">${esc(s.name)}</div>
 <div class="rule"></div><div class="about" data-fit data-min="10">${esc(s.about_society)}</div>
 <div class="hero">${imA(s.hero_image, 'society photo')}</div>
 <div class="tl"><b data-fit data-min="13">${esc(s.tagline || 'Resale homes')}</b>${x.from_price ? `<span class="one" data-fit data-min="10">Starting from ${esc(x.from_price)}</span>` : ''}</div>
 ${x.highlights.map(([v, l], i) => few ? `<div class="st big${i ? ' dv' : ''}" style="left:${(44 + cell * i + 6).toFixed(1)}px;width:${(cell - 12).toFixed(1)}px"><b class="one" data-fit data-min="20">${esc(v)}</b><span data-fit data-min="10">${esc(l)}</span></div>` : `<div class="st" style="left:${sx[i]}px;top:${sy[i]}px"><b class="one" data-fit data-min="20">${esc(v)}</b><span data-fit data-min="10">${esc(l)}</span></div>`).join('')}</section>`; },
-  mp(x, o, n) { return `<section class="page mp" data-key="mp" data-v="a">${deco}${headA('Masterplan', n)}<div class="ttl"><div class="kick">Where it all fits in</div><div class="title">Masterplan &amp;<br>connectivity</div></div>
+  mp(x, o, n) { return `<section class="page mp" data-key="mp" data-v="a">${deco()}${headA('Masterplan', n)}<div class="ttl"><div class="kick">Where it all fits in</div><div class="title">Masterplan &amp;<br>connectivity</div></div>
 ${fpBox(x.s.site_plan_image, [40, 240, 714, 826], o, 'masterplan', 'masterplan / map with connectivity', 'fpa')}</section>`; },
   am(x, o, n) { const cats = x.amenities, ul = c => `<ul>${c.map(a => `<li>${esc(a)}</li>`).join('')}</ul>`;
-    return `<section class="page am" data-key="am" data-v="a">${deco}${headA('Amenities', n)}<div class="ttl"><div class="kick">Ways to spend</div><div class="title">Lifestyle &amp;<br>amenities</div></div>
+    return `<section class="page am" data-key="am" data-v="a">${deco()}${headA('Amenities', n)}<div class="ttl"><div class="kick">Ways to spend</div><div class="title">Lifestyle &amp;<br>amenities</div></div>
 <div class="row" style="left:50px;top:271px;width:603px;height:238px;border-radius:0 8px 8px 0"></div>
 <div class="slot" style="left:50px;top:271px;width:193px;height:238px;border-radius:0 0 95px 0">${imA(x.amen_slots[0].image, 'amenity photo 1')}</div>
 <div class="list" style="left:258px;top:283px;width:292px;height:214px" data-fit data-min="9" data-trim="li">${cats[0] ? `<h3>${esc(cats[0][0])}</h3>${ul(cats[0][1])}` : ''}</div>
@@ -273,13 +275,13 @@ ${fpBox(x.s.site_plan_image, [40, 240, 714, 826], o, 'masterplan', 'masterplan /
 <div class="row" style="left:50px;top:816px;width:699px;height:237px;border-radius:0 8px 8px 0"></div>
 <div class="slot" style="left:50px;top:816px;width:257px;height:237px;border-radius:0 0 95px 0">${imA(x.s.connectivity_image, 'connectivity photo')}</div>
 <div class="list" style="left:326px;top:828px;width:400px;height:213px" data-fit data-min="9" data-trim=".ct"><h3>Connectivity</h3>${x.close_by.map(v => `<div class="ct"><span>${esc(v.name)}</span><b>${esc(v.time)}</b></div>`).join('')}</div></section>`; },
-  lay(x, o, n, fp) { return `<section class="page lay" data-key="lay" data-v="a">${deco}${headA(fp.type + ' layout', n)}<div class="x">${esc(fp.bhk || 'X')}<em>BHK</em></div>
+  lay(x, o, n, fp) { return `<section class="page lay" data-key="lay" data-v="a">${deco()}${headA(fp.type + ' layout', n)}<div class="x">${esc(fp.bhk || 'X')}<em>BHK</em></div>
 <div class="chip" style="left:487px;width:135px;background:#F2F4F7"><b class="one" data-fit data-min="12">${esc(fp.area_label)}</b><span>sqft</span></div>
 <div class="chip" style="left:637px;width:112px;background:var(--red);color:#fff;text-align:right"><b class="one" data-fit data-min="12">${esc(fp.pmin.replace('\u20b9', ''))}</b><span>starting price</span></div>
 ${fpBox(fp.plan_image, [40, 226, 714, 840], o, fp.slug + '_layout', fp.type + ' floor plan', 'fpa')}</section>`; },
   det(x, o, n, fp) { const bu = fp.builtup ? fp.builtup + ' sq ft' : '\u2013';
     const kh = [['building', 'Configuration', fp.type], ['stack-2', 'Carpet Area', fp.carpet + ' sq ft'], ['stack', 'Builtup Area', bu], ['compass', 'Facing', fp.top_facing], ['building-skyscraper', 'Floors', x.s.floors || fp.floors], ['parking', 'Parking', fp.parking ? 'Available' : '\u2013']];
-    return `<section class="page det" data-key="det" data-v="a">${deco}${headA(fp.type + ' details', n)}
+    return `<section class="page det" data-key="det" data-v="a">${deco()}${headA(fp.type + ' details', n)}
 <div class="ttl"><div class="kick one" data-fit data-min="7">${esc(fp.type)} \u00b7 what you get</div><div class="title">Lifestyle &amp;<br>amenities</div></div>
 <div class="chips"><div class="r"><b class="one" data-fit data-min="13">${esc(fp.type)}</b><span>Configuration</span></div><div><b class="one" data-fit data-min="13">${esc(fp.avg_price)}</b><span>Request Price</span></div>
 <div><b class="one" data-fit data-min="13">${esc(fp.carpet)} sq ft</b><span>Carpet Area</span></div><div class="k"><b class="one" data-fit data-min="13">${esc(bu)}</b><span>Builtup Area</span></div></div>
@@ -289,10 +291,10 @@ ${fpBox(fp.plan_image, [40, 226, 714, 840], o, fp.slug + '_layout', fp.type + ' 
 <div class="kh">${kh.map(([i, l, v]) => `<div>${o.icon(i, '#FD3753')}<span>${l}</span><span>:</span><b class="one" data-fit data-min="9">${esc(v)}</b></div>`).join('')}</div></div>
 ${fp.photos.map((p, i) => `<div class="ph3" style="left:${[40, 286, 532][i]}px">${imA(p, `${fp.type} photo ${i + 1}`)}</div>`).join('')}</section>`; },
   nb(x, o, n) { const px = [55, 421, 55, 421], py = [264, 264, 668, 668];
-    return `<section class="page nb" data-key="nb" data-v="a">${deco}${headA('Similar societies', n)}<div class="ttl"><div class="kick">Also worth a visit</div><div class="title">Similar<br>societies</div></div>
+    return `<section class="page nb" data-key="nb" data-v="a">${deco()}${headA('Similar societies', n)}<div class="ttl"><div class="kick">Also worth a visit</div><div class="title">Similar<br>societies</div></div>
 ${x.nearby.slice(0, 4).map((nn, i) => `<div class="card" style="left:${px[i]}px;top:${py[i]}px"><div class="im">${imA(nn.image, 'society photo')}</div><h3 class="one" data-fit data-min="13">${esc(nn.name)}</h3><div class="l one" data-fit data-min="8">${esc(nn.locality || 'Location')}</div>
 <div class="pr" style="grid-template-columns:repeat(${Math.min(nn.rows.length, 3)},1fr)">${nn.rows.slice(0, 3).map(r => `<div><b class="one" data-fit data-min="12">${esc(r.price.replace(/ /g, '\u00a0'))}</b><span>${r.bhk} BHK pricing</span></div>`).join('')}</div></div>`).join('')}</section>`; },
-  ty(x, o, n) { const c = o.C; return `<section class="page ty" data-key="ty" data-v="a">${deco}${headA('Thank you', n)}<div class="card"><h1>THANK<br>YOU</h1><div class="im duo">${imA(x.s.back_image || x.s.cover_image, 'thank-you photo')}</div></div>
+  ty(x, o, n) { const c = o.C; return `<section class="page ty" data-key="ty" data-v="a">${deco()}${headA('Thank you', n)}<div class="card"><h1>THANK<br>YOU</h1><div class="im duo">${imA(x.s.back_image || x.s.cover_image, 'thank-you photo')}</div></div>
 ${c.ty_services.map((sv, i) => `<div class="sv" style="left:${(44 + 117.67 * i).toFixed(1)}px"><div class="bd">${esc(sv.badge)}</div><div class="ico"><img src="${NBI}${sv.icon}"></div><div class="nm" data-fit data-min="10">${esc(sv.name)}</div></div>`).join('')}
 <div class="lh" style="top:690px"><i class="ln"></i><i class="dt"></i><h3>${esc(c.ty_why_title)}</h3><i class="dt"></i><i class="ln"></i></div>
 ${c.ty_why.map((w, i) => `<div class="wy" style="left:${(47 + 176.5 * i).toFixed(1)}px"><div class="ico"><img src="${NBI}${w.icon}"></div><h4 class="one" data-fit data-min="12">${esc(w.title)}</h4><p data-fit data-min="9">${esc(w.text)}</p></div>`).join('')}
@@ -318,6 +320,7 @@ function pageHTML(x, key, v, o, num, fp) {
 
 /* list of pages for a brochure: [{key, label, fp, v, html}] */
 function build(x, picks, o) {
+  WEB = (o.C && o.C.web) || WEB;
   const list = [], push = (key, fp) => list.push({key, fp});
   push('cover'); push('why'); push('soc'); push('mp'); push('am');
   x.plans.forEach(fp => { push('lay', fp); push('det', fp); });
