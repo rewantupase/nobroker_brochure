@@ -2,168 +2,202 @@
 <title>NoBroker Brochure Studio</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
-/* Poster style: tomato red from top to bottom, cream condensed type, one egg yolk block, zero radius, solid 3px cream rules. */
-@font-face{font-family:"Dela";src:url("fonts/DelaGothicOne.woff2") format("woff2");font-weight:400}
-@font-face{font-family:"Archivo";src:url("fonts/Archivo-var.woff2") format("woff2");font-weight:100 900}
+/* Poster style in NoBroker colours: cream paper, ink, NoBroker red blocks (background only, black text on it), teal for "done" states.
+   One font family. Solid 2px ink lines, pill buttons, 20px cards, black footer. */
+@font-face{font-family:"Bricolage";src:url("fonts/Bricolage-var.woff2") format("woff2");font-weight:200 800}
 :root{
-  --paper:#C8281C; --ink:#FFF3E0; --surface:#A51F15; --yolk:#FFC93C; --broth:#1C0F0A; --muted:#FFE6DA; --line:#FFF3E0;
-  --display:"Dela","Arial Black",Impact,sans-serif; --body:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
-  color-scheme:dark;
+  --paper:#FFFAF5; --ink:#1B1B1B; --accent:#FD3753; --on-accent:#1B1B1B; --surface:#F2F2F2; --muted:#575757; --line:#1B1B1B; --teal:#009587; --nbink:#222;
+  --f:"Bricolage","Arial Black",system-ui,sans-serif; color-scheme:light;
 }
-*{box-sizing:border-box;border-radius:0}
-html,body{height:100%}
-body{margin:0;background:var(--paper);color:var(--ink);font:500 17px/1.5 var(--body);overflow:hidden}
+*{box-sizing:border-box}
+html,body{height:auto}
+body{margin:0;background:var(--paper);color:var(--ink);font:500 18px/1.5 var(--f);overflow-x:hidden}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 a{color:inherit;text-decoration:none}
 button:focus-visible,a:focus-visible,label:focus-within,summary:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
-.lbl{font:800 15px/1.2 var(--body);text-transform:uppercase;letter-spacing:.08em}
-.lnk{display:inline-block;font:800 16px/1.2 var(--body);text-transform:uppercase;letter-spacing:.04em;color:var(--ink);border-bottom:3px solid var(--line);padding-bottom:2px}
-.broth .lnk:hover,.modal .lnk:hover{border-color:var(--yolk)}
-.lnk:disabled{opacity:.6}
-.block{display:flex;align-items:center;justify-content:center;width:100%;height:76px;background:var(--ink);color:var(--paper);font:400 30px/1 var(--display);text-transform:uppercase;text-align:center;transition:background .15s,color .15s;cursor:pointer}
-.block:hover{background:var(--yolk);color:var(--broth)}
-.block:disabled{opacity:.6;cursor:progress}
 input[type=file]{display:none}
+.wrap{max-width:1280px;margin:0 auto;padding-inline:max(48px,env(safe-area-inset-left,0px)) max(48px,env(safe-area-inset-right,0px))}
+
+/* pills */
+.pill{display:inline-flex;align-items:center;justify-content:center;border:2px solid var(--line);border-radius:999px;padding:18px 34px;font:800 18px/1 var(--f);text-transform:uppercase;letter-spacing:.01em;background:var(--ink);color:var(--paper);cursor:pointer;transition:background .15s,color .15s;white-space:nowrap}
+.pill:hover{background:var(--accent);color:var(--on-accent)}
+.pill.sec{background:transparent;color:var(--ink)}
+.pill.sec:hover{background:var(--accent);color:var(--on-accent)}
+.pill.sm{padding:10px 18px;font-size:15px}
+.pill.full{width:100%}
+.pill:disabled{opacity:.55;cursor:progress}
 
 /* navbar */
-.nav{position:relative;z-index:6;height:72px;display:flex;align-items:center;gap:32px;padding-inline:max(24px,env(safe-area-inset-left,0px)) max(24px,env(safe-area-inset-right,0px));background:var(--paper);border-bottom:3px solid var(--line)}
-.mark{font:400 32px/1 var(--display);text-transform:uppercase;letter-spacing:-.01em;white-space:nowrap}
-.nav .links{display:flex;gap:30px;flex:1;justify-content:center}
-.nav .st{max-width:340px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav{background:var(--paper);border-bottom:2px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:32px;height:84px}
+.mark{display:flex;align-items:center;gap:14px;font:800 22px/1 var(--f);text-transform:uppercase}
+.mark img{height:30px;display:block}
+.nav .links{display:flex;gap:30px;flex:1;justify-content:center;font:800 16px/1 var(--f);text-transform:uppercase}
+.nav .links a:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
 .menuBtn{display:none}
 
-.app{display:grid;grid-template-columns:460px minmax(0,1fr);height:calc(100% - 72px)}
-#rail{overflow-x:hidden;overflow-y:auto;border-right:3px solid var(--line);background:var(--paper)}
-
-/* hero poster (top of the rail) */
-.hero{padding:30px 28px 34px}
-.disp{margin:0 0 22px;font:400 46px/.86 var(--display);text-transform:uppercase;letter-spacing:-.01em}
+/* hero: the poster */
+.hero{position:relative;background:var(--accent);color:var(--on-accent)}
+.hero .wrap{padding-block:60px 88px}
+.disp{margin:0;font:800 clamp(64px,12vw,200px)/.86 var(--f);text-transform:uppercase;letter-spacing:-.03em}
 .disp span{display:block}
-.facts{border-top:3px solid var(--line);margin-bottom:24px}
-.fact{border-bottom:3px solid var(--line);padding:11px 0;font:800 15px/1.3 var(--body);text-transform:uppercase;letter-spacing:.08em}
-.links2{display:flex;gap:24px;flex-wrap:wrap;margin-top:20px}
-.sum{margin-top:22px;border-top:3px solid var(--line);padding-top:14px;display:grid;gap:2px}
-.sum b{font:400 28px/1 var(--display);text-transform:uppercase}
-.sum span{font-size:16px;color:var(--muted)}
-.err{margin-top:16px;background:var(--ink);color:var(--paper);padding:12px 14px;font:800 16px/1.3 var(--body)}
+.facts{display:flex;flex-wrap:wrap;gap:10px 40px;margin:32px 0;font:800 16px/1.3 var(--f);text-transform:uppercase;letter-spacing:.02em}
+.btns{display:flex;flex-wrap:wrap;gap:14px}
+.hero .pill.sec:hover{background:var(--ink);color:var(--paper)}
+.shot{position:absolute;right:max(48px,calc((100vw - 1280px)/2 + 48px));bottom:-40px;width:min(32vw,400px);aspect-ratio:4/3;border:2px solid var(--line);border-radius:24px;overflow:hidden;background:var(--surface);z-index:2}
+.shot img{width:100%;height:100%;object-fit:cover;display:block}
+.sum{margin-top:26px;border:2px solid var(--line);border-radius:20px;padding:14px 20px;max-width:520px;background:var(--paper)}
+.sum b{display:block;font:800 22px/1.1 var(--f);text-transform:uppercase}
+.sum span{display:block;font-size:16px;color:var(--muted)}
+.err{margin-top:16px;max-width:520px;background:var(--ink);color:var(--paper);border-radius:20px;padding:14px 20px;font:700 16px/1.3 var(--f)}
 
-/* numbered rows */
-.row{padding:36px 28px 40px;border-top:3px solid var(--line)}
-.num{font:400 84px/.85 var(--display);margin-bottom:12px}
-.row h2{margin:0 0 12px;font:400 52px/.9 var(--display);text-transform:uppercase}
-.lead{margin:0 0 20px;font-size:17px;color:var(--muted)}
-#photos{background:var(--surface)}
-.drop{display:block;border:3px solid var(--line);padding:18px;text-align:center;cursor:pointer;font:800 15px/1.4 var(--body);text-transform:uppercase;letter-spacing:.08em}
-.drop.on{background:var(--ink);color:var(--paper)}
-.drop small{display:block;margin-top:6px;font:500 15px/1.4 var(--body);text-transform:none;letter-spacing:0;color:var(--muted)}
-.drop.on small{color:var(--paper)}
-.hint{font-size:15px;color:var(--muted)}
-.meter{height:18px;border:3px solid var(--line);margin:20px 0 8px}.meter i{display:block;height:100%;background:var(--ink)}
-.slots h3{margin:26px 0 6px;font:800 15px/1.2 var(--body);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
-.slots .need{margin-top:20px;font:400 26px/1 var(--display);text-transform:uppercase}
-.slot{display:grid;grid-template-columns:60px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 0;border-top:3px solid var(--line)}
-.slot .th{width:60px;height:46px;background:var(--paper) center/cover no-repeat;border:3px solid var(--line);transition:transform .2s}
-.slot:hover .th{transform:rotate(4deg)}
-.slot .n{font:700 17px/1.2 var(--body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tag{display:inline-block;margin-top:3px;font:800 14px/1.2 var(--body);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
-.t-miss{background:var(--ink);color:var(--paper);padding:2px 8px}
+/* the tool: three step cards + live preview */
+.app{display:grid;grid-template-columns:460px minmax(0,1fr);height:max(780px,calc(100vh - 40px));margin-top:72px;border-top:2px solid var(--line);border-bottom:2px solid var(--line)}
+#rail{overflow-x:hidden;overflow-y:auto;border-right:2px solid var(--line);padding:22px;display:flex;flex-direction:column;gap:18px}
+.card{border:2px solid var(--line);border-radius:20px;padding:22px;background:var(--surface);transition:transform .2s}
+.card:hover{transform:translateY(-6px)}
+.card.red{background:var(--accent);color:var(--on-accent)}
+.card.pap{background:var(--paper)}
+.num{font:800 22px/1 var(--f);display:inline-block;border:2px solid var(--line);border-radius:999px;padding:6px 14px;margin-bottom:14px}
+.card h2{margin:0 0 8px;font:800 40px/.95 var(--f);text-transform:uppercase;letter-spacing:-.02em}
+.lead{margin:0 0 18px;font-size:17px}
+.card:not(.red) .lead,.hint{color:var(--muted)}
+.card.red .lead,.card.red .hint{color:var(--on-accent)}
+.drop{display:block;border:2px solid var(--line);border-radius:16px;padding:18px;text-align:center;cursor:pointer;font:800 16px/1.4 var(--f);text-transform:uppercase;background:var(--paper)}
+.drop.on{background:var(--accent)}
+.drop small{display:block;margin-top:6px;font:500 15px/1.4 var(--f);text-transform:none;color:var(--muted)}
+.hint{font-size:15px}
+.meter{height:16px;border:2px solid var(--line);border-radius:999px;margin:18px 0 8px;overflow:hidden;background:var(--paper)}.meter i{display:block;height:100%;background:var(--teal)}
+.slots h3{margin:22px 0 4px;font:800 14px/1.2 var(--f);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.need{margin-top:18px;font:800 22px/1 var(--f);text-transform:uppercase}
+.slot{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 0;border-top:2px solid var(--line)}
+.slot .th{width:56px;height:44px;border-radius:10px;border:2px solid var(--line);background:var(--paper) center/cover no-repeat}
+.slot .n{font:700 17px/1.2 var(--f);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{display:inline-block;margin-top:4px;font:800 13px/1 var(--f);text-transform:uppercase;letter-spacing:.04em;border:2px solid var(--line);border-radius:999px;padding:3px 10px;background:var(--teal);color:var(--ink)}
+.t-miss{background:var(--ink);color:var(--paper)}
 .slot .b{display:flex;flex-direction:column;gap:8px;align-items:flex-end}
-.slot .lnk{font-size:14px}
-details.filled{margin-top:22px;border-top:3px solid var(--line)}
-details.filled summary{cursor:pointer;padding:14px 0;font:800 16px/1.2 var(--body);text-transform:uppercase;letter-spacing:.04em}
-
-/* the one yolk block */
-.yolk{background:var(--yolk);color:var(--broth);border-top:3px solid var(--broth)}
-.yolk .lead,.yolk .hint{color:var(--broth)}
-.styles{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-top:3px solid var(--broth);border-left:3px solid var(--broth)}
-.sty{border-right:3px solid var(--broth);border-bottom:3px solid var(--broth);padding:14px;text-align:left;display:flex;flex-direction:column;gap:9px;color:var(--broth);transition:background .15s,color .15s}
-.sty b{font:400 20px/1 var(--display);text-transform:uppercase;overflow-wrap:anywhere}
-.sty span{font:500 15px/1.3 var(--body)}
-.sty:hover{background:var(--paper);color:var(--ink)}
-.sty.on{background:var(--broth);color:var(--ink)}
-.sw{display:flex;height:30px;border:3px solid currentColor}.sw i{flex:1}
-.styles .hint{grid-column:1/3;padding:12px 14px;border-right:3px solid var(--broth);border-bottom:3px solid var(--broth);font-weight:800}
-
-/* download (the black section) */
-.broth{background:var(--broth);color:var(--ink)}
-.broth .lead{color:var(--muted)}
+.lnk{font:800 14px/1 var(--f);text-transform:uppercase;border:2px solid var(--line);border-radius:999px;padding:8px 14px;transition:background .15s}
+.lnk:hover{background:var(--accent)}
+.lnk:disabled{opacity:.55}
+details.filled{margin-top:18px;border-top:2px solid var(--line)}
+details.filled summary{cursor:pointer;padding:14px 0;font:800 16px/1.2 var(--f);text-transform:uppercase}
+.styles{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.sty{border:2px solid var(--line);border-radius:16px;padding:12px;text-align:left;display:flex;flex-direction:column;gap:8px;background:var(--paper);color:var(--ink);transition:background .15s,color .15s}
+.sty b{font:800 20px/1 var(--f);text-transform:uppercase}
+.sty span{font:500 15px/1.3 var(--f)}
+.sty:hover{background:var(--surface)}
+.sty.on{background:var(--ink);color:var(--paper)}
+.sw{display:flex;height:26px;border:2px solid currentColor;border-radius:8px;overflow:hidden}.sw i{flex:1}
+.styles .hint{grid-column:1/3;font-weight:700;color:var(--ink)}
+#exp{margin-top:12px;font:700 15px/1.3 var(--f);min-height:20px}
 
 /* preview */
 main{overflow:auto;background:var(--surface);position:relative}
-.bar{position:sticky;top:0;z-index:5;display:flex;align-items:stretch;flex-wrap:wrap;background:var(--paper);border-bottom:3px solid var(--line)}
-.bar .pn{display:flex;align-items:center;gap:22px;padding:14px 22px;order:1}
-#pgName{font:400 22px/1 var(--display);text-transform:uppercase;white-space:nowrap}
-.chips{display:flex;flex:1 1 100%;order:3;border-top:3px solid var(--line)}
-.chip{flex:1;height:56px;padding:0 10px;font:800 15px/1 var(--body);text-transform:uppercase;letter-spacing:.06em;color:var(--ink);border-right:3px solid var(--line);transition:background .15s,color .15s}
-.chip:hover:not(.on){background:var(--surface)}
-.chip:last-child{border-right:0}
+.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;padding:12px 18px;background:var(--paper);border-bottom:2px solid var(--line)}
+.bar .pn{display:flex;align-items:center;gap:12px}
+#pgName{font:800 20px/1 var(--f);text-transform:uppercase;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:8px;flex:1 1 100%;order:3}
+.chip{border:2px solid var(--line);border-radius:999px;padding:9px 16px;font:800 14px/1 var(--f);text-transform:uppercase;transition:background .15s,color .15s}
+.chip:hover:not(.on){background:var(--accent)}
 .chip.on{background:var(--ink);color:var(--paper)}
-.bar .cmpw{display:flex;align-items:center;padding:0 22px;margin-left:auto;order:2}
-#frameWrap{margin:30px auto 48px;transform-origin:top left}
-#frame{border:0;width:794px;display:block;background:transparent;animation:drop .5s cubic-bezier(.2,1.3,.4,1) both}
+.bar .cmpw{margin-left:auto}
+#frameWrap{margin:28px auto 48px;transform-origin:top left}
+#frame{border:0;width:794px;display:block;background:transparent}
 
-/* compare view */
-#modal{position:fixed;inset:0;z-index:20;background:var(--broth);overflow:auto;padding:28px max(24px,env(safe-area-inset-right,0px)) 40px max(24px,env(safe-area-inset-left,0px))}
+/* compare */
+#modal{position:fixed;inset:0;z-index:20;background:var(--paper);overflow:auto;padding:30px max(24px,env(safe-area-inset-right,0px)) 40px max(24px,env(safe-area-inset-left,0px))}
 #modal[hidden]{display:none}
 .mbox{max-width:1240px;margin:0 auto}
-.mtop{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;margin-bottom:12px}
-.mbox h2{margin:0;font:400 clamp(44px,6vw,92px)/.9 var(--display);text-transform:uppercase}
-.mbox>p{margin:0 0 28px;color:var(--muted);font-size:17px}
-.cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));border-top:3px solid var(--line);border-left:3px solid var(--line)}
-.cc{border-right:3px solid var(--line);border-bottom:3px solid var(--line);padding:14px;text-align:left;color:var(--ink);display:flex;flex-direction:column;gap:8px;transition:background .15s,color .15s}
-.cc:hover{background:var(--surface)}
-.cc.on{background:var(--ink);color:var(--paper)}
-.cc .th{width:100%;aspect-ratio:794/1123;position:relative;overflow:hidden;background:#fff}
+.mtop{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;margin-bottom:10px}
+.mbox h2{margin:0;font:800 clamp(48px,8vw,120px)/.86 var(--f);text-transform:uppercase;letter-spacing:-.03em}
+.mbox>p{margin:0 0 26px;color:var(--muted)}
+.cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.cc{border:2px solid var(--line);border-radius:20px;padding:12px;text-align:left;display:flex;flex-direction:column;gap:8px;background:var(--surface);transition:transform .2s}
+.cc:hover{transform:translateY(-6px)}
+.cc.on{background:var(--accent)}
+.cc .th{width:100%;aspect-ratio:794/1123;position:relative;overflow:hidden;border-radius:10px;border:2px solid var(--line);background:#fff}
 .cc .th iframe{position:absolute;left:0;top:0;width:794px;height:1123px;border:0;transform-origin:0 0;pointer-events:none}
-.cc b{font:400 24px/1 var(--display);text-transform:uppercase}
-.cc span{font-size:15px;color:var(--muted)}.cc.on span{color:var(--paper)}
+.cc b{font:800 22px/1 var(--f);text-transform:uppercase}
+.cc span{font-size:15px}.cc:not(.on) span{color:var(--muted)}
 
-/* phone: menu panel and the fixed cream bar */
-#menu{position:fixed;inset:0;z-index:30;background:var(--paper);display:none;flex-direction:column;justify-content:center;gap:10px;padding:28px max(28px,env(safe-area-inset-left,0px))}
+/* questions */
+.faq{padding-block:100px 90px}
+.faq h2{margin:0 0 34px;font:800 clamp(56px,9vw,150px)/.86 var(--f);text-transform:uppercase;letter-spacing:-.03em}
+.q{border-top:2px solid var(--line)}
+.q:last-child{border-bottom:2px solid var(--line)}
+.q button{display:flex;justify-content:space-between;align-items:center;gap:20px;width:100%;padding:22px 0;text-align:left;font:800 24px/1.2 var(--f)}
+.q .pl{flex:none;width:30px;height:30px;position:relative;transition:transform .3s}
+.q .pl::before,.q .pl::after{content:"";position:absolute;left:4px;right:4px;top:13px;height:3px;background:var(--ink)}
+.q .pl::after{transform:rotate(90deg)}
+.q.open .pl{transform:rotate(45deg)}
+.q .a{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s}
+.q.open .a{grid-template-rows:1fr}
+.q .a>div{overflow:hidden}
+.q .a p{margin:0 0 24px;max-width:760px;color:var(--muted)}
+
+/* footer */
+.foot{background:var(--nbink);color:var(--paper);padding-block:70px 40px}
+.foot .big{margin:0;font:800 clamp(56px,13.5vw,210px)/.82 var(--f);text-transform:uppercase;letter-spacing:-.04em}
+.foot .dates{margin:20px 0 34px;font:800 18px/1.3 var(--f);text-transform:uppercase}
+.foot .links{display:flex;flex-wrap:wrap;gap:12px 32px;font:800 16px/1 var(--f);text-transform:uppercase}
+.foot .links a:hover,.foot .links button:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+.foot img{height:34px;display:block;margin-bottom:30px}
+
+/* phone menu + bar */
+#menu{position:fixed;inset:0;z-index:30;background:var(--accent);display:none;flex-direction:column;justify-content:center;gap:10px;padding:28px max(28px,env(safe-area-inset-left,0px))}
 #menu.open{display:flex}
-#menu a,#menu button{font:400 56px/1 var(--display);text-transform:uppercase;text-align:left}
+#menu a,#menu button{font:800 56px/1 var(--f);text-transform:uppercase;text-align:left;letter-spacing:-.03em}
 .mbar{display:none}
-@keyframes up{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
-@keyframes drop{from{opacity:0;transform:translateY(-30px)}to{opacity:1;transform:none}}
-.disp span{animation:up .45s both}.disp span:nth-child(2){animation-delay:.08s}.disp span:nth-child(3){animation-delay:.16s}
-.facts,.hero .block,.hero .links2{animation:up .45s .24s both}
-.row{animation:up .45s both}.row:nth-of-type(3){animation-delay:.08s}.row:nth-of-type(4){animation-delay:.16s}
+
+/* motion */
+@keyframes drop{from{opacity:0;transform:translateY(-34px)}to{opacity:1;transform:none}}
+.disp span{animation:drop .5s both}.disp span:nth-child(2){animation-delay:.1s}.disp span:nth-child(3){animation-delay:.2s}
+.shot{animation:drop .5s .35s both}
+
+@media (max-width:1100px){.shot{width:min(36vw,330px)}}
 @media (max-width:768px){
-  body{overflow:auto;padding-bottom:calc(60px + env(safe-area-inset-bottom,0px))}
-  .nav{gap:12px}.nav .links,.nav .st{display:none}.menuBtn{display:block;margin-left:auto}
-  .app{grid-template-columns:1fr;height:auto}#rail{border-right:0}
-  .disp{font-size:10.4vw}.mark{font-size:22px}.row h2{font-size:44px}.num{font-size:64px}
-  .chip{flex:1 1 33%;border-bottom:3px solid var(--line)}.chip:nth-child(3n){border-right:0}
-  .mbar .lbl{font-size:14px}.mbar .lnk{white-space:nowrap}
-  main{min-height:80vh}.bar .pn{width:100%;border-right:0;border-bottom:3px solid var(--line)}
-  .mbar{position:fixed;left:0;right:0;bottom:0;z-index:9;display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--ink);color:var(--paper);padding:14px 20px calc(14px + env(safe-area-inset-bottom,0px))}
-  .mbar button{color:var(--paper);border-color:var(--paper)}
+  .wrap{padding-inline:max(20px,env(safe-area-inset-left,0px)) max(20px,env(safe-area-inset-right,0px))}
+  .nav .wrap{height:72px;gap:12px}.nav .links,.nav .navpill{display:none}.menuBtn{display:inline-flex;margin-left:auto}
+  .mark{font-size:18px}.mark img{height:26px}
+  .disp{font-size:min(64px,14.2vw)}
+  .btns .pill{width:100%}
+  .hero .wrap{padding-block:40px 28px}
+  .shot{position:relative;right:auto;bottom:auto;width:100%;margin-top:30px;border-radius:24px;aspect-ratio:16/10}
+  .hero{padding-bottom:0}.hero .wrap{padding-bottom:40px}
+  .app{grid-template-columns:1fr;height:auto;margin-top:0}
+  #rail{border-right:0;border-bottom:2px solid var(--line);padding:16px}
+  main{min-height:80vh}
+  .card h2{font-size:34px}
+  .faq{padding-block:64px}.q button{font-size:20px}
+  body{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+  .mbar{position:fixed;left:0;right:0;bottom:0;z-index:9;display:flex;background:var(--nbink);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))}
+  .mbar .pill{width:100%;background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
-  .slot:hover .th{transform:none}
 }
 </style>
 
-<header class="nav">
-  <div class="mark">NoBroker Studio</div>
-  <nav class="links lbl"><a href="#photos">Photos</a><a href="#design">Design</a><a href="#download">Download</a></nav>
-  <div class="st lbl" id="exp" role="status">Six designs per page</div>
-  <button class="menuBtn lbl" id="menuBtn" aria-expanded="false">Menu</button>
-</header>
+<header class="nav"><div class="wrap">
+  <div class="mark"><img src="assets/nobroker-logo.svg" alt="NoBroker"><span>Studio</span></div>
+  <nav class="links"><a href="#photos">Photos</a><a href="#design">Design</a><a href="#download">Download</a><a href="#faq">Questions</a></nav>
+  <button class="pill navpill" data-pdf>Download PDF</button>
+  <button class="pill sec sm menuBtn" id="menuBtn" aria-expanded="false">Menu</button>
+</div></header>
+
+<section class="hero"><div class="wrap">
+  <h1 class="disp"><span>Society</span><span>brochures</span><span>done.</span></h1>
+  <div class="facts"><span>One Excel per society</span><span>Six designs for every page</span><span>PDF or editable HTML</span></div>
+  <div class="btns"><label class="pill" for="xlsx" tabindex="0">Upload Excel</label><input id="xlsx" type="file" accept=".xlsx"><button class="pill sec" id="sampleBtn">Try the sample</button><button class="pill sec" id="tplBtn">Blank Excel</button></div>
+  <div id="sum" class="sum" hidden></div>
+  <div id="xerr" class="err" hidden></div>
+</div>
+<div class="shot"><img src="sample/images/cover.jpg" alt="A society photo from the sample brochure"></div></section>
+
 <div class="app">
 <aside id="rail">
-  <section class="hero">
-    <h1 class="disp"><span>Society</span><span>brochures</span><span>done.</span></h1>
-    <div class="facts"><div class="fact">One Excel per society</div><div class="fact">Six designs for every page</div><div class="fact">PDF or editable HTML</div></div>
-    <label class="block" for="xlsx" tabindex="0">Upload Excel</label><input id="xlsx" type="file" accept=".xlsx">
-    <div class="links2"><button class="lnk" id="sampleBtn">Try the sample</button><button class="lnk" id="tplBtn">Blank Excel</button></div>
-    <div id="sum" class="sum" hidden></div>
-    <div id="xerr" class="err" hidden></div>
-  </section>
-
-  <section class="row" id="photos">
-    <div class="num">01</div><h2>Photos</h2>
+  <section class="card" id="photos">
+    <span class="num">01</span><h2>Photos</h2>
     <p class="lead">Add the pictures the brochure needs. Maps and floor plans turn upright by themselves.</p>
     <label class="drop" id="drop" for="bulk">Drop photos here or click to choose many<small>Name a file after its slot, like cover.jpg or 2bhk_layout.png, and it lands there.</small></label><input id="bulk" type="file" accept="image/*" multiple>
     <div id="bulkMsg" class="hint"></div>
@@ -172,34 +206,48 @@ main{overflow:auto;background:var(--surface);position:relative}
     <input id="one" type="file" accept="image/*">
   </section>
 
-  <section class="row yolk" id="design">
-    <div class="num">02</div><h2>Design</h2>
+  <section class="card red" id="design">
+    <span class="num">02</span><h2>Design</h2>
     <p class="lead">Pick one design for the whole brochure. To change a single page, use the bar above the preview.</p>
     <div id="styles" class="styles"></div>
   </section>
 
-  <section class="row broth" id="download">
-    <div class="num">03</div><h2>Download</h2>
+  <section class="card pap" id="download">
+    <span class="num">03</span><h2>Download</h2>
     <p class="lead">The PDF is ready to share. The HTML is one file you can edit.</p>
-    <button class="block" id="pdfBtn">Download PDF</button>
-    <div class="links2"><button class="lnk" id="htmlBtn">Download HTML</button></div>
+    <button class="pill full" id="pdfBtn">Download PDF</button>
+    <div style="height:12px"></div>
+    <button class="pill sec full" id="htmlBtn">Download HTML</button>
+    <div id="exp" role="status"></div>
   </section>
 </aside>
 <main id="main">
   <div class="bar" id="bar">
-    <div class="pn"><button class="lnk" id="prev">Prev</button><span id="pgName">Page 1</span><button class="lnk" id="next">Next</button></div>
+    <div class="pn"><button class="lnk" id="prev" aria-label="Previous page">Prev</button><span id="pgName">Page 1</span><button class="lnk" id="next" aria-label="Next page">Next</button></div>
+    <div class="cmpw"><button class="pill sec sm" id="cmp">Compare all 6</button></div>
     <div class="chips" id="chips" role="group" aria-label="Design for this page"></div>
-    <div class="cmpw"><button class="lnk" id="cmp">Compare all 6</button></div>
   </div>
   <div id="frameWrap"><iframe id="frame" title="Brochure preview"></iframe></div>
 </main>
 </div>
 
-<div class="mbar"><span class="lbl">Six designs per page</span><button class="lnk" id="pdfLink">Download PDF</button></div>
-<div id="menu" role="dialog" aria-label="Menu"><a href="#photos">Photos</a><a href="#design">Design</a><a href="#download">Download</a><button id="menuClose">Close</button></div>
+<section class="faq" id="faq"><div class="wrap">
+  <h2>Questions</h2>
+  <div id="qs"></div>
+</div></section>
+
+<footer class="foot"><div class="wrap">
+  <img src="assets/nobroker-logo-white.svg" alt="NoBroker">
+  <p class="big">NoBroker Studio</p>
+  <p class="dates">Resale brochures, one society at a time</p>
+  <div class="links"><button id="footSample">Try the sample</button><button id="footTpl">Blank Excel</button><a href="https://www.nobroker.in" target="_blank" rel="noopener">nobroker.in</a></div>
+</div></footer>
+
+<div class="mbar"><button class="pill" data-pdf>Download PDF</button></div>
+<div id="menu" role="dialog" aria-label="Menu"><a href="#photos">Photos</a><a href="#design">Design</a><a href="#download">Download</a><a href="#faq">Questions</a><button id="menuClose">Close</button></div>
 
 <div id="modal" hidden><div class="mbox" role="dialog" aria-label="Compare designs">
-  <div class="mtop"><h2 id="mTitle">Pick a design</h2><button class="lnk" id="mClose">Close</button></div>
+  <div class="mtop"><h2 id="mTitle">Pick a design</h2><button class="pill sec sm" id="mClose">Close</button></div>
   <p>Click a design to use it for this page.</p><div class="cg" id="cg"></div></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -300,7 +348,7 @@ function buildCtx(wb){
 
 /* ---------------- documents ---------------- */
 const opts = () => ({C, icon, dims:st.dims, rot:st.rot, siteName:st.ctx.s.name, web:C.web});
-const SCREEN = '.pt b::after{content:none}@media screen{html{background:transparent}body{padding:0 0 10px}.page{margin:0 auto 28px;outline:3px solid #FFF3E0}}';
+const SCREEN = '.pt b::after{content:none}@media screen{html{background:transparent}body{padding:0 0 10px}.page{margin:0 auto 28px;outline:2px solid #1B1B1B}}';
 const ONE = 'html,body{margin:0;background:#fff}.pt b::after{content:none}';
 function docHTML(pagesHtml, {base = BASE, css = CSS_A + '\n' + CSS_S, extraHead = '', screen = true} = {}){
   return `<!doctype html><html><head><meta charset="utf-8">${base ? `<base href="${base}">` : ''}<title>${esc(st.ctx.s.name)} · NoBroker brochure</title><style>${css}\n${screen ? SCREEN : ONE}</style>${extraHead}</head><body>${pagesHtml}<script>${FIT}<\/script></body></html>`;
@@ -459,10 +507,19 @@ $('htmlBtn').addEventListener('click', async () => {
 });
 const CS_S_FIX = () => CSS_S;
 
-$('pdfLink').addEventListener('click', () => $('pdfBtn').click());
+document.querySelectorAll('[data-pdf]').forEach(b => b.addEventListener('click', () => $('pdfBtn').click()));
+$('footSample').addEventListener('click', () => $('sampleBtn').click()); $('footTpl').addEventListener('click', () => $('tplBtn').click());
 const menu = $('menu'), setMenu = o => { menu.classList.toggle('open', o); $('menuBtn').setAttribute('aria-expanded', o); };
 $('menuBtn').addEventListener('click', () => setMenu(true)); $('menuClose').addEventListener('click', () => setMenu(false));
 menu.addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });
+const FAQ = [['What goes in the Excel?','Society details, the homes you have listed, amenities, nearby places and similar societies. Download the blank Excel and every tab explains itself.'],
+ ['Can I use photo links?','Not on this page, because web links cannot be loaded here. Upload the photo on its slot instead. The command line tool does fetch links.'],
+ ['Why did my floor plan turn?','Landscape maps and floor plans turn upright so they fill the page. Use the Turn button on a slot to change it.'],
+ ['Can I edit the text?','Download the HTML. It is one file with every image inside, so open it in any editor, change the words and print it to PDF.'],
+ ['Can I mix designs?','Yes. Pick one design for everything, then change single pages from the bar above the preview, or use Compare all 6.'],
+ ['What if a photo is missing?','The page shows a placeholder and the slot stays on the Still needed list. You can download anyway.']];
+$('qs').innerHTML = FAQ.map(([q, a], i) => `<div class="q"><button aria-expanded="false" aria-controls="qa${i}">${esc(q)}<span class="pl"></span></button><div class="a" id="qa${i}"><div><p>${esc(a)}</p></div></div></div>`).join('');
+$('qs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const q = b.parentElement, o = !q.classList.contains('open'); q.classList.toggle('open', o); b.setAttribute('aria-expanded', o); });
 window.__app = {st, render, S, picks: p => { Object.assign(st.picks, p); return render(); }, ready: () => rendering};
 drawStyles();
 $('sampleBtn').click();
