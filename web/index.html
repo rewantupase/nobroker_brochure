@@ -112,7 +112,11 @@ main{overflow:auto;background:var(--surface);position:relative}
 .chip{border:2px solid var(--line);border-radius:999px;padding:9px 16px;font:800 14px/1 var(--f);text-transform:uppercase;transition:background .15s,color .15s}
 .chip:hover:not(.on){background:var(--accent)}
 .chip.on{background:var(--ink);color:var(--paper)}
-.bar .cmpw{margin-left:auto}
+.bar .cmpw{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.seg{display:inline-flex;border:2px solid var(--line);border-radius:999px;overflow:hidden;flex:none}
+.seg button{padding:8px 14px;font:800 13px/1 var(--f);text-transform:uppercase;background:transparent;color:var(--ink);border:0;white-space:nowrap}
+.seg button.on{background:var(--ink);color:var(--paper)}
+.mseg{margin:0 0 20px}
 #frameWrap{margin:28px auto 48px;transform-origin:top left}
 #frame{border:0;width:794px;display:block;background:transparent}
 
@@ -175,6 +179,7 @@ button,label,summary{touch-action:manipulation;-webkit-tap-highlight-color:trans
 .drop .tp{display:none}
 @media (hover:none){.drop .dd{display:none}.drop .tp{display:inline}.drop small{display:none}}
 @media (pointer:coarse){
+  .seg button{min-height:44px;padding:0 16px}
   .lnk{min-height:44px;padding:0 18px;display:inline-flex;align-items:center}
   .chip{min-height:44px;padding:0 18px}
   .pill.sm{min-height:44px}
@@ -208,6 +213,7 @@ button,label,summary{touch-action:manipulation;-webkit-tap-highlight-color:trans
   #pgName{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 0;min-width:0;text-align:center}
   .bar .pn .lnk{flex:none}
   .bar .cmpw{margin-left:0;order:2;flex:none}
+  .bar .cmpw .seg{display:none}
   .chips{flex:1 1 0;min-width:0;order:3;border-top:0;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0;padding:0 0 4px}
   .chips::-webkit-scrollbar{display:none}
   .chip{flex:none}
@@ -261,7 +267,7 @@ button,label,summary{touch-action:manipulation;-webkit-tap-highlight-color:trans
 
   <section class="card red" id="design">
     <span class="num">02</span><h2>Design</h2>
-    <p class="lead">Pick one design for the whole brochure. To change a single page, use the bar above the preview.</p>
+    <p class="lead">Pick one design for the whole brochure. To change a single page, switch the bar above the preview to "This page".</p>
     <div id="styles" class="styles"></div>
   </section>
 
@@ -277,7 +283,7 @@ button,label,summary{touch-action:manipulation;-webkit-tap-highlight-color:trans
 <main id="main">
   <div class="bar" id="bar">
     <div class="pn"><button class="lnk" id="prev" aria-label="Previous page">Prev</button><span id="pgName">Page 1</span><button class="lnk" id="next" aria-label="Next page">Next</button></div>
-    <div class="cmpw"><button class="pill sec sm" id="cmp">Compare all 6</button></div>
+    <div class="cmpw"><div class="seg" role="group" aria-label="Apply design to"><button data-scope="all" class="on">All pages</button><button data-scope="page">This page</button></div><button class="pill sec sm" id="cmp">Compare all 6</button></div>
     <div class="chips" id="chips" role="group" aria-label="Design for this page"></div>
   </div>
   <div id="frameWrap"><iframe id="frame" title="Brochure preview"></iframe></div>
@@ -301,7 +307,7 @@ button,label,summary{touch-action:manipulation;-webkit-tap-highlight-color:trans
 
 <div id="modal" hidden><div class="mbox" role="dialog" aria-label="Compare designs">
   <div class="mtop"><h2 id="mTitle">Pick a design</h2><button class="pill sec sm" id="mClose">Close</button></div>
-  <p>Click a design to use it for this page.</p><div class="cg" id="cg"></div></div></div>
+  <p id="mHint"></p><div class="mseg"><div class="seg" role="group" aria-label="Apply design to"><button data-scope="all" class="on">All pages</button><button data-scope="page">This page</button></div></div><div class="cg" id="cg"></div></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -313,7 +319,7 @@ const $ = id => document.getElementById(id);
 const BASE = new URL('.', document.baseURI).href;
 const [C, ICONS, CSS_A, CSS_S, FIT] = await Promise.all(['content.json','icons.json'].map(f => fetch(f).then(r => r.json())).concat(['brochure.css','studio.css','autofit.js'].map(f => fetch(f).then(r => r.text()))));
 const S = window.Studio;
-const st = { wb:null, fileName:'', base:'', uploads:{}, files:{}, rot:{}, dims:{}, picks:{}, ctx:null, pages:[], cur:0 };
+const st = { scope:'all', wb:null, fileName:'', base:'', uploads:{}, files:{}, rot:{}, dims:{}, picks:{}, ctx:null, pages:[], cur:0 };
 S.PAGE_KEYS.forEach(k => st.picks[k] = 'a');
 
 /* ---------------- helpers ---------------- */
@@ -495,12 +501,19 @@ function curFromScroll(){
   else y = (main.scrollTop - wrap.offsetTop + 90) / k;
   let c = 0; pageTops().forEach((t, i) => { if (t <= y) c = i; }); return c;
 }
+const allSame = () => { const v = Object.values(st.picks); return v.every(x => x === v[0]) ? v[0] : null; };
+function applyDesign(id){ const pg = st.pages[st.cur]; if (st.scope === 'all' || !pg) S.PAGE_KEYS.forEach(k => st.picks[k] = id); else st.picks[pg.key] = id; render(); }
+function updateScope(){
+  document.querySelectorAll('[data-scope]').forEach(b => { const on = b.dataset.scope === st.scope; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  $('mHint').textContent = st.scope === 'all' ? 'Click a design to use it on every page.' : 'Click a design to use it on this page only.';
+}
 function updateBar(){
   const pg = st.pages[st.cur]; if (!pg) return;
   $('pgName').textContent = isPhone() ? `${pg.num}/${st.pages.length} · ${pg.label}` : `Page ${pg.num} of ${st.pages.length} · ${pg.label}`;
-  $('chips').innerHTML = S.STYLES.map(s => `<button class="chip${pg.v === s.id ? ' on' : ''}" data-v="${s.id}" aria-pressed="${pg.v === s.id}">${s.name}</button>`).join('');
+  const cur = st.scope === 'all' ? allSame() : pg.v; updateScope();
+  $('chips').innerHTML = S.STYLES.map(s => `<button class="chip${cur === s.id ? ' on' : ''}" data-v="${s.id}" aria-pressed="${cur === s.id}">${s.name}</button>`).join('');
 }
-$('chips').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; st.picks[st.pages[st.cur].key] = b.dataset.v; render(); });
+$('chips').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) applyDesign(b.dataset.v); });
 const onScroll = () => { if (!st.pages.length) return; const c = curFromScroll(); if (c !== st.cur){ st.cur = c; updateBar(); } };
 main.addEventListener('scroll', onScroll); addEventListener('scroll', onScroll, {passive:true});
 function goto(i){
@@ -513,12 +526,15 @@ $('prev').addEventListener('click', () => goto(st.cur - 1)); $('next').addEventL
 /* compare view: the page in view, in all 6 designs */
 $('cmp').addEventListener('click', () => {
   const pg = st.pages[st.cur]; if (!pg) return; $('mTitle').textContent = `${pg.label}`;
-  $('cg').innerHTML = S.STYLES.map(s => `<button class="cc${pg.v === s.id ? ' on' : ''}" data-v="${s.id}"><div class="th"></div><b>${s.name}</b><span>${s.note}</span></button>`).join('');
+  updateScope();
+  $('cg').innerHTML = S.STYLES.map(s => `<button class="cc${(st.scope === 'all' ? allSame() : pg.v) === s.id ? ' on' : ''}" data-v="${s.id}"><div class="th"></div><b>${s.name}</b><span>${s.note}</span></button>`).join('');
   $('modal').hidden = false;
   [...$('cg').children].forEach((c, i) => { const th = c.querySelector('.th'), f = document.createElement('iframe'); f.title = S.STYLES[i].name; th.appendChild(f);
     f.srcdoc = docHTML(S.pageHTML(st.ctx, pg.key, S.STYLES[i].id, opts(), pg.num, pg.fp), {screen:false}); f.style.transform = `scale(${th.clientWidth / 794})`; });
 });
-$('cg').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; st.picks[st.pages[st.cur].key] = b.dataset.v; $('modal').hidden = true; render(); });
+$('cg').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; $('modal').hidden = true; applyDesign(b.dataset.v); });
+document.addEventListener('click', e => { const s = e.target.closest('[data-scope]'); if (!s) return; st.scope = s.dataset.scope; updateBar();
+  const pg = st.pages[st.cur]; if (pg && !$('modal').hidden) [...$('cg').children].forEach((c, i) => c.classList.toggle('on', (st.scope === 'all' ? allSame() : pg.v) === S.STYLES[i].id)); });
 $('mClose').addEventListener('click', () => $('modal').hidden = true);
 $('modal').addEventListener('click', e => { if (e.target.id === 'modal') $('modal').hidden = true; });
 addEventListener('keydown', e => { if (e.key === 'Escape') $('modal').hidden = true; });

@@ -81,3 +81,6 @@ Thank you page: red card + the six NoBroker services (Builder Projects, Sale Agr
 
 ## Website on phones (2026-11-26)
 Hero: headline left, big line-art building right on desktop; on phones the building is a faded background. Phone layout (max-width 768px): single column, the whole page scrolls (sticky preview bar with Prev/Next, "Compare all 6" and a scrolling design strip), 3-col photo tiles become 2-col, 44px tap targets on touch screens, "Tap to choose several photos" on touch, fixed bottom Download PDF bar, menu panel. index.html carries its own viewport meta (width=device-width, viewport-fit=cover). Tested at 320, 360, 375 and 390 px wide.
+
+## Design switching (website)
+The bar above the preview has an All pages / This page switch (default All pages): the six design buttons and Compare all 6 apply to the whole brochure unless This page is selected. Before 2026-11-26 the bar only changed the page in view, which looked like only the cover changed.
