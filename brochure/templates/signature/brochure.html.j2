@@ -1,11 +1,10 @@
-<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"></head><body>
-{# SIGNATURE template: the team's Canva design rebuilt 1:1. Only text and images come from the data. #}
-{% set A = '../../assets/' %}{% set S = '../../assets/signature/' %}{% set nb = '../../assets/nb/' %}
+<!doctype html><html><head><meta charset="utf-8"><title>{{ s.name }} · NoBroker</title><link rel="stylesheet" href="style.css"><script src="autofit.js"></script></head><body>
+{# SIGNATURE template: the team's Canva design rebuilt 1:1. Only text and images come from the data.
+   Every variable text sits in a fixed box (data-fit): it shrinks to fit, it never moves the design. #}
+{% set A = A|default('../../assets/') %}{% set S = A ~ 'signature/' %}
 {% macro img(src, label='image', fit=false) %}{% if src %}<img class="{{ 'fit' if fit else 'cov' }}" src="{{ src }}">{% else %}<div class="ph">[ {{ label }} ]</div>{% endif %}{% endmacro %}
 {% macro deco() %}<div class="ring"></div><div class="disc"></div><div class="bar"></div>{% endmacro %}
-{% macro head(title) %}<img class="logo" src="{{ A }}nobroker-logo.svg"><div class="pt">{{ title }}<b></b></div>{% endmacro %}
-{% macro namesize(n) %}{{ 40 if n|length <= 24 else (34 if n|length <= 34 else 28) }}{% endmacro %}
-{% set loc = (s.locality ~ (', ' ~ s.city if s.city else '')) %}
+{% macro head(title) %}<img class="logo" src="{{ A }}nobroker-logo.svg"><div class="pt"><span class="one" data-fit data-min="7">{{ title }}</span><b></b></div>{% endmacro %}
 
 <!-- 1 COVER -->
 <section class="page cover">
@@ -13,20 +12,20 @@
 <div class="top"></div>
 <img class="logo" src="{{ A }}nobroker-logo-white.svg">
 <img class="bigicon" src="{{ S }}nobroker-icon.svg">
-<div class="kick">Resale homes · {{ s.locality }}</div>
-<div class="name" style="font-size:{{ namesize(s.name) }}px">{{ s.name }}</div>
+<div class="kick one" data-fit data-min="7">Resale homes · {{ s.locality }}</div>
+<div class="name" data-fit data-min="20">{{ s.name }}</div>
 <img class="art" src="{{ S }}building_lineart.png">
-<div class="tag"><b>{{ c.cover_headline | replace('.', '') }}</b><span>{{ c.cover_sub }}</span></div>
+<div class="tag"><b class="one" data-fit data-min="20">{{ c.cover_headline | replace('.', '') }}</b><span class="one" data-fit data-min="10">{{ c.cover_sub }}</span></div>
 <div class="chips"><span class="r">{{ cover_bhk }}</span>{% if from_price %}<span>From {{ from_price }}</span>{% endif %}<span>0% brokerage</span></div>
 <div class="site">{{ c.tagline | upper }}</div>
 </section>
 
 <!-- 2 WHY NOBROKER (fixed brand page) -->
 <section class="page why">{{ deco() }}
-<img class="logo" src="{{ A }}nobroker-logo.svg"><div class="pt">{{ c.tagline }}<b></b></div>
-<div class="band"><h1>WHY NOBROKER?<br><span>ABOUT US</span></h1>{% for p in c.about_us %}<p>{{ p }}</p>{% endfor %}</div>
+<img class="logo" src="{{ A }}nobroker-logo.svg"><div class="pt"><span class="one">{{ c.tagline }}</span><b></b></div>
+<div class="band"><h1>WHY NOBROKER?<br><span>ABOUT US</span></h1><div class="ptxt" data-fit data-min="12">{% for p in c.about_us %}<p>{{ p }}</p>{% endfor %}</div></div>
 {% set cx = [68, 236, 400, 564] %}{% set cy = [638, 623, 635, 623] %}
-{% for st in c.steps %}<div class="card" style="left:{{ cx[loop.index0] }}px;top:{{ cy[loop.index0] - 10 }}px;height:{{ 745 - cy[loop.index0] }}px"><b>{{ st.title }}</b>{{ st.text }}</div>{% endfor %}
+{% for st in c.steps %}<div class="card" style="left:{{ cx[loop.index0] }}px;top:{{ cy[loop.index0] - 10 }}px;height:{{ 745 - cy[loop.index0] }}px" data-fit data-min="8"><b>{{ st.title }}</b>{{ st.text }}</div>{% endfor %}
 <img class="wave" src="{{ S }}wave_line.png" style="top:672px;height:auto">
 {% set nx = [123, 289, 450, 612] %}{% set ny = [735, 695, 735, 696] %}
 {% for i in range(4) %}<div class="num" style="left:{{ nx[i] }}px;top:{{ ny[i] }}px">{{ i + 1 }}</div>{% endfor %}
@@ -41,12 +40,13 @@
 
 <!-- 3 THE SOCIETY -->
 <section class="page soc">{{ deco() }}{{ head('The society') }}
-<div class="a" style="left:45px;top:128px;width:315px"><div class="kick">Resale homes · {{ s.locality }}</div><div class="title" style="font-size:{{ namesize(s.name) }}px">{{ s.name }}</div></div>
-<div class="rule"></div><div class="about">{{ s.about_society }}</div>
+<div class="kick one sk" data-fit data-min="7">Resale homes · {{ s.locality }}</div>
+<div class="title sn" data-fit data-min="18">{{ s.name }}</div>
+<div class="rule"></div><div class="about" data-fit data-min="10">{{ s.about_society }}</div>
 <div class="hero">{{ img(s.hero_image, 'society photo') }}</div>
-<div class="tl"><b style="font-size:{{ 30 if (s.tagline or '')|length <= 16 else 23 }}px">{{ s.tagline or 'Resale homes' }}</b>{% if from_price %}<span>Starting from {{ from_price }}</span>{% endif %}</div>
+<div class="tl"><b data-fit data-min="13">{{ s.tagline or 'Resale homes' }}</b>{% if from_price %}<span class="one" data-fit data-min="10">Starting from {{ from_price }}</span>{% endif %}</div>
 {% set sx = [27, 219, 411, 587, 123, 315, 507] %}{% set sy = [860, 860, 860, 860, 965, 965, 965] %}
-{% for v, l in highlights %}<div class="st" style="left:{{ sx[loop.index0] }}px;top:{{ sy[loop.index0] }}px"><b>{{ v }}</b><span>{{ l }}</span></div>{% endfor %}
+{% for v, l in highlights %}<div class="st" style="left:{{ sx[loop.index0] }}px;top:{{ sy[loop.index0] }}px"><b class="one" data-fit data-min="20">{{ v }}</b><span data-fit data-min="10">{{ l }}</span></div>{% endfor %}
 </section>
 
 <!-- 4 MASTERPLAN & CONNECTIVITY -->
@@ -61,43 +61,43 @@
 <div class="ttl"><div class="kick">Ways to spend</div><div class="title">Lifestyle &amp;<br>amenities</div></div>
 <div class="row" style="left:50px;top:271px;width:603px;height:238px;border-radius:0 8px 8px 0"></div>
 <div class="slot" style="left:50px;top:271px;width:193px;height:238px;border-radius:0 0 95px 0">{{ img(amen_slots[0].image, 'amenity photo 1') }}</div>
-<div class="list" style="left:262px;top:271px;width:285px;height:238px">{% if cats[0] %}<h3>{{ cats[0][0] }}</h3><ul>{% for a in cats[0][1] %}<li>{{ a }}</li>{% endfor %}</ul>{% endif %}</div>
+<div class="list" style="left:258px;top:283px;width:292px;height:214px" data-fit data-min="9" data-trim="li">{% if cats[0] %}<h3>{{ cats[0][0] }}</h3><ul>{% for a in cats[0][1] %}<li>{{ a }}</li>{% endfor %}</ul>{% endif %}</div>
 <div class="slot" style="left:557px;top:296px;width:192px;height:192px;border-radius:50%">{{ img(amen_slots[1].image, 'amenity photo 2') }}</div>
 <div class="row" style="left:51px;top:546px;width:698px;height:237px;border-radius:8px 0 0 8px"></div>
-<div class="list" style="left:80px;top:546px;width:385px;height:237px">{% if cats[1] %}<h3>{{ cats[1][0] }}</h3><ul>{% for a in cats[1][1] %}<li>{{ a }}</li>{% endfor %}</ul>{% endif %}
-{% for k, v in cats[2:] %}<h3 style="margin-top:10px;font-size:16px">{{ k }}</h3><ul>{% for a in v %}<li>{{ a }}</li>{% endfor %}</ul>{% endfor %}</div>
+<div class="list" style="left:76px;top:558px;width:392px;height:213px" data-fit data-min="9" data-trim="li">{% if cats[1] %}<h3>{{ cats[1][0] }}</h3><ul>{% for a in cats[1][1] %}<li>{{ a }}</li>{% endfor %}</ul>{% endif %}
+{% for k, v in cats[2:] %}<h3 class="sub">{{ k }}</h3><ul>{% for a in v %}<li>{{ a }}</li>{% endfor %}</ul>{% endfor %}</div>
 <div class="slot" style="left:484px;top:546px;width:265px;height:237px;border-radius:0 0 0 95px">{{ img(amen_slots[2].image, 'amenity photo 3') }}</div>
 <div class="row" style="left:50px;top:816px;width:699px;height:237px;border-radius:0 8px 8px 0"></div>
 <div class="slot" style="left:50px;top:816px;width:257px;height:237px;border-radius:0 0 95px 0">{{ img(s.connectivity_image, 'connectivity photo') }}</div>
-<div class="list" style="left:330px;top:816px;width:395px;height:237px"><h3>Connectivity</h3>{% for x in close_by[:6] %}<div class="ct"><span>{{ x.name }}</span><b>{{ x.time }}</b></div>{% endfor %}</div>
+<div class="list" style="left:326px;top:828px;width:400px;height:213px" data-fit data-min="9" data-trim=".ct"><h3>Connectivity</h3>{% for x in close_by[:6] %}<div class="ct"><span>{{ x.name }}</span><b>{{ x.time }}</b></div>{% endfor %}</div>
 </section>
 
 <!-- PER FLOOR-PLAN TYPE: layout + details -->
 {% for fp in plans %}
 <section class="page lay">{{ deco() }}{{ head(fp.type ~ ' layout') }}
 <div class="x">{{ fp.bhk or 'X' }}<em>BHK</em></div>
-<div class="chip" style="left:487px;width:135px;background:#F2F4F7"><b>{{ fp.area_label }}</b><span>sqft</span></div>
-<div class="chip" style="left:637px;width:112px;background:var(--red);color:#fff;text-align:right"><b>{{ fp.pmin | replace('₹','') }}</b><span>starting price</span></div>
+<div class="chip" style="left:487px;width:135px;background:#F2F4F7"><b class="one" data-fit data-min="12">{{ fp.area_label }}</b><span>sqft</span></div>
+<div class="chip" style="left:637px;width:112px;background:var(--red);color:#fff;text-align:right"><b class="one" data-fit data-min="12">{{ fp.pmin | replace('₹','') }}</b><span>starting price</span></div>
 <div class="img">{{ img(fp.plan_image, fp.type ~ ' floor plan', fit=true) }}</div>
 </section>
 
 <section class="page det">{{ deco() }}{{ head(fp.type ~ ' details') }}
-<div class="ttl"><div class="kick">{{ fp.type }} · what you get</div><div class="title">Lifestyle &amp;<br>amenities</div></div>
-<div class="chips"><div class="r"><b>{{ fp.type }}</b><span>Configuration</span></div><div><b>{{ fp.avg_price }}</b><span>Request Price</span></div>
-<div><b style="font-size:{{ 29 if fp.carpet|length <= 4 else 22 }}px">{{ fp.carpet }} sq ft</b><span>Carpet Area</span></div>
-<div class="k"><b style="font-size:{{ 29 if (fp.builtup or '')|length <= 4 else 22 }}px">{{ (fp.builtup ~ ' sq ft') if fp.builtup else '–' }}</b><span>Builtup Area</span></div></div>
+<div class="ttl"><div class="kick one" data-fit data-min="7">{{ fp.type }} · what you get</div><div class="title">Lifestyle &amp;<br>amenities</div></div>
+<div class="chips"><div class="r"><b class="one" data-fit data-min="13">{{ fp.type }}</b><span>Configuration</span></div><div><b class="one" data-fit data-min="13">{{ fp.avg_price }}</b><span>Request Price</span></div>
+<div><b class="one" data-fit data-min="13">{{ fp.carpet }} sq ft</b><span>Carpet Area</span></div>
+<div class="k"><b class="one" data-fit data-min="13">{{ (fp.builtup ~ ' sq ft') if fp.builtup else '–' }}</b><span>Builtup Area</span></div></div>
 <div class="panel">
 <div class="h" style="left:18px;top:22px">Lifestyle &amp; Amenities</div>
-<div class="tiles">{% for name, svg in amen_icons %}<div class="tile">{{ svg | safe }}{{ name }}</div>{% endfor %}</div>
+<div class="tiles">{% for name, svg in amen_icons %}<div class="tile">{{ svg | safe }}<span class="tn" data-fit data-min="8">{{ name }}</span></div>{% endfor %}</div>
 <div class="div"></div>
 <div class="h" style="left:478px;top:22px">Key Highlights</div>
 <div class="kh">
-<div>{{ icon('building', '#222') | safe }}<span>Configuration</span><span>:</span><b>{{ fp.type }}</b></div>
-<div>{{ icon('stack-2', '#222') | safe }}<span>Carpet Area</span><span>:</span><b>{{ fp.carpet }} sq ft</b></div>
-<div>{{ icon('stack', '#222') | safe }}<span>Builtup Area</span><span>:</span><b>{{ (fp.builtup ~ ' sq ft') if fp.builtup else '–' }}</b></div>
-<div>{{ icon('compass', '#222') | safe }}<span>Facing</span><span>:</span><b>{{ fp.top_facing }}</b></div>
-<div>{{ icon('building-skyscraper', '#222') | safe }}<span>Floors</span><span>:</span><b>{{ s.floors or fp.floors }}</b></div>
-<div>{{ icon('parking', '#222') | safe }}<span>Parking</span><span>:</span><b>{{ 'Available' if fp.parking else '–' }}</b></div>
+<div>{{ icon('building', '#222') | safe }}<span>Configuration</span><span>:</span><b class="one" data-fit data-min="9">{{ fp.type }}</b></div>
+<div>{{ icon('stack-2', '#222') | safe }}<span>Carpet Area</span><span>:</span><b class="one" data-fit data-min="9">{{ fp.carpet }} sq ft</b></div>
+<div>{{ icon('stack', '#222') | safe }}<span>Builtup Area</span><span>:</span><b class="one" data-fit data-min="9">{{ (fp.builtup ~ ' sq ft') if fp.builtup else '–' }}</b></div>
+<div>{{ icon('compass', '#222') | safe }}<span>Facing</span><span>:</span><b class="one" data-fit data-min="9">{{ fp.top_facing }}</b></div>
+<div>{{ icon('building-skyscraper', '#222') | safe }}<span>Floors</span><span>:</span><b class="one" data-fit data-min="9">{{ s.floors or fp.floors }}</b></div>
+<div>{{ icon('parking', '#222') | safe }}<span>Parking</span><span>:</span><b class="one" data-fit data-min="9">{{ 'Available' if fp.parking else '–' }}</b></div>
 </div></div>
 {% for p in fp.photos %}<div class="ph3" style="left:{{ [40, 286, 532][loop.index0] }}px">{{ img(p, fp.type ~ ' photo ' ~ loop.index) }}</div>{% endfor %}
 </section>
@@ -108,8 +108,8 @@
 <div class="ttl"><div class="kick">Also worth a visit</div><div class="title">Similar<br>societies</div></div>
 {% set px = [55, 421, 55, 421] %}{% set py = [264, 264, 668, 668] %}
 {% for n in nearby[:4] %}<div class="card" style="left:{{ px[loop.index0] }}px;top:{{ py[loop.index0] }}px">
-<div class="im">{{ img(n.image, 'society photo') }}</div><h3>{{ n.name }}</h3><div class="l">{{ n.locality or 'Location' }}</div>
-<div class="pr">{% for r in n.rows[:3] %}<div><b style="font-size:{{ 26 if (r.price|replace(' ',''))|length <= 4 else 19 }}px">{{ r.price | replace(' ', '') }}</b><span>{{ r.bhk }}BHK Pricing</span></div>{% endfor %}</div></div>{% endfor %}
+<div class="im">{{ img(n.image, 'society photo') }}</div><h3 class="one" data-fit data-min="13">{{ n.name }}</h3><div class="l one" data-fit data-min="8">{{ n.locality or 'Location' }}</div>
+<div class="pr">{% for r in n.rows[:3] %}<div><b class="one" data-fit data-min="12">{{ r.price | replace(' ', '') }}</b><span>{{ r.bhk }}BHK Pricing</span></div>{% endfor %}</div></div>{% endfor %}
 </section>{% endif %}
 
 <!-- THANK YOU -->

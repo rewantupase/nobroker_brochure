@@ -102,7 +102,8 @@ def job(jid):
 <p class="row" style="margin-top:22px"><button class="btn k">Save uploaded images</button></p></form>
 <div class="card"><form method="post" action="/job/{{ jid }}/build" class="row">
 <label>Design <select name="style">{% for st in styles %}<option {{ 'selected' if st == 'signature' }}>{{ st }}</option>{% endfor %}</select></label>
-<button class="btn">Generate brochure PDF</button><span class="muted">Empty slots print as a placeholder.</span></form></div>
+<button class="btn">Generate brochure PDF</button>
+<button class="btn o" formaction="/job/{{ jid }}/html">Download editable HTML (zip)</button><span class="muted">Empty slots print as a placeholder.</span></form></div>
 <p><a href="/">Start another society</a></p>
 """, jid=jid, name=ctx["s"].get("name") or "Untitled society", units=ctx["units_count"],
         types=", ".join(p["type"] for p in ctx["plans"]) or "no layout types", miss=miss, total=len(rep), pages=pages, styles=B.STYLES)
@@ -138,6 +139,18 @@ def build_pdf(jid):
     name = re.sub(r"[^A-Za-z0-9]+", "_", str(ctx["s"].get("name") or "brochure")).strip("_")
     pdf = B.render(ctx, d / f"{name}_{style}", style)
     return send_file(pdf, as_attachment=True, download_name=pdf.name)
+
+@app.post("/job/<jid>/html")
+def build_html(jid):
+    d = job_dir(jid); style = request.form.get("style", "signature")
+    if style not in B.STYLES: abort(400)
+    ctx, _ = B.load(d / "data.xlsx", uploads=d / "uploads")
+    name = re.sub(r"[^A-Za-z0-9]+", "_", str(ctx["s"].get("name") or "brochure")).strip("_") + f"_{style}_html"
+    out = d / name
+    if out.exists(): shutil.rmtree(out)
+    B.export_html(ctx, out, style)
+    z = shutil.make_archive(str(out), "zip", d, name)
+    return send_file(z, as_attachment=True, download_name=Path(z).name)
 
 if __name__ == "__main__":
     JOBS.mkdir(parents=True, exist_ok=True)

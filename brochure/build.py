@@ -280,7 +280,7 @@ def load(xlsx, uploads=None):
     nearest = min(allloc, key=lambda i: mins(i["time"])) if allloc else None
     allp = [u["price_lac"] for u in units if u["price_lac"]]; alla = [u["area_sqft"] for u in units if u["area_sqft"]]
     bhks = sorted({int(num(u.get("bhk")) or 0) for u in units} - {0})
-    cover_bhk = (" & ".join(map(str, bhks)) + " BHK") if bhks else ""
+    cover_bhk = ((" & ".join(map(str, bhks)) if len(bhks) <= 2 else f"{bhks[0]}–{bhks[-1]}") + " BHK") if bhks else ""
     amen_flat = [a for v in amen.values() for a in v]
     ctx = dict(
         s=s, c=c, highlights=highlights[:7], amen_rows=amen_rows, amen_flat=amen_flat, amen_slots=amen_slot_imgs,
@@ -292,18 +292,43 @@ def load(xlsx, uploads=None):
         has_tower=has_tower, has_parking=has_parking, qr=qr_data_uri(s.get("qr_url") or c.get("qr_url", "https://www.nobroker.in/")))
     return ctx, img
 
-def render(ctx, out_stem, style="signature"):
+def render(ctx, out_stem, style="signature", keep_html=False):
     html = Environment(loader=FileSystemLoader([HERE / "templates" / style, HERE / "templates"])).get_template("brochure.html.j2").render(**ctx)
     out_stem = Path(out_stem); out_stem.parent.mkdir(parents=True, exist_ok=True)
     page = HERE / "templates" / style / f"_{out_stem.name}.html"; page.write_text(html, encoding="utf-8")
     pdf = out_stem.with_suffix(".pdf")
     try: subprocess.run(["node", str(HERE / "render_pdf.js"), str(page), str(pdf)], check=True)
-    finally: page.unlink(missing_ok=True)
+    finally:
+        if not keep_html: page.unlink(missing_ok=True)
     return pdf
 
-def build(xlsx, out_stem, style="signature", uploads=None):
+def export_html(ctx, out_dir, style="signature"):
+    """Self-contained, editable copy: out_dir/brochure.html + style.css + autofit.js + assets/ + images/.
+    Edit any text in brochure.html, then: python3 brochure/html_to_pdf.py out_dir/brochure.html"""
+    import shutil
+    from urllib.parse import urlparse, unquote
+    out = Path(out_dir); (out / "images").mkdir(parents=True, exist_ok=True)
+    if (out / "assets").exists(): shutil.rmtree(out / "assets")
+    shutil.copytree(HERE / "assets", out / "assets")
+    (out / "fonts").mkdir(exist_ok=True)
+    for f in (HERE / "fonts").glob("*.woff2"): shutil.copy(f, out / "fonts" / f.name)
+    tdir = HERE / "templates" / style
+    for f in ("style.css", "autofit.js"):
+        if (tdir / f).exists(): (out / f).write_text((tdir / f).read_text().replace("../../fonts/", "fonts/").replace("../../assets/", "assets/"))
+    html = Environment(loader=FileSystemLoader([tdir, HERE / "templates"])).get_template("brochure.html.j2").render(**ctx, A="assets/")
+    def local(m):
+        src = Path(unquote(urlparse(m.group(1)).path))
+        if not src.exists(): return m.group(0)
+        dst = out / "images" / (hashlib.sha1(str(src).encode()).hexdigest()[:10] + src.suffix.lower())
+        shutil.copy(src, dst); return f'src="images/{dst.name}"'
+    html = re.sub(r'src="(file://[^"]+)"', local, html)
+    (out / "brochure.html").write_text(html, encoding="utf-8")
+    return out / "brochure.html"
+
+def build(xlsx, out_stem, style="signature", uploads=None, html=False):
     ctx, img = load(xlsx, uploads)
     pdf = render(ctx, out_stem, style)
+    if html: print("editable html:", export_html(ctx, f"{out_stem}_html", style))
     miss = img.missing()
     print(f"wrote {pdf}" + (f"  ({len(miss)} image slot(s) still empty: {', '.join(s for s, _, _ in miss)})" if miss else ""))
     return pdf, miss
@@ -311,7 +336,8 @@ def build(xlsx, out_stem, style="signature", uploads=None):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("xlsx"); ap.add_argument("-o", default=None)
     ap.add_argument("--style", choices=STYLES + ("all",), default="signature", help="design style; all = every style")
+    ap.add_argument("--html", action="store_true", help="also write an editable HTML+CSS folder next to the PDF")
     ap.add_argument("--images", default=None, help="extra folder of slot-named images (overrides nothing typed in Excel)")
     a = ap.parse_args()
     for st in (STYLES if a.style == "all" else (a.style,)):
-        build(a.xlsx, f"{a.o or 'output/' + Path(a.xlsx).stem}_{st}", st, Path(a.images) if a.images else None)
+        build(a.xlsx, f"{a.o or 'output/' + Path(a.xlsx).stem}_{st}", st, Path(a.images) if a.images else None, a.html)

@@ -21,6 +21,16 @@ python3 brochure/build.py society.xlsx --style signature [--images folder]
 ```
 Prints which image slots are still empty.
 
+## Editing text by hand (HTML + CSS)
+```bash
+python3 brochure/build.py society.xlsx --html          # also writes output/<name>_signature_html/
+# edit output/<name>_signature_html/brochure.html in any editor (text only; layout lives in style.css)
+python3 brochure/html_to_pdf.py output/<name>_signature_html/brochure.html
+```
+The web app has the same as "Download editable HTML (zip)". Every variable text sits in a fixed box that
+shrinks its text to fit (autofit.js), so longer names/values never push the design. Lists that still don't fit
+drop items and show "+N more". `node brochure/check_layout.js <file.html>` lists any text spilling out of its box.
+
 ## How images are found (per slot)
 1. Uploaded in the app
 2. `images` sheet of the Excel: a public link (Google Drive "anyone with the link", Dropbox, any https image) or a file path

@@ -117,3 +117,35 @@ img{display:block}
 .back .logo-big{position:absolute;left:217px;top:532px;height:66px}
 .back .badge{position:absolute;top:1051px;height:42px}
 .back .qr{position:absolute;left:590px;top:938px;width:150px;height:150px;background:#fff;padding:6px;border-radius:6px}
+
+/* ---- fixed text boxes (auto-fit shrinks text inside; positions never move) ---- */
+[data-fit]{overflow:hidden}
+.one{display:block;white-space:nowrap;overflow:hidden}
+.fit-fail{outline:2px dashed #f0a}            /* only visible if text cannot fit even at the minimum size */
+@media print{.fit-fail{outline:none}}
+.pt .one{max-width:420px}
+.cover .kick{width:420px}
+.cover .name{height:172px}
+.cover .tag b{width:700px}.cover .tag span{width:640px}
+.why .band{padding-bottom:16px}.why .ptxt{height:142px}.why .ptxt p{font-size:inherit}.why .ptxt{font-size:17px}
+.why .ptxt p:first-child{margin-top:10px}
+.why .card b{font-size:1.3em}
+.soc .sk{position:absolute;left:45px;top:128px;width:315px}
+.soc .sn{position:absolute;left:45px;top:142px;width:315px;height:96px;font-size:40px}
+.soc .about{height:140px}
+.soc .tl b{width:262px;height:62px}
+.soc .tl span{width:262px}
+.soc .st b{width:180px}
+.soc .st span{height:46px;width:180px}
+.am .list{font-size:14px;justify-content:flex-start;padding-top:6px}
+.am .list h3{font-size:1.55em}.am .list h3.sub{font-size:1.1em;margin:.5em 0 .3em}
+.am .list li{font-size:1em}.am .list .ct{font-size:.96em}
+.am .list .more{font-weight:700;list-style:none}.am .list li.more::before{display:none}
+.lay .chip b{width:100%}
+.det .chips b{width:100%}
+.det .tile .tn{display:block;width:100%;height:34px;line-height:1.15}
+.det .kh div{grid-template-columns:30px 104px 14px 100px}
+.det .kh b{width:100px}
+.nb .card h3{width:276px;text-overflow:clip}
+.nb .card .l{width:276px}
+.nb .card .pr b{width:100%}
