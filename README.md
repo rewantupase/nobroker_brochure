@@ -83,3 +83,7 @@ Twelve design options share the same data, pages and cover (`templates/_cover.ht
 - `angular`: dark ink with overlapping red triangles on corners and photos, condensed caps.
 - `fold`: light pages crossed by translucent folded planes, hexagon badges, slate and red.
 `rounded` and `sharp` are standalone templates. The other nine extend `templates/_base.html.j2` and only differ in `style.css` (which imports `templates/base.css`).
+
+## Website (Brochure Studio)
+`web/` is a browser-only version published as a claude.ai artifact: https://claude.ai/artifact/38McHV39qk4Ry57AFhViuv
+Upload Excel + photos, live preview, download PDF (rendered in the browser) or one-file editable HTML. Same signature design; JS port of build.py in web/index.html.

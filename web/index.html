@@ -1,0 +1,401 @@
+<title>NoBroker Brochure Studio</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&display=swap">
+<style>
+/* Layout: tool sidebar (data → photos → export) beside a live, scaled A4 preview of the brochure. */
+:root{
+  --bg:#FFFAF5; --panel:#FFFFFF; --line:#F0DFDC; --fg:#1F1A1A; --muted:#7A6B69; --red:#FD3753; --red-ink:#D31831; --soft:#FFE9EC;
+  --ok:#0B7A5E; --ok-bg:#E1F4EE; --warn:#A35B00; --warn-bg:#FFF1DC; --stage:#EFE7E2;
+  --font:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#171313; --panel:#211B1B; --line:#3A2E2D; --fg:#F4ECEA; --muted:#B5A6A3; --red:#FF5A71; --red-ink:#FF8293; --soft:#3A2126;
+  --ok:#5FD3B0; --ok-bg:#163029; --warn:#F2B866; --warn-bg:#35281A; --stage:#0F0C0C; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#171313; --panel:#211B1B; --line:#3A2E2D; --fg:#F4ECEA; --muted:#B5A6A3; --red:#FF5A71; --red-ink:#FF8293; --soft:#3A2126;
+  --ok:#5FD3B0; --ok-bg:#163029; --warn:#F2B866; --warn-bg:#35281A; --stage:#0F0C0C; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font:15px/1.45 var(--font);margin:0}
+.top{display:flex;align-items:center;gap:14px;padding-block:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));border-bottom:1px solid var(--line);background:var(--panel)}
+.top img{height:26px}
+.top .t{font-weight:700;font-size:16px}
+.top .t span{color:var(--muted);font-weight:400}
+.app{display:grid;grid-template-columns:380px minmax(0,1fr);height:calc(100% - 55px)}
+aside{border-right:1px solid var(--line);overflow:auto;padding:18px 18px 40px;background:var(--panel);display:flex;flex-direction:column;gap:22px}
+.step h2{margin:0 0 4px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--red-ink);display:flex;align-items:center;gap:8px}
+.step h2 i{font-style:normal;display:inline-flex;width:22px;height:22px;border-radius:50%;background:var(--red);color:#fff;font-size:12px;align-items:center;justify-content:center;letter-spacing:0}
+.step p{margin:0 0 10px;color:var(--muted);font-size:13.5px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button,.btn{font:600 14px var(--font);border-radius:9px;padding:9px 14px;border:1.5px solid var(--red);background:var(--red);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--red-ink)}
+button.small{padding:5px 10px;font-size:12.5px;border-radius:7px}
+button:disabled{opacity:.5;cursor:progress}
+button:focus-visible,label:focus-within{outline:2px solid var(--red);outline-offset:2px}
+.sum{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:2px}
+.sum b{font-size:17px}.sum span{color:var(--muted);font-size:13px}
+.err{background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:13.5px}
+.drop{display:block;cursor:pointer;border:1.5px dashed var(--line);border-radius:12px;padding:14px;text-align:center;color:var(--muted);font-size:13.5px}
+.drop.on{border-color:var(--red);background:var(--soft)}
+.meter{height:6px;border-radius:6px;background:var(--line);overflow:hidden;margin:6px 0 2px}.meter i{display:block;height:100%;background:var(--red)}
+.grp{margin-top:12px}
+.grp h3{margin:0 0 6px;font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.slot{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.slot .th{width:52px;height:40px;border-radius:6px;background:var(--line) center/cover no-repeat}
+.slot .n{font-size:13.5px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:5px;margin-top:2px}
+.c-up{background:var(--ok-bg);color:var(--ok)}.c-xl{background:var(--soft);color:var(--red-ink)}.c-miss{background:var(--warn-bg);color:var(--warn)}
+.slot code{font-size:11px;color:var(--muted)}
+.status{font-size:13px;color:var(--muted);min-height:18px}
+main{overflow:auto;background:var(--stage)}
+.stagebar{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:10px 18px;background:var(--stage);color:var(--muted);font-size:13px}
+#frameWrap{margin:0 auto 40px;transform-origin:top left}
+#frame{border:0;width:794px;display:block;background:transparent}
+input[type=file]{display:none}
+@media (max-width:860px){.app{grid-template-columns:1fr;height:auto}aside{border-right:0;border-bottom:1px solid var(--line)}main{min-height:70vh}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="top"><img src="assets/nobroker-logo.svg" alt="NoBroker"><div class="t">Brochure Studio <span>· society resale brochures</span></div></div>
+<div class="app">
+<aside>
+  <section class="step">
+    <h2><i>1</i>Society data</h2>
+    <p>Upload the filled input Excel (one per society). The sample below shows how it works.</p>
+    <div class="btns">
+      <label class="btn" for="xlsx" tabindex="0">Upload Excel</label><input id="xlsx" type="file" accept=".xlsx">
+      <button class="ghost" id="sampleBtn">Load sample</button>
+      <button class="ghost" id="tplBtn">Blank input Excel</button>
+    </div>
+    <div id="sum" class="sum" style="margin-top:12px"></div>
+    <div id="xerr" class="err" hidden></div>
+  </section>
+
+  <section class="step">
+    <h2><i>2</i>Photos</h2>
+    <p>Each picture in the brochure is a slot. Upload per slot, or drop many at once named after the slot (e.g. <code>cover.jpg</code>, <code>2bhk_layout.png</code>).</p>
+    <div id="meterTxt" class="status"></div><div class="meter"><i id="meter" style="width:0"></i></div>
+    <label class="drop" id="drop" for="bulk">Drop photos here or click to choose several</label><input id="bulk" type="file" accept="image/*" multiple>
+    <div id="bulkMsg" class="status"></div>
+    <div id="slots"></div>
+    <input id="one" type="file" accept="image/*">
+  </section>
+
+  <section class="step">
+    <h2><i>3</i>Download</h2>
+    <p>PDF is ready to share. HTML is one editable file: change any text, then print it to PDF.</p>
+    <div class="btns"><button id="pdfBtn">Download PDF</button><button class="ghost" id="htmlBtn">Download HTML</button></div>
+    <div id="exp" class="status" style="margin-top:8px"></div>
+  </section>
+</aside>
+<main>
+  <div class="stagebar"><span id="pages">Preview</span><span>A4 · 794 × 1123 px</span></div>
+  <div id="frameWrap"><iframe id="frame" title="Brochure preview"></iframe></div>
+</main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+(async function(){
+const $ = id => document.getElementById(id);
+const BASE = new URL('.', document.baseURI).href;
+const C = await (await fetch('content.json')).json();
+const ICONS = await (await fetch('icons.json')).json();
+const CSS = await (await fetch('brochure.css')).text();
+const FIT = await (await fetch('autofit.js')).text();
+const st = { wb:null, fileName:'', base:'', uploads:{}, files:{}, ctx:null, slots:[] };
+
+/* ---------------- helpers (ported from brochure/build.py) ---------------- */
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : null; };
+const blank = v => v === null || v === undefined || v === '';
+function price(lac){ if (blank(lac)) return ''; lac = +lac; if (lac >= 100) return '₹' + (lac/100).toFixed(2).replace(/\.?0+$/,'') + ' Cr'; return '₹' + Math.round(lac) + ' L'; }
+const slug = t => String(t).toLowerCase().replace(/[^a-z0-9]+/g,'') || 'type';
+const mins = t => { const n = parseFloat(String(t).split(/\s+/)[0]); return Number.isFinite(n) ? n : 999; };
+const rng = a => !a.length ? '–' : (Math.min(...a) !== Math.max(...a) ? `${Math.min(...a)}–${Math.max(...a)}` : String(a[0]));
+function rows(wb, name){
+  const ws = wb.Sheets[name]; if (!ws) return [];
+  return XLSX.utils.sheet_to_json(ws, {defval:null}).map(r => { const o={}; for (const k in r) o[String(k).trim()] = r[k]; return o; })
+    .filter(r => Object.values(r).some(v => !blank(v)));
+}
+function icon(name, color='#FD3752'){
+  let s = ICONS[name] || ICONS['star'] || '';
+  return s.replaceAll('currentColor', color).replace('stroke-width="2"', 'stroke-width="1.5"').replace(/class="[^"]*"/,'');
+}
+const RULES = [["fire","fire-extinguisher"],["safety","fire-extinguisher"],["child","horse-toy"],["kid","horse-toy"],["play","horse-toy"],["jog","run"],["run","run"],["track","run"],["gym","barbell"],["fitness","barbell"],["indoor","ball-basketball"],["basket","ball-basketball"],["swim","swimming"],["pool","swimming"],["yoga","yoga"],["meditat","yoga"],["cricket","cricket"],["tennis","ball-tennis"],["football","ball-football"],["cycl","bike"],["skat","skateboarding"],["library","books"],["club","building-community"],["garden","plant-2"],["park","trees"],["music","music"],["dance","music"],["art","palette"],["senior","old"],["reflex","walk"],["walk","walk"],["hammock","trees"],["butterfly","butterfly"],["party","confetti"],["security","shield-check"],["power","bolt"],["lift","elevator"],["lounge","sofa"],["karate","karate"],["martial","karate"]];
+const amenityIcon = n => { n = String(n).toLowerCase(); for (const [k,i] of RULES) if (n.includes(k)) return icon(i); return icon('star'); };
+function qr(text){
+  const d = document.createElement('div'); new QRCode(d, {text, width:300, height:300, correctLevel: QRCode.CorrectLevel.M});
+  const cv = d.querySelector('canvas'); return cv ? cv.toDataURL('image/png') : '';
+}
+const baseName = p => String(p).split(/[\\/]/).pop().toLowerCase();
+
+/* ---------------- image slots ---------------- */
+function makeImg(links){
+  const status = [];
+  function fromValue(v){
+    if (blank(v)) return ['', ''];
+    v = String(v).trim();
+    if (v.startsWith('data:') || v.startsWith('blob:')) return [v, 'excel'];
+    if (/^https?:\/\//.test(v)) return ['', 'link'];               // other websites can't be loaded here
+    const f = st.files[baseName(v)]; if (f) return [f, 'upload'];
+    if (st.base) return [st.base + v.replace(/^\.?\//,''), 'excel'];
+    return ['', ''];
+  }
+  function get(slot, value, label, page){
+    let uri = st.uploads[slot] || '', src = uri ? 'upload' : '', link = false;
+    if (!uri) for (const ext of ['jpg','jpeg','png','webp','gif','svg']) { if (st.files[`${slot}.${ext}`]) { uri = st.files[`${slot}.${ext}`]; src = 'upload'; break; } }
+    for (const v of [links[slot], value]) { if (uri) break; const [u, s] = fromValue(v); if (u) { uri = u; src = s; } else if (s === 'link') link = true; }
+    status.push({slot, label, page, src, uri, link});
+    return uri;
+  }
+  return {get, status, fromValue};
+}
+
+/* ---------------- workbook -> brochure data ---------------- */
+function buildCtx(wb){
+  const s = {};
+  rows(wb,'society').forEach(r => { if (!blank(r.key)) s[String(r.key).trim()] = r.value; });
+  for (const k of ['tagline','about_society','developer','address','locality','city','name','floors']) if (blank(s[k])) s[k] = '';
+  const links = {}; rows(wb,'images').forEach(r => { if (!blank(r.slot)) links[String(r.slot).trim()] = r.link_or_file; });
+  const img = makeImg(links);
+  const units = rows(wb,'units').filter(u => String(u.status ?? 'available').toLowerCase() === 'available').map(u => ({...u,
+    price_lac: num(u.price_lac), area_sqft: Math.round(num(u.area_sqft) || 0), facing: u.facing || '–',
+    floor: Math.round(num(u.floor) || 0) || '–', parking: u.parking || '',
+    floor_plan_type: u.floor_plan_type || (num(u.bhk) ? `${Math.round(num(u.bhk))} BHK` : 'Homes')}));
+  const meta = {}; rows(wb,'floor_plans').forEach(f => { if (!blank(f.floor_plan_type)) meta[String(f.floor_plan_type)] = f; });
+  const gal = rows(wb,'gallery').filter(r => !blank(r.image));
+  const groups = new Map(); units.forEach(u => { const k = String(u.floor_plan_type); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(u); });
+  const plans = [];
+  for (const [t, us0] of groups){
+    const m = meta[t] || {}, k = slug(t);
+    const us = [...us0].sort((a,b) => (a.price_lac||0) - (b.price_lac||0));
+    const ar = us.map(u => u.area_sqft).filter(Boolean), pr = us.map(u => u.price_lac).filter(v => v), fl = us.map(u => u.floor).filter(v => typeof v === 'number');
+    const fc = {}; us.forEach(u => { if (u.facing !== '–') fc[u.facing] = (fc[u.facing]||0) + 1; });
+    const top = Object.entries(fc).sort((a,b) => b[1]-a[1])[0];
+    const avg = pr.length ? pr.reduce((a,b)=>a+b,0)/pr.length : 0;
+    plans.push({ type:t, slug:k, bhk: Math.round(num(m.bhk) || num(us[0].bhk) || 0),
+      plan_image: img.get(`${k}_layout`, m.plan_image, `${t} floor plan`, `${t} layout`), photos: [],
+      carpet: String(m.carpet_sqft || rng(ar)), builtup: m.builtup_sqft ? String(m.builtup_sqft) : '',
+      area_label: rng(ar), floors: rng(fl), avg_price: pr.length ? price(avg) : '–', pmin: pr.length ? price(Math.min(...pr)) : '–',
+      top_facing: top ? top[0] : '–', parking: us.some(u => u.parking), _m: m });
+  }
+  plans.sort((a,b) => a.bhk - b.bhk || a.type.localeCompare(b.type));
+  plans.forEach((p, idx) => { for (let i = 1; i <= 3; i++){ const fb = gal.length ? gal[(idx + i - 1) % gal.length].image : null;
+    p.photos.push(img.get(`${p.slug}_photo_${i}`, p._m[`photo_${i}`] || fb, `${p.type} home photo ${i}`, `${p.type} details`)); } });
+
+  const S = {...s};
+  S.cover_image = img.get('cover', s.cover_image || s.hero_image, 'Cover photo', 'Cover');
+  S.hero_image = img.get('society', s.hero_image || s.cover_image, 'Society photo', 'The society') || S.cover_image;
+  S.site_plan_image = img.get('masterplan', s.site_plan_image || s.location_map, 'Masterplan / map', 'Masterplan & connectivity');
+  const amen = new Map(), photos = [];
+  rows(wb,'amenities').forEach(a => { if (blank(a.name)) return; const c = a.category || 'Amenities'; if (!amen.has(c)) amen.set(c, []); amen.get(c).push(a.name); if (!blank(a.image)) photos.push({name:a.name, value:a.image}); });
+  const amen_slots = [1,2,3].map(i => { const v = photos[i-1]; return {name: v ? v.name : '', image: img.get(`amenity_${i}`, v ? v.value : null, `Amenity photo ${i}`, 'Lifestyle & amenities')}; });
+  S.connectivity_image = img.get('connectivity', s.connectivity_image || (photos[3] ? photos[3].value : null), 'Connectivity photo', 'Lifestyle & amenities');
+  const loc = new Map(); rows(wb,'location').forEach(r => { if (blank(r.name)) return; const c = r.category || 'Nearby'; if (!loc.has(c)) loc.set(c, []); loc.get(c).push({name:r.name, time: r.time ?? ''}); });
+  const close_by = [...loc.values()].map(v => v.reduce((a,b) => mins(b.time) < mins(a.time) ? b : a)).slice(0,5);
+  let highlights = rows(wb,'highlights').filter(r => !blank(r.value)).map(r => [String(r.value), r.label || '']);
+  if (!highlights.length) for (const [k,suf,l] of [['project_size_acres','','acres'],['towers','','towers'],['total_apartments','','apartments'],['open_space_pct','%','open space']]) if (!blank(s[k])) highlights.push([`${s[k]}${suf}`, l]);
+  const nearby = [];
+  rows(wb,'nearby').forEach((n, i) => { if (blank(n.name)) return; const rs = [];
+    for (let b = 1; b <= 5; b++){ const cnt = n[`count_${b}bhk`], frm = num(n[`from_${b}bhk_lac`]), med = num(n[`median_${b}bhk_lac`]);
+      const start = frm || (med ? med * 0.75 : null); if (!blank(cnt) || start) rs.push({bhk:b, price: start ? price(start) : '–'}); }
+    nearby.push({name:n.name, locality:n.locality || '', rows:rs, image: img.get(`nearby_${nearby.length+1}`, n.image, `Similar society ${nearby.length+1} photo`, 'Similar societies')}); });
+  S.back_image = img.get('thankyou', s.back_image, 'Thank-you photo', 'Thank you');
+  const allp = units.map(u => u.price_lac).filter(Boolean);
+  const bhks = [...new Set(units.map(u => Math.round(num(u.bhk) || 0)).filter(Boolean))].sort((a,b)=>a-b);
+  const cover_bhk = bhks.length ? (bhks.length <= 2 ? bhks.join(' & ') : `${bhks[0]}–${bhks[bhks.length-1]}`) + ' BHK' : '';
+  const flat = [...amen.values()].flat();
+  return { s:S, amenities:[...amen.entries()], amen_slots, close_by, highlights: highlights.slice(0,7), plans, nearby,
+    amen_icons: flat.slice(0,8).map(a => [a, amenityIcon(a)]), cover_bhk, from_price: allp.length ? price(Math.min(...allp)) : '',
+    units: units.length, qr: qr(s.qr_url || C.qr_url || 'https://www.nobroker.in/'), status: img.status };
+}
+
+/* ---------------- the signature template (same markup as brochure/templates/signature) ---------------- */
+const A = 'assets/', SG = 'assets/signature/';
+const im = (src, label, fit) => src ? `<img class="${fit ? 'fit' : 'cov'}" src="${esc(src)}">` : `<div class="ph">[ ${esc(label)} ]</div>`;
+const deco = '<div class="ring"></div><div class="disc"></div><div class="bar"></div>';
+const head = t => `<img class="logo" src="${A}nobroker-logo.svg"><div class="pt"><span class="one" data-fit data-min="7">${esc(t)}</span><b></b></div>`;
+function pagesHTML(x){
+  const s = x.s, c = C, P = [];
+  P.push(`<section class="page cover"><div class="photo duo">${im(s.cover_image,'cover photo')}</div><div class="top"></div>
+<img class="logo" src="${A}nobroker-logo-white.svg"><img class="bigicon" src="${SG}nobroker-icon.svg">
+<div class="kick one" data-fit data-min="7">Resale homes · ${esc(s.locality)}</div><div class="name" data-fit data-min="20">${esc(s.name)}</div>
+<img class="art" src="${SG}building_lineart.png">
+<div class="tag"><b class="one" data-fit data-min="20">${esc(c.cover_headline.replace(/\./g,''))}</b><span class="one" data-fit data-min="10">${esc(c.cover_sub)}</span></div>
+<div class="chips"><span class="r">${esc(x.cover_bhk)}</span>${x.from_price ? `<span>From ${esc(x.from_price)}</span>` : ''}<span>0% brokerage</span></div>
+<div class="site">${esc(c.tagline.toUpperCase())}</div></section>`);
+  const cx=[68,236,400,564], cy=[638,623,635,623], nx=[123,289,450,612], ny=[735,695,735,696];
+  P.push(`<section class="page why">${deco}<img class="logo" src="${A}nobroker-logo.svg"><div class="pt"><span class="one">${esc(c.tagline)}</span><b></b></div>
+<div class="band"><h1>WHY NOBROKER?<br><span>ABOUT US</span></h1><div class="ptxt" data-fit data-min="12">${c.about_us.map(p => `<p>${esc(p)}</p>`).join('')}</div></div>
+${c.steps.map((t,i) => `<div class="card" style="left:${cx[i]}px;top:${cy[i]-10}px;height:${745-cy[i]}px" data-fit data-min="8"><b>${esc(t.title)}</b>${esc(t.text)}</div>`).join('')}
+<img class="wave" src="${SG}wave_line.png" style="top:672px;height:auto">
+${[0,1,2,3].map(i => `<div class="num" style="left:${nx[i]}px;top:${ny[i]}px">${i+1}</div>`).join('')}
+<img class="ill" src="${SG}step1_shortlist.png" style="left:88px;top:782px;width:108px"><img class="ill" src="${SG}step2_visit.png" style="left:250px;top:748px;width:122px">
+<img class="ill" src="${SG}step3_meet.png" style="left:420px;top:790px;width:116px"><img class="ill" src="${SG}step4_close.png" style="left:592px;top:748px;width:88px">
+<div class="cta"><b>No broker. No brokerage. <em>Just home</em>.</b><span>Talk to the owner directly, see the home, close the deal.</span></div>
+<div class="qr"><img class="fit" src="${x.qr}"></div><div class="web"><img src="${SG}globe.png">${esc(c.web)}</div></section>`);
+  const sx=[27,219,411,587,123,315,507], sy=[860,860,860,860,965,965,965];
+  P.push(`<section class="page soc">${deco}${head('The society')}
+<div class="kick one sk" data-fit data-min="7">Resale homes · ${esc(s.locality)}</div><div class="title sn" data-fit data-min="18">${esc(s.name)}</div>
+<div class="rule"></div><div class="about" data-fit data-min="10">${esc(s.about_society)}</div>
+<div class="hero">${im(s.hero_image,'society photo')}</div>
+<div class="tl"><b data-fit data-min="13">${esc(s.tagline || 'Resale homes')}</b>${x.from_price ? `<span class="one" data-fit data-min="10">Starting from ${esc(x.from_price)}</span>` : ''}</div>
+${x.highlights.map(([v,l],i) => `<div class="st" style="left:${sx[i]}px;top:${sy[i]}px"><b class="one" data-fit data-min="20">${esc(v)}</b><span data-fit data-min="10">${esc(l)}</span></div>`).join('')}</section>`);
+  P.push(`<section class="page mp">${deco}${head('Masterplan')}<div class="ttl"><div class="kick">Where it all fits in</div><div class="title">Masterplan &amp;<br>connectivity</div></div>
+<div class="img">${im(s.site_plan_image,'masterplan / map with connectivity',true)}</div></section>`);
+  const cats = x.amenities, ul = n => `<ul>${n.map(a => `<li>${esc(a)}</li>`).join('')}</ul>`;
+  P.push(`<section class="page am">${deco}${head('Amenities')}<div class="ttl"><div class="kick">Ways to spend</div><div class="title">Lifestyle &amp;<br>amenities</div></div>
+<div class="row" style="left:50px;top:271px;width:603px;height:238px;border-radius:0 8px 8px 0"></div>
+<div class="slot" style="left:50px;top:271px;width:193px;height:238px;border-radius:0 0 95px 0">${im(x.amen_slots[0].image,'amenity photo 1')}</div>
+<div class="list" style="left:258px;top:283px;width:292px;height:214px" data-fit data-min="9" data-trim="li">${cats[0] ? `<h3>${esc(cats[0][0])}</h3>${ul(cats[0][1])}` : ''}</div>
+<div class="slot" style="left:557px;top:296px;width:192px;height:192px;border-radius:50%">${im(x.amen_slots[1].image,'amenity photo 2')}</div>
+<div class="row" style="left:51px;top:546px;width:698px;height:237px;border-radius:8px 0 0 8px"></div>
+<div class="list" style="left:76px;top:558px;width:392px;height:213px" data-fit data-min="9" data-trim="li">${cats[1] ? `<h3>${esc(cats[1][0])}</h3>${ul(cats[1][1])}` : ''}${cats.slice(2).map(([k,v]) => `<h3 class="sub">${esc(k)}</h3>${ul(v)}`).join('')}</div>
+<div class="slot" style="left:484px;top:546px;width:265px;height:237px;border-radius:0 0 0 95px">${im(x.amen_slots[2].image,'amenity photo 3')}</div>
+<div class="row" style="left:50px;top:816px;width:699px;height:237px;border-radius:0 8px 8px 0"></div>
+<div class="slot" style="left:50px;top:816px;width:257px;height:237px;border-radius:0 0 95px 0">${im(s.connectivity_image,'connectivity photo')}</div>
+<div class="list" style="left:326px;top:828px;width:400px;height:213px" data-fit data-min="9" data-trim=".ct"><h3>Connectivity</h3>${x.close_by.map(v => `<div class="ct"><span>${esc(v.name)}</span><b>${esc(v.time)}</b></div>`).join('')}</div></section>`);
+  for (const fp of x.plans){
+    const bu = fp.builtup ? fp.builtup + ' sq ft' : '–';
+    P.push(`<section class="page lay">${deco}${head(fp.type + ' layout')}<div class="x">${esc(fp.bhk || 'X')}<em>BHK</em></div>
+<div class="chip" style="left:487px;width:135px;background:#F2F4F7"><b class="one" data-fit data-min="12">${esc(fp.area_label)}</b><span>sqft</span></div>
+<div class="chip" style="left:637px;width:112px;background:var(--red);color:#fff;text-align:right"><b class="one" data-fit data-min="12">${esc(fp.pmin.replace('₹',''))}</b><span>starting price</span></div>
+<div class="img">${im(fp.plan_image, fp.type + ' floor plan', true)}</div></section>`);
+    const kh = [['building','Configuration',fp.type],['stack-2','Carpet Area',fp.carpet+' sq ft'],['stack','Builtup Area',bu],['compass','Facing',fp.top_facing],['building-skyscraper','Floors',s.floors || fp.floors],['parking','Parking',fp.parking ? 'Available' : '–']];
+    P.push(`<section class="page det">${deco}${head(fp.type + ' details')}
+<div class="ttl"><div class="kick one" data-fit data-min="7">${esc(fp.type)} · what you get</div><div class="title">Lifestyle &amp;<br>amenities</div></div>
+<div class="chips"><div class="r"><b class="one" data-fit data-min="13">${esc(fp.type)}</b><span>Configuration</span></div><div><b class="one" data-fit data-min="13">${esc(fp.avg_price)}</b><span>Request Price</span></div>
+<div><b class="one" data-fit data-min="13">${esc(fp.carpet)} sq ft</b><span>Carpet Area</span></div><div class="k"><b class="one" data-fit data-min="13">${esc(bu)}</b><span>Builtup Area</span></div></div>
+<div class="panel"><div class="h" style="left:18px;top:22px">Lifestyle &amp; Amenities</div>
+<div class="tiles">${x.amen_icons.map(([n,svg]) => `<div class="tile">${svg}<span class="tn" data-fit data-min="8">${esc(n)}</span></div>`).join('')}</div>
+<div class="div"></div><div class="h" style="left:478px;top:22px">Key Highlights</div>
+<div class="kh">${kh.map(([i,l,v]) => `<div>${icon(i,'#222')}<span>${l}</span><span>:</span><b class="one" data-fit data-min="9">${esc(v)}</b></div>`).join('')}</div></div>
+${fp.photos.map((p,i) => `<div class="ph3" style="left:${[40,286,532][i]}px">${im(p, `${fp.type} photo ${i+1}`)}</div>`).join('')}</section>`);
+  }
+  if (x.nearby.length){ const px=[55,421,55,421], py=[264,264,668,668];
+    P.push(`<section class="page nb">${deco}${head('Similar societies')}<div class="ttl"><div class="kick">Also worth a visit</div><div class="title">Similar<br>societies</div></div>
+${x.nearby.slice(0,4).map((n,i) => `<div class="card" style="left:${px[i]}px;top:${py[i]}px"><div class="im">${im(n.image,'society photo')}</div><h3 class="one" data-fit data-min="13">${esc(n.name)}</h3><div class="l one" data-fit data-min="8">${esc(n.locality || 'Location')}</div>
+<div class="pr">${n.rows.slice(0,3).map(r => `<div><b class="one" data-fit data-min="12">${esc(r.price.replace(/ /g,''))}</b><span>${r.bhk}BHK Pricing</span></div>`).join('')}</div></div>`).join('')}</section>`); }
+  P.push(`<section class="page ty">${deco}${head('Thank you')}<div class="card"><h1>THANK<br>YOU</h1><div class="im duo">${im(s.back_image || s.cover_image,'thank-you photo')}</div></div></section>`);
+  P.push(`<section class="page back"><img class="waves" src="${SG}back_waves.png"><img class="logo-big" src="${A}nobroker-logo-white.svg">
+<img class="badge" src="${SG}google_play.png" style="left:42px"><img class="badge" src="${SG}app_store.png" style="left:206px"><div class="qr"><img class="fit" src="${x.qr}"></div></section>`);
+  return P.map((h, i) => h.replace('<b></b></div>', `<b>${String(i+1).padStart(2,'0')}</b></div>`)).join('\n');
+}
+const SCREEN = '.pt b::after{content:none}@media screen{html{background:transparent}body{padding:0 0 10px}.page{margin:0 auto 24px;box-shadow:0 2px 14px rgba(0,0,0,.18)}}';
+function docHTML(x, {base = BASE, css = CSS, extraHead = ''} = {}){
+  return `<!doctype html><html><head><meta charset="utf-8"><base href="${base}"><title>${esc(x.s.name)} · NoBroker brochure</title><style>${css}\n${SCREEN}</style>${extraHead}</head><body>${pagesHTML(x)}<script>${FIT}<\/script></body></html>`;
+}
+
+/* ---------------- preview ---------------- */
+const frame = $('frame'), wrap = $('frameWrap');
+let renderTimer = 0, rendering = Promise.resolve();
+function fitScale(){ const avail = frame.parentElement.parentElement.clientWidth - 36; const k = Math.min(1, avail / 794);
+  wrap.style.transform = `scale(${k})`; wrap.style.width = '794px'; wrap.style.marginLeft = Math.max(18, (avail + 36 - 794*k)/2) + 'px';
+  wrap.style.height = (frame.offsetHeight * k) + 'px'; }
+addEventListener('resize', fitScale);
+function render(){
+  if (!st.wb) return;
+  try { st.ctx = buildCtx(st.wb); } catch (e) { showErr('This Excel could not be read: ' + e.message); return; }
+  rendering = new Promise(res => {
+    frame.onload = () => { const d = frame.contentDocument; const done = () => { frame.style.height = d.documentElement.scrollHeight + 'px'; fitScale(); res(); };
+      const w = () => frame.contentWindow.__fitDone ? done() : setTimeout(w, 60); w(); };
+    frame.srcdoc = docHTML(st.ctx, {extraHead: '<script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"><\/script>'});
+  });
+  drawSummary(); drawSlots();
+}
+const schedule = () => { clearTimeout(renderTimer); renderTimer = setTimeout(render, 120); };
+
+/* ---------------- sidebar ---------------- */
+function showErr(m){ const e = $('xerr'); e.textContent = m; e.hidden = !m; }
+function drawSummary(){
+  const x = st.ctx;
+  $('sum').innerHTML = `<b>${esc(x.s.name || 'Untitled society')}</b><span>${esc([x.s.locality, x.s.city].filter(Boolean).join(', '))}</span>
+<span>${x.units} homes listed · ${esc(x.plans.map(p => p.type).join(', ') || 'no layout types')}</span><span>Source: ${esc(st.fileName)}</span>`;
+  $('pages').textContent = `${x.plans.length * 2 + 7 + (x.nearby.length ? 1 : 0)} pages`;
+}
+function drawSlots(){
+  const list = st.ctx.status, filled = list.filter(r => r.src).length;
+  $('meterTxt').textContent = `${filled} of ${list.length} photo slots filled`;
+  $('meter').style.width = (100 * filled / list.length) + '%';
+  const groups = new Map(); list.forEach(r => { if (!groups.has(r.page)) groups.set(r.page, []); groups.get(r.page).push(r); });
+  $('slots').innerHTML = [...groups].map(([pg, rs]) => `<div class="grp"><h3>${esc(pg)}</h3>${rs.map(r => `
+<div class="slot"><div class="th" style="${r.uri ? `background-image:url('${esc(r.uri)}')` : ''}"></div>
+<div style="min-width:0"><div class="n" title="${esc(r.label)}">${esc(r.label)}</div>
+${r.src === 'upload' ? '<span class="chip c-up">Uploaded</span>' : r.src ? '<span class="chip c-xl">From Excel</span>' : `<span class="chip c-miss">${r.link ? 'Link in Excel: upload here' : 'Missing'}</span>`} <code>${esc(r.slot)}</code></div>
+<button class="small ghost" data-slot="${esc(r.slot)}">${r.uri ? 'Replace' : 'Upload'}</button></div>`).join('')}</div>`).join('');
+}
+let pending = '';
+$('slots').addEventListener('click', e => { const b = e.target.closest('button[data-slot]'); if (!b) return; pending = b.dataset.slot; $('one').value = ''; $('one').click(); });
+$('one').addEventListener('change', e => { const f = e.target.files[0]; if (!f || !pending) return; st.uploads[pending] = URL.createObjectURL(f); schedule(); });
+function addFiles(files){
+  const slotNames = new Set(st.ctx ? st.ctx.status.map(r => r.slot) : []); let hit = 0, other = 0;
+  for (const f of files){ if (!f.type.startsWith('image/')) continue; const url = URL.createObjectURL(f), name = f.name.toLowerCase(), stem = name.replace(/\.[^.]+$/,'');
+    st.files[name] = url; if (slotNames.has(stem)) { st.uploads[stem] = url; hit++; } else other++; }
+  $('bulkMsg').textContent = `${hit} matched a slot by name` + (other ? `, ${other} kept for Excel file names` : '') + '.';
+  schedule();
+}
+$('bulk').addEventListener('change', e => addFiles(e.target.files));
+const drop = $('drop');
+['dragenter','dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('on'); }));
+['dragleave','drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('on'); }));
+drop.addEventListener('drop', e => addFiles(e.dataTransfer.files));
+
+async function loadWorkbook(buf, name, base){
+  try { st.wb = XLSX.read(buf, {type:'array'}); } catch (e) { showErr('That file is not a readable .xlsx workbook.'); return; }
+  if (!st.wb.Sheets.society || !st.wb.Sheets.units) { showErr('The workbook needs at least the "society" and "units" sheets. Start from the blank input Excel.'); return; }
+  showErr(''); st.fileName = name; st.base = base; st.uploads = {}; if (!base) st.files = st.files || {};
+  render();
+}
+$('xlsx').addEventListener('change', async e => { const f = e.target.files[0]; if (f) loadWorkbook(await f.arrayBuffer(), f.name, ''); e.target.value = ''; });
+$('sampleBtn').addEventListener('click', async () => { st.files = {}; loadWorkbook((await b64buf('sample/raymond.xlsx.txt')).buffer, 'Sample: Raymond Ten X Habitat', 'sample/'); });
+
+/* ---------------- downloads ---------------- */
+const dl = (async () => { try { return window.claude ? await window.claude.use('downloads') : null; } catch { return null; } })();
+async function save(filename, data){
+  const d = await dl;
+  if (!d) { $('exp').textContent = 'Downloads are not available in this view. Open the page in claude.ai to download.'; return false; }
+  try { await d.save({filename, data}); $('exp').textContent = `Saved ${filename}.`; return true; }
+  catch (e) { $('exp').textContent = e.code === 'declined' ? 'Download cancelled.' : `Could not save the file (${e.code || e.message}).`; return false; }
+}
+const fileStem = () => (st.ctx?.s.name || 'brochure').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'');
+$('tplBtn').addEventListener('click', async () => save('NoBroker_brochure_input.xlsx', new Blob([await b64buf('input_template.xlsx.txt')])));
+const b64buf = async u => { const t = (await (await fetch(u)).text()).trim(); const bin = atob(t); const a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; };
+const toDataURL = blob => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
+$('pdfBtn').addEventListener('click', async () => {
+  const b = $('pdfBtn'); b.disabled = true;
+  try {
+    await rendering; const w = frame.contentWindow;
+    if (!w.htmlToImage) throw new Error('the image renderer did not load');
+    const pages = [...frame.contentDocument.querySelectorAll('section.page')];
+    const pdf = new jspdf.jsPDF({orientation:'p', unit:'px', format:[794,1123], hotfixes:['px_scaling'], compress:true});
+    for (let i = 0; i < pages.length; i++){
+      $('exp').textContent = `Rendering page ${i+1} of ${pages.length}…`;
+      const url = await w.htmlToImage.toJpeg(pages[i], {pixelRatio:2, quality:0.92, width:794, height:1123, style:{margin:'0', boxShadow:'none'}});
+      if (i) pdf.addPage([794,1123], 'p'); pdf.addImage(url, 'JPEG', 0, 0, 794, 1123, undefined, 'FAST');
+    }
+    $('exp').textContent = 'Preparing the file…';
+    await save(`${fileStem()}_NoBroker_brochure.pdf`, pdf.output('blob'));
+  } catch (e) { $('exp').textContent = 'PDF export failed: ' + e.message; }
+  b.disabled = false;
+});
+$('htmlBtn').addEventListener('click', async () => {
+  const b = $('htmlBtn'); b.disabled = true; $('exp').textContent = 'Packing images into one file…';
+  try {
+    const cache = new Map(); const inline = async u => { if (u.startsWith('data:')) return u; const abs = new URL(u, BASE).href;
+      if (!cache.has(abs)) cache.set(abs, await toDataURL(await (await fetch(abs)).blob())); return cache.get(abs); };
+    const font = await inline('fonts/SourceSans3-var.woff2');
+    let html = docHTML(st.ctx, {base:'', css: CSS.replace('fonts/SourceSans3-var.woff2', font)});
+    html = html.replace(/<base href="">/, '');
+    const srcs = [...new Set([...html.matchAll(/src="([^"]+)"/g)].map(m => m[1]))].filter(u => !u.startsWith('data:'));
+    for (const u of srcs) html = html.split(`src="${u}"`).join(`src="${await inline(u.replace(/&amp;/g,'&'))}"`);
+    await save(`${fileStem()}_NoBroker_brochure.html`, html);
+  } catch (e) { $('exp').textContent = 'HTML export failed: ' + e.message; }
+  b.disabled = false;
+});
+
+$('sampleBtn').click();
+})();
+</script>
