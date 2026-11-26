@@ -157,7 +157,7 @@ function ptsCover(x, o, v) {
     kick: `Resale homes \u00b7 ${esc(s.locality)}`, name: esc(s.name),
     hl: esc(C.cover_headline.replace(/\./g, '')), sub: esc(C.cover_sub),
     chips: `<span class="r">${esc(x.cover_bhk)}</span>${x.from_price ? `<span>From ${esc(x.from_price)}</span>` : ''}<span>0% brokerage</span>`,
-    site: esc(C.tagline.toUpperCase()), art: `<img src="${SG}building_lineart.png" style="width:100%">`
+    site: esc(C.tagline.toUpperCase()), art: `<img src="${SG}building_white.png" style="width:100%">`
   };
 }
 function ptsWhy(x, o) {
@@ -237,7 +237,7 @@ const A_PAGES = {
   cover(x, o) { const s = x.s, c = o.C; return `<section class="page cover" data-key="cover" data-v="a"><div class="photo duo">${imA(s.cover_image, 'cover photo')}</div><div class="top"></div>
 <img class="logo" src="${A}nobroker-logo-white.svg"><img class="bigicon" src="${SG}nobroker-icon.svg">
 <div class="kick one" data-fit data-min="7">Resale homes \u00b7 ${esc(s.locality)}</div><div class="name" data-fit data-min="20">${esc(s.name)}</div>
-<img class="art" src="${SG}building_lineart.png">
+<img class="art" src="${SG}building_white.png">
 <div class="tag"><b class="one" data-fit data-min="20">${esc(c.cover_headline.replace(/\./g, ''))}</b><span class="one" data-fit data-min="10">${esc(c.cover_sub)}</span></div>
 <div class="chips"><span class="r">${esc(x.cover_bhk)}</span>${x.from_price ? `<span>From ${esc(x.from_price)}</span>` : ''}<span>0% brokerage</span></div>
 <div class="site">${esc(c.tagline.toUpperCase())}</div></section>`; },
@@ -287,7 +287,7 @@ ${fpBox(fp.plan_image, [40, 226, 714, 840], o, fp.slug + '_layout', fp.type + ' 
 <div class="panel"><div class="h" style="left:18px;top:22px">Lifestyle &amp; Amenities</div>
 <div class="tiles">${x.amen_icons.map(([nm, svg]) => `<div class="tile">${svg}<span class="tn" data-fit data-min="8">${esc(nm)}</span></div>`).join('')}</div>
 <div class="div"></div><div class="h" style="left:478px;top:22px">Key Highlights</div>
-<div class="kh">${kh.map(([i, l, v]) => `<div>${o.icon(i, '#222')}<span>${l}</span><span>:</span><b class="one" data-fit data-min="9">${esc(v)}</b></div>`).join('')}</div></div>
+<div class="kh">${kh.map(([i, l, v]) => `<div>${o.icon(i, '#FD3753')}<span>${l}</span><span>:</span><b class="one" data-fit data-min="9">${esc(v)}</b></div>`).join('')}</div></div>
 ${fp.photos.map((p, i) => `<div class="ph3" style="left:${[40, 286, 532][i]}px">${imA(p, `${fp.type} photo ${i + 1}`)}</div>`).join('')}</section>`; },
   nb(x, o, n) { const px = [55, 421, 55, 421], py = [264, 264, 668, 668];
     return `<section class="page nb" data-key="nb" data-v="a">${deco}${headA('Similar societies', n)}<div class="ttl"><div class="kick">Also worth a visit</div><div class="title">Similar<br>societies</div></div>

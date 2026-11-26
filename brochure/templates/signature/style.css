@@ -31,7 +31,7 @@ img{display:block}
 .cover .bigicon{position:absolute;left:683px;top:42px;width:70px;height:70px}
 .cover .kick{position:absolute;left:50px;top:144px}
 .cover .name{position:absolute;left:50px;top:156px;width:420px;font-size:40px;line-height:1.1;font-weight:800;color:#fff;text-transform:uppercase}
-.cover .art{position:absolute;left:478px;top:228px;width:250px}
+.cover .art{position:absolute;right:41px;bottom:715px;width:290px;height:auto;display:block}
 .cover .photo{position:absolute;left:0;right:0;top:408px;bottom:0}
 .cover .tag{position:absolute;left:50px;top:942px;color:#fff}
 .cover .tag b{display:block;font-size:38px;font-weight:700;letter-spacing:.03em;line-height:1}
@@ -181,3 +181,10 @@ img{display:block}
 .back .ct h4{margin:0 0 8px;font:700 19px/1.2 "Source Sans 3",sans-serif}
 .back .ct div{display:grid;grid-template-columns:134px 1fr;font-size:15px;line-height:1.75}
 .back .ct b{font-weight:500;color:#8EA2FF}
+
+/* Key Highlights as tiles, like Lifestyle & Amenities */
+.det .kh{left:478px;top:74px;width:250px;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:77px;gap:10px 8px}
+.det .kh div{display:flex;flex-direction:column;align-items:center;justify-content:center;height:auto;background:var(--tile);border-radius:14px;text-align:center;padding:6px 5px;font-size:11.5px;line-height:1.15;color:#555}
+.det .kh svg{width:25px;height:25px;margin-bottom:4px}
+.det .kh div>span:nth-of-type(2){display:none}
+.det .kh b{width:100%;font-size:14px;font-weight:700;text-align:center;color:#222;margin-top:2px}

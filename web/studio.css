@@ -300,3 +300,10 @@
 .n-ct b{font-weight:700}
 .v-b.p-bk .n-ct,.v-c.p-bk .n-ct,.v-d.p-bk .n-ct,.v-e.p-bk .n-ct{color:#fff}
 .v-f.p-bk .n-ct{color:var(--ink)}
+
+/* Key Highlights as tiles, like the amenity tiles */
+.n-kh{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-rows:repeat(3,minmax(0,1fr))!important;gap:8px;font-size:12px}
+.n-kh div{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:0;background:var(--panel);padding:4px;text-align:center;border:0!important}
+.n-kh svg{width:24px;height:24px;margin-bottom:3px;color:var(--acc);stroke:currentColor}
+.n-kh span{font-size:11.5px;color:var(--ink2);text-align:center}
+.n-kh b{width:100%;text-align:center;font-size:13.5px;margin-top:2px}

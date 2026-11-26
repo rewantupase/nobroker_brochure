@@ -14,7 +14,7 @@
 <img class="bigicon" src="{{ S }}nobroker-icon.svg">
 <div class="kick one" data-fit data-min="7">Resale homes · {{ s.locality }}</div>
 <div class="name" data-fit data-min="20">{{ s.name }}</div>
-<img class="art" src="{{ S }}building_lineart.png">
+<img class="art" src="{{ S }}building_white.png">
 <div class="tag"><b class="one" data-fit data-min="20">{{ c.cover_headline | replace('.', '') }}</b><span class="one" data-fit data-min="10">{{ c.cover_sub }}</span></div>
 <div class="chips"><span class="r">{{ cover_bhk }}</span>{% if from_price %}<span>From {{ from_price }}</span>{% endif %}<span>0% brokerage</span></div>
 <div class="site">{{ c.tagline | upper }}</div>
@@ -94,12 +94,12 @@
 <div class="div"></div>
 <div class="h" style="left:478px;top:22px">Key Highlights</div>
 <div class="kh">
-<div>{{ icon('building', '#222') | safe }}<span>Configuration</span><span>:</span><b class="one" data-fit data-min="9">{{ fp.type }}</b></div>
-<div>{{ icon('stack-2', '#222') | safe }}<span>Carpet Area</span><span>:</span><b class="one" data-fit data-min="9">{{ fp.carpet }} sq ft</b></div>
-<div>{{ icon('stack', '#222') | safe }}<span>Builtup Area</span><span>:</span><b class="one" data-fit data-min="9">{{ (fp.builtup ~ ' sq ft') if fp.builtup else '–' }}</b></div>
-<div>{{ icon('compass', '#222') | safe }}<span>Facing</span><span>:</span><b class="one" data-fit data-min="9">{{ fp.top_facing }}</b></div>
-<div>{{ icon('building-skyscraper', '#222') | safe }}<span>Floors</span><span>:</span><b class="one" data-fit data-min="9">{{ s.floors or fp.floors }}</b></div>
-<div>{{ icon('parking', '#222') | safe }}<span>Parking</span><span>:</span><b class="one" data-fit data-min="9">{{ 'Available' if fp.parking else '–' }}</b></div>
+<div>{{ icon('building', '#FD3753') | safe }}<span>Configuration</span><span>:</span><b class="one" data-fit data-min="9">{{ fp.type }}</b></div>
+<div>{{ icon('stack-2', '#FD3753') | safe }}<span>Carpet Area</span><span>:</span><b class="one" data-fit data-min="9">{{ fp.carpet }} sq ft</b></div>
+<div>{{ icon('stack', '#FD3753') | safe }}<span>Builtup Area</span><span>:</span><b class="one" data-fit data-min="9">{{ (fp.builtup ~ ' sq ft') if fp.builtup else '–' }}</b></div>
+<div>{{ icon('compass', '#FD3753') | safe }}<span>Facing</span><span>:</span><b class="one" data-fit data-min="9">{{ fp.top_facing }}</b></div>
+<div>{{ icon('building-skyscraper', '#FD3753') | safe }}<span>Floors</span><span>:</span><b class="one" data-fit data-min="9">{{ s.floors or fp.floors }}</b></div>
+<div>{{ icon('parking', '#FD3753') | safe }}<span>Parking</span><span>:</span><b class="one" data-fit data-min="9">{{ 'Available' if fp.parking else '–' }}</b></div>
 </div></div>
 {% for p in fp.photos %}<div class="ph3" style="left:{{ [40, 286, 532][loop.index0] }}px">{{ img(p, fp.type ~ ' photo ' ~ loop.index) }}</div>{% endfor %}
 </section>
