@@ -212,7 +212,7 @@ function ptsDet(x, o, fp) {
 function ptsNb(x) {
   const p = {kick: 'Also worth a visit', name: 'Similar<br>societies'};
   x.nearby.slice(0, 4).forEach((n, i) => {
-    p['n' + i] = `<div class="n-ci">${im(n.image, 'society photo')}<i>0% brokerage</i></div><div class="n-cb"><h3 class="one" data-fit data-min="13">${esc(n.name)}</h3><div class="l one" data-fit data-min="8">${esc(n.locality || 'Location')}</div><div class="pr">${n.rows.slice(0, 3).map(r => `<div><b class="one" data-fit data-min="11">${esc(r.price.replace(/ /g, ''))}</b><span>${r.bhk} BHK</span></div>`).join('')}</div></div>`;
+    p['n' + i] = `<div class="n-ci">${im(n.image, 'society photo')}<i>0% brokerage</i></div><div class="n-cb"><h3 class="one" data-fit data-min="13">${esc(n.name)}</h3><div class="l one" data-fit data-min="8">${esc(n.locality || 'Location')}</div><div class="pr">${n.rows.slice(0, 3).map(r => `<div><b class="one" data-fit data-min="11">${esc(r.price.replace(/ /g, '\u00a0'))}</b><span>${r.bhk} BHK</span></div>`).join('')}</div></div>`;
   });
   return p;
 }
@@ -244,22 +244,21 @@ const A_PAGES = {
   why(x, o, n) { const c = o.C, cx = [68, 236, 400, 564], cy = [638, 623, 635, 623], nx = [123, 289, 450, 612], ny = [735, 695, 735, 696];
     return `<section class="page why" data-key="why" data-v="a">${deco}<img class="logo" src="${A}nobroker-logo.svg"><div class="pt"><span class="one">${esc(c.tagline)}</span><b>${n}</b></div>
 <div class="band"><h1>WHY NOBROKER?<br><span>ABOUT US</span></h1><div class="ptxt" data-fit data-min="12">${c.about_us.map(p => `<p>${esc(p)}</p>`).join('')}</div></div>
-${c.steps.map((t, i) => `<div class="card" style="left:${cx[i]}px;top:${cy[i] - 10}px;height:${745 - cy[i]}px" data-fit data-min="8"><b>${esc(t.title)}</b>${esc(t.text)}</div>`).join('')}
-<img class="wave" src="${SG}wave_line.png" style="top:672px;height:auto">
-${[0, 1, 2, 3].map(i => `<div class="num" style="left:${nx[i]}px;top:${ny[i]}px">${i + 1}</div>`).join('')}
-<img class="ill" src="${SG}step1_shortlist.png" style="left:88px;top:782px;width:108px"><img class="ill" src="${SG}step2_visit.png" style="left:250px;top:748px;width:122px">
-<img class="ill" src="${SG}step3_meet.png" style="left:420px;top:790px;width:116px"><img class="ill" src="${SG}step4_close.png" style="left:592px;top:748px;width:88px">
+<img class="wave" src="${SG}wave_line.png" style="top:641.5px;height:auto">
+${c.steps.map((t, i) => { const cx = [132.3, 308.8, 485.3, 661.8][i], wy = [767.6, 772.3, 771.7, 766.2][i], ill = ['step1_shortlist', 'step2_visit', 'step3_meet', 'step4_close'][i];
+  return `<div class="card" style="left:${(cx - 78).toFixed(1)}px;top:612px" data-fit data-min="8"><b>${esc(t.title)}</b>${esc(t.text)}</div><i class="cp" style="left:${(cx - 8).toFixed(1)}px;top:704px"></i><i class="stem" style="left:${(cx - 1).toFixed(1)}px;top:712px;height:${(wy - 22 - 712).toFixed(1)}px"></i><div class="num" style="left:${(cx - 22).toFixed(1)}px;top:${(wy - 22).toFixed(1)}px">${i + 1}</div><div class="ill" style="left:${(cx - 52).toFixed(1)}px;top:${(wy + 25).toFixed(1)}px;width:104px;height:76px"><img class="fit" src="${SG}${ill}.png"></div>`; }).join('')}
 <div class="cta"><b>No broker. No brokerage. <em>Just home</em>.</b><span>Talk to the owner directly, see the home, close the deal.</span></div>
 <div class="lh" style="top:408px"><i class="ln"></i><i class="dt"></i><h3>${esc(c.stats_title)}</h3><i class="dt"></i><i class="ln"></i></div>
 ${c.stats.map(([v, l], i) => `<div class="dstat" style="left:${(46.7 + 235.3 * i).toFixed(1)}px"><div class="c"><b class="one" data-fit data-min="12">${esc(v)}</b></div><span class="one" data-fit data-min="10">${esc(l)}</span></div>`).join('')}
 <div class="qr"><img class="fit" src="${x.qr}"></div><div class="web"><img src="${SG}globe.png">${esc(c.web)}</div></section>`; },
   soc(x, o, n) { const s = x.s, sx = [27, 219, 411, 587, 123, 315, 507], sy = [860, 860, 860, 860, 965, 965, 965];
-    return `<section class="page soc" data-key="soc" data-v="a">${deco}${headA('The society', n)}
+    const few = x.highlights.length <= 4, cell = 706 / (x.highlights.length || 1);
+    return `<section class="page soc${few ? ' few' : ''}" data-key="soc" data-v="a">${deco}${headA('The society', n)}
 <div class="kick one sk" data-fit data-min="7">Resale homes \u00b7 ${esc(s.locality)}</div><div class="title sn" data-fit data-min="18">${esc(s.name)}</div>
 <div class="rule"></div><div class="about" data-fit data-min="10">${esc(s.about_society)}</div>
 <div class="hero">${imA(s.hero_image, 'society photo')}</div>
 <div class="tl"><b data-fit data-min="13">${esc(s.tagline || 'Resale homes')}</b>${x.from_price ? `<span class="one" data-fit data-min="10">Starting from ${esc(x.from_price)}</span>` : ''}</div>
-${x.highlights.map(([v, l], i) => `<div class="st" style="left:${sx[i]}px;top:${sy[i]}px"><b class="one" data-fit data-min="20">${esc(v)}</b><span data-fit data-min="10">${esc(l)}</span></div>`).join('')}</section>`; },
+${x.highlights.map(([v, l], i) => few ? `<div class="st big${i ? ' dv' : ''}" style="left:${(44 + cell * i + 6).toFixed(1)}px;width:${(cell - 12).toFixed(1)}px"><b class="one" data-fit data-min="20">${esc(v)}</b><span data-fit data-min="10">${esc(l)}</span></div>` : `<div class="st" style="left:${sx[i]}px;top:${sy[i]}px"><b class="one" data-fit data-min="20">${esc(v)}</b><span data-fit data-min="10">${esc(l)}</span></div>`).join('')}</section>`; },
   mp(x, o, n) { return `<section class="page mp" data-key="mp" data-v="a">${deco}${headA('Masterplan', n)}<div class="ttl"><div class="kick">Where it all fits in</div><div class="title">Masterplan &amp;<br>connectivity</div></div>
 ${fpBox(x.s.site_plan_image, [40, 240, 714, 826], o, 'masterplan', 'masterplan / map with connectivity', 'fpa')}</section>`; },
   am(x, o, n) { const cats = x.amenities, ul = c => `<ul>${c.map(a => `<li>${esc(a)}</li>`).join('')}</ul>`;
@@ -292,7 +291,7 @@ ${fp.photos.map((p, i) => `<div class="ph3" style="left:${[40, 286, 532][i]}px">
   nb(x, o, n) { const px = [55, 421, 55, 421], py = [264, 264, 668, 668];
     return `<section class="page nb" data-key="nb" data-v="a">${deco}${headA('Similar societies', n)}<div class="ttl"><div class="kick">Also worth a visit</div><div class="title">Similar<br>societies</div></div>
 ${x.nearby.slice(0, 4).map((nn, i) => `<div class="card" style="left:${px[i]}px;top:${py[i]}px"><div class="im">${imA(nn.image, 'society photo')}</div><h3 class="one" data-fit data-min="13">${esc(nn.name)}</h3><div class="l one" data-fit data-min="8">${esc(nn.locality || 'Location')}</div>
-<div class="pr">${nn.rows.slice(0, 3).map(r => `<div><b class="one" data-fit data-min="12">${esc(r.price.replace(/ /g, ''))}</b><span>${r.bhk}BHK Pricing</span></div>`).join('')}</div></div>`).join('')}</section>`; },
+<div class="pr" style="grid-template-columns:repeat(${Math.min(nn.rows.length, 3)},1fr)">${nn.rows.slice(0, 3).map(r => `<div><b class="one" data-fit data-min="12">${esc(r.price.replace(/ /g, '\u00a0'))}</b><span>${r.bhk} BHK pricing</span></div>`).join('')}</div></div>`).join('')}</section>`; },
   ty(x, o, n) { const c = o.C; return `<section class="page ty" data-key="ty" data-v="a">${deco}${headA('Thank you', n)}<div class="card"><h1>THANK<br>YOU</h1><div class="im duo">${imA(x.s.back_image || x.s.cover_image, 'thank-you photo')}</div></div>
 ${c.ty_services.map((sv, i) => `<div class="sv" style="left:${(44 + 117.67 * i).toFixed(1)}px"><div class="bd">${esc(sv.badge)}</div><div class="ico"><img src="${NBI}${sv.icon}"></div><div class="nm" data-fit data-min="10">${esc(sv.name)}</div></div>`).join('')}
 <div class="lh" style="top:690px"><i class="ln"></i><i class="dt"></i><h3>${esc(c.ty_why_title)}</h3><i class="dt"></i><i class="ln"></i></div>

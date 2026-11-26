@@ -24,15 +24,12 @@
 <section class="page why">{{ deco() }}
 <img class="logo" src="{{ A }}nobroker-logo.svg"><div class="pt"><span class="one">{{ c.tagline }}</span><b></b></div>
 <div class="band"><h1>WHY NOBROKER?<br><span>ABOUT US</span></h1><div class="ptxt" data-fit data-min="12">{% for p in c.about_us %}<p>{{ p }}</p>{% endfor %}</div></div>
-{% set cx = [68, 236, 400, 564] %}{% set cy = [638, 623, 635, 623] %}
-{% for st in c.steps %}<div class="card" style="left:{{ cx[loop.index0] }}px;top:{{ cy[loop.index0] - 10 }}px;height:{{ 745 - cy[loop.index0] }}px" data-fit data-min="8"><b>{{ st.title }}</b>{{ st.text }}</div>{% endfor %}
-<img class="wave" src="{{ S }}wave_line.png" style="top:672px;height:auto">
-{% set nx = [123, 289, 450, 612] %}{% set ny = [735, 695, 735, 696] %}
-{% for i in range(4) %}<div class="num" style="left:{{ nx[i] }}px;top:{{ ny[i] }}px">{{ i + 1 }}</div>{% endfor %}
-<img class="ill" src="{{ S }}step1_shortlist.png" style="left:88px;top:782px;width:108px">
-<img class="ill" src="{{ S }}step2_visit.png" style="left:250px;top:748px;width:122px">
-<img class="ill" src="{{ S }}step3_meet.png" style="left:420px;top:790px;width:116px">
-<img class="ill" src="{{ S }}step4_close.png" style="left:592px;top:748px;width:88px">
+<img class="wave" src="{{ S }}wave_line.png" style="top:641.5px;height:auto">
+{% set cxs = [132.3, 308.8, 485.3, 661.8] %}{% set wys = [767.6, 772.3, 771.7, 766.2] %}{% set ills = ['step1_shortlist', 'step2_visit', 'step3_meet', 'step4_close'] %}
+{% for st in c.steps %}{% set i = loop.index0 %}<div class="card" style="left:{{ (cxs[i] - 78)|round(1) }}px;top:612px" data-fit data-min="8"><b>{{ st.title }}</b>{{ st.text }}</div>
+<i class="cp" style="left:{{ (cxs[i] - 8)|round(1) }}px;top:704px"></i><i class="stem" style="left:{{ (cxs[i] - 1)|round(1) }}px;top:712px;height:{{ (wys[i] - 22 - 712)|round(1) }}px"></i>
+<div class="num" style="left:{{ (cxs[i] - 22)|round(1) }}px;top:{{ (wys[i] - 22)|round(1) }}px">{{ i + 1 }}</div>
+<div class="ill" style="left:{{ (cxs[i] - 52)|round(1) }}px;top:{{ (wys[i] + 25)|round(1) }}px;width:104px;height:76px"><img class="fit" src="{{ S }}{{ ills[i] }}.png"></div>{% endfor %}
 <div class="cta"><b>No broker. No brokerage. <em>Just home</em>.</b><span>Talk to the owner directly, see the home, close the deal.</span></div>
 <div class="lh" style="top:408px"><i class="ln"></i><i class="dt"></i><h3>{{ c.stats_title }}</h3><i class="dt"></i><i class="ln"></i></div>
 {% for v, l in c.stats %}<div class="dstat" style="left:{{ (46.7 + 235.3 * loop.index0)|round(1) }}px"><div class="c"><b class="one" data-fit data-min="12">{{ v }}</b></div><span class="one" data-fit data-min="10">{{ l }}</span></div>{% endfor %}
@@ -41,14 +38,15 @@
 </section>
 
 <!-- 3 THE SOCIETY -->
-<section class="page soc">{{ deco() }}{{ head('The society') }}
+{% set few = highlights|length <= 4 %}<section class="page soc{{ ' few' if few }}">{{ deco() }}{{ head('The society') }}
 <div class="kick one sk" data-fit data-min="7">Resale homes · {{ s.locality }}</div>
 <div class="title sn" data-fit data-min="18">{{ s.name }}</div>
 <div class="rule"></div><div class="about" data-fit data-min="10">{{ s.about_society }}</div>
 <div class="hero">{{ img(s.hero_image, 'society photo') }}</div>
 <div class="tl"><b data-fit data-min="13">{{ s.tagline or 'Resale homes' }}</b>{% if from_price %}<span class="one" data-fit data-min="10">Starting from {{ from_price }}</span>{% endif %}</div>
 {% set sx = [27, 219, 411, 587, 123, 315, 507] %}{% set sy = [860, 860, 860, 860, 965, 965, 965] %}
-{% for v, l in highlights %}<div class="st" style="left:{{ sx[loop.index0] }}px;top:{{ sy[loop.index0] }}px"><b class="one" data-fit data-min="20">{{ v }}</b><span data-fit data-min="10">{{ l }}</span></div>{% endfor %}
+{% set cell = 706 / (highlights|length or 1) %}
+{% for v, l in highlights %}{% if few %}<div class="st big{{ ' dv' if not loop.first }}" style="left:{{ (44 + cell * loop.index0 + 6)|round(1) }}px;width:{{ (cell - 12)|round(1) }}px"><b class="one" data-fit data-min="20">{{ v }}</b><span data-fit data-min="10">{{ l }}</span></div>{% else %}<div class="st" style="left:{{ sx[loop.index0] }}px;top:{{ sy[loop.index0] }}px"><b class="one" data-fit data-min="20">{{ v }}</b><span data-fit data-min="10">{{ l }}</span></div>{% endif %}{% endfor %}
 </section>
 
 <!-- 4 MASTERPLAN & CONNECTIVITY -->
@@ -111,7 +109,7 @@
 {% set px = [55, 421, 55, 421] %}{% set py = [264, 264, 668, 668] %}
 {% for n in nearby[:4] %}<div class="card" style="left:{{ px[loop.index0] }}px;top:{{ py[loop.index0] }}px">
 <div class="im">{{ img(n.image, 'society photo') }}</div><h3 class="one" data-fit data-min="13">{{ n.name }}</h3><div class="l one" data-fit data-min="8">{{ n.locality or 'Location' }}</div>
-<div class="pr">{% for r in n.rows[:3] %}<div><b class="one" data-fit data-min="12">{{ r.price | replace(' ', '') }}</b><span>{{ r.bhk }}BHK Pricing</span></div>{% endfor %}</div></div>{% endfor %}
+<div class="pr" style="grid-template-columns:repeat({{ n.rows[:3]|length }},1fr)">{% for r in n.rows[:3] %}<div><b class="one" data-fit data-min="12">{{ r.price | replace(' ', '&nbsp;') | safe }}</b><span>{{ r.bhk }} BHK pricing</span></div>{% endfor %}</div></div>{% endfor %}
 </section>{% endif %}
 
 <!-- THANK YOU -->

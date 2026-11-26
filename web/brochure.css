@@ -188,3 +188,24 @@ img{display:block}
 .det .kh svg{width:25px;height:25px;margin-bottom:4px}
 .det .kh div>span:nth-of-type(2){display:none}
 .det .kh b{width:100%;font-size:14px;font-weight:700;text-align:center;color:#222;margin-top:2px}
+
+/* similar societies: pricing row with room around every figure */
+.nb .card .pr{display:grid;margin-top:14px;justify-content:stretch}
+.nb .card .pr div{text-align:center;color:#fff;padding:4px 6px 2px;border-left:2px solid rgba(255,255,255,.85);min-width:0;flex:none}
+.nb .card .pr div:first-child{border-left:0}
+.nb .card .pr b{width:100%;font-size:22px;font-weight:700;line-height:1.1;display:block}
+.nb .card .pr span{display:block;margin-top:5px;font-size:12px;letter-spacing:.02em}
+
+/* society page with four or fewer highlights: taller photo, larger stats with dividers (no empty band) */
+.soc.few .hero{height:625px}
+.soc.few .tl{top:770px}
+.soc .st.big{top:938px;padding:4px 6px 0}
+.soc .st.big b{font-size:52px;width:100%}
+.soc .st.big span{width:100%;height:58px;font-size:17px}
+.soc .st.dv{border-left:1.5px solid #e6b6bb}
+
+/* How buying works: cards in one row, stem to a numbered stop on the road, illustration right under it */
+.why .card{width:156px;height:92px;border-radius:12px;padding:10px 12px}
+.why .cp{position:absolute;width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;border-top:8px solid #4A4A4A}
+.why .stem{position:absolute;width:2px;background:#4A4A4A}
+.why .ill{display:block}
