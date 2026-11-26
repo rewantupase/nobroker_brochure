@@ -1,7 +1,7 @@
 <!doctype html><html><head><meta charset="utf-8"><title>{{ s.name }} · NoBroker</title><link rel="stylesheet" href="style.css"><script src="autofit.js"></script></head><body>
 {# SIGNATURE template: the team's Canva design rebuilt 1:1. Only text and images come from the data.
    Every variable text sits in a fixed box (data-fit): it shrinks to fit, it never moves the design. #}
-{% set A = A|default('../../assets/') %}{% set S = A ~ 'signature/' %}
+{% set A = A|default('../../assets/') %}{% set S = A ~ 'signature/' %}{% set NB = A ~ 'nb/' %}
 {% macro img(src, label='image', fit=false) %}{% if src %}<img class="{{ 'fit' if fit else 'cov' }}" src="{{ src }}">{% else %}<div class="ph">[ {{ label }} ]</div>{% endif %}{% endmacro %}
 {% macro deco() %}<div class="ring"></div><div class="disc"></div><div class="bar"></div>{% endmacro %}
 {% macro head(title) %}<img class="logo" src="{{ A }}nobroker-logo.svg"><div class="pt"><span class="one" data-fit data-min="7">{{ title }}</span><b></b></div>{% endmacro %}
@@ -34,6 +34,8 @@
 <img class="ill" src="{{ S }}step3_meet.png" style="left:420px;top:790px;width:116px">
 <img class="ill" src="{{ S }}step4_close.png" style="left:592px;top:748px;width:88px">
 <div class="cta"><b>No broker. No brokerage. <em>Just home</em>.</b><span>Talk to the owner directly, see the home, close the deal.</span></div>
+<div class="lh" style="top:408px"><i class="ln"></i><i class="dt"></i><h3>{{ c.stats_title }}</h3><i class="dt"></i><i class="ln"></i></div>
+{% for v, l in c.stats %}<div class="dstat" style="left:{{ (46.7 + 235.3 * loop.index0)|round(1) }}px"><div class="c"><b class="one" data-fit data-min="12">{{ v }}</b></div><span class="one" data-fit data-min="10">{{ l }}</span></div>{% endfor %}
 <div class="qr"><img class="fit" src="{{ qr }}"></div>
 <div class="web"><img src="{{ S }}globe.png">{{ c.web }}</div>
 </section>
@@ -115,6 +117,10 @@
 <!-- THANK YOU -->
 <section class="page ty">{{ deco() }}{{ head('Thank you') }}
 <div class="card"><h1>THANK<br>YOU</h1><div class="im duo">{{ img(s.back_image or s.cover_image, 'thank-you photo') }}</div></div>
+{% for sv in c.ty_services %}<div class="sv" style="left:{{ (44 + 117.67 * loop.index0)|round(1) }}px"><div class="bd">{{ sv.badge }}</div><div class="ico"><img src="{{ NB ~ sv.icon }}"></div><div class="nm" data-fit data-min="10">{{ sv.name }}</div></div>{% endfor %}
+<div class="lh" style="top:690px"><i class="ln"></i><i class="dt"></i><h3>{{ c.ty_why_title }}</h3><i class="dt"></i><i class="ln"></i></div>
+{% for w in c.ty_why %}<div class="wy" style="left:{{ (47 + 176.5 * loop.index0)|round(1) }}px"><div class="ico"><img src="{{ NB ~ w.icon }}"></div><h4 class="one" data-fit data-min="12">{{ w.title }}</h4><p data-fit data-min="9">{{ w.text }}</p></div>{% endfor %}
+<div class="closer"><b>{{ c.closing }}</b><span>{{ c.web }}</span></div>
 </section>
 
 <!-- BACK COVER (fixed brand page) -->
@@ -123,6 +129,7 @@
 <img class="logo-big" src="{{ A }}nobroker-logo-white.svg">
 <img class="badge" src="{{ S }}google_play.png" style="left:42px">
 <img class="badge" src="{{ S }}app_store.png" style="left:206px">
+<div class="ct"><h4>{{ c.contact.title }}</h4>{% for r in c.contact.rows %}<div><span>{{ r.label }}</span><b>{{ r.value }}</b></div>{% endfor %}</div>
 <div class="qr"><img class="fit" src="{{ qr }}"></div>
 </section>
 </body></html>

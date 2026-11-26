@@ -149,3 +149,35 @@ img{display:block}
 .nb .card h3{width:276px;text-overflow:clip}
 .nb .card .l{width:276px}
 .nb .card .pr b{width:100%}
+
+/* NoBroker site style: line heading with two circles, grey line icons, red outlined stat circles */
+.lh{position:absolute;left:0;right:0;display:flex;align-items:center;gap:14px;height:36px}
+.lh .ln{flex:1;height:1px;background:#bdbdbd}
+.lh .dt{flex:none;width:20px;height:20px;border-radius:50%;border:1.5px solid #f2a3ad;background:#fff}
+.lh h3{margin:0;font:500 27px/1 "Source Sans 3",sans-serif;color:#666;white-space:nowrap}
+.why .dstat{position:absolute;width:230px;top:466px;text-align:center}
+.why .dstat .c{width:104px;height:104px;margin:0 auto;border:2px solid var(--red);border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--red);padding:0 6px}
+.why .dstat .c b{font-weight:500;font-size:22px;display:block;width:88px;text-align:center}
+.why .dstat span{display:block;margin-top:8px;font-size:14px;color:#444;height:20px;width:100%}
+.ty .card{height:360px}
+.ty .card h1{top:100px}
+.ty .card .im{top:20px;height:320px}
+.ty .sv{position:absolute;top:520px;width:117px;text-align:center}
+.ty .sv .bd{height:18px;margin:0 auto 8px;display:table;background:#FDE8CF;color:#333;font:600 11px/18px "Source Sans 3",sans-serif;padding:0 9px;border-radius:9px}
+.ty .sv .bd:empty{background:none}
+.ty .sv .ico{height:64px;display:flex;align-items:center;justify-content:center}
+.ty .sv .ico img{max-width:64px;max-height:64px}
+.ty .sv .nm{margin-top:10px;font-size:13.5px;line-height:1.25;color:#444;height:34px;width:100%}
+.ty .wy{position:absolute;top:752px;width:170px;text-align:center}
+.ty .wy .ico{height:76px;display:flex;align-items:center;justify-content:center}
+.ty .wy .ico img{max-height:76px;max-width:84px}
+.ty .wy h4{margin:12px 0 4px;font:500 17px/1.2 "Source Sans 3",sans-serif;color:#333}
+.ty .wy p{margin:0;font-size:12.5px;line-height:1.35;color:#555;height:52px;width:100%}
+.ty .closer{position:absolute;left:0;right:0;top:992px;text-align:center}
+.ty .closer b{display:block;font-size:24px;font-weight:700;color:#222}
+.ty .closer span{display:block;margin-top:4px;font-size:14px;color:#666;letter-spacing:.06em}
+
+.back .ct{position:absolute;left:42px;top:896px;width:360px;color:#fff}
+.back .ct h4{margin:0 0 8px;font:700 19px/1.2 "Source Sans 3",sans-serif}
+.back .ct div{display:grid;grid-template-columns:134px 1fr;font-size:15px;line-height:1.75}
+.back .ct b{font-weight:500;color:#8EA2FF}

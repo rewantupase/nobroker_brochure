@@ -52,8 +52,9 @@ input[type=file]{display:none}
 .err{margin-top:16px;max-width:520px;background:var(--ink);color:var(--paper);border-radius:20px;padding:14px 20px;font:700 16px/1.3 var(--f)}
 
 /* the tool: three step cards + live preview */
-.app{display:grid;grid-template-columns:460px minmax(0,1fr);height:max(780px,calc(100vh - 40px));margin-top:72px;border-top:2px solid var(--line);border-bottom:2px solid var(--line)}
-#rail{overflow-x:hidden;overflow-y:auto;border-right:2px solid var(--line);padding:22px;display:flex;flex-direction:column;gap:18px}
+.app{display:grid;grid-template-columns:clamp(540px,44vw,680px) minmax(0,1fr);height:max(780px,calc(100vh - 40px));margin-top:72px;border-top:2px solid var(--line);border-bottom:2px solid var(--line)}
+#rail{overflow-x:hidden;overflow-y:scroll;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:var(--ink) var(--paper);border-right:2px solid var(--line);padding:22px 14px 22px 22px;display:flex;flex-direction:column;gap:18px}
+#rail::-webkit-scrollbar{width:12px}#rail::-webkit-scrollbar-track{background:var(--paper);border-left:2px solid var(--line)}#rail::-webkit-scrollbar-thumb{background:var(--ink);border-radius:999px;border:3px solid var(--paper)}
 .card{border:2px solid var(--line);border-radius:20px;padding:22px;background:var(--surface);transition:transform .2s}
 .card:hover{transform:translateY(-6px)}
 .card.red{background:var(--accent);color:var(--on-accent)}
@@ -70,7 +71,7 @@ input[type=file]{display:none}
 .meter{height:16px;border:2px solid var(--line);border-radius:999px;margin:18px 0 8px;overflow:hidden;background:var(--paper)}.meter i{display:block;height:100%;background:var(--teal)}
 .slots h3{margin:22px 0 4px;font:800 14px/1.2 var(--f);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .need{margin-top:18px;font:800 22px/1 var(--f);text-transform:uppercase}
-.slot{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 0;border-top:2px solid var(--line)}
+.slot-old{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 0;border-top:2px solid var(--line)}
 .slot .th{width:56px;height:44px;border-radius:10px;border:2px solid var(--line);background:var(--paper) center/cover no-repeat}
 .slot .n{font:700 17px/1.2 var(--f);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tag{display:inline-block;margin-top:4px;font:800 13px/1 var(--f);text-transform:uppercase;letter-spacing:.04em;border:2px solid var(--line);border-radius:999px;padding:3px 10px;background:var(--teal);color:var(--ink)}
@@ -79,6 +80,16 @@ input[type=file]{display:none}
 .lnk{font:800 14px/1 var(--f);text-transform:uppercase;border:2px solid var(--line);border-radius:999px;padding:8px 14px;transition:background .15s}
 .lnk:hover{background:var(--accent)}
 .lnk:disabled{opacity:.55}
+
+.sg{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px;margin-top:12px}
+.pt{border:2px solid var(--line);border-radius:16px;background:var(--paper);padding:8px;display:flex;flex-direction:column;gap:8px;transition:transform .2s,background .15s}
+.pt:hover{transform:translateY(-4px)}
+.pt.dz{background:var(--accent)}
+.pth{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:4/3;border:2px solid var(--line);border-radius:10px;background:var(--surface) center/cover no-repeat;cursor:pointer;font:800 34px/1 var(--f);color:var(--ink)}
+.ptl{font:700 16px/1.2 var(--f);min-height:38px}
+.ptb{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.pt .tag{margin-top:0}
 details.filled{margin-top:18px;border-top:2px solid var(--line)}
 details.filled summary{cursor:pointer;padding:14px 0;font:800 16px/1.2 var(--f);text-transform:uppercase}
 .styles{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
@@ -392,9 +403,9 @@ function drawSummary(){
 const ROT_SLOT = s => s === 'masterplan' || /_layout$/.test(s);
 function slotRow(r){
   const rot = ROT_SLOT(r.slot) && r.uri ? `<button class="lnk" data-rot="${esc(r.slot)}" title="Turn the picture 90 degrees">Turn: ${st.rot[r.slot] === true ? 'on' : st.rot[r.slot] === false ? 'off' : 'auto'}</button>` : '';
-  return `<div class="slot"><div class="th" style="${r.uri ? `background-image:url('${esc(r.uri)}')` : ''}"></div>
-<div style="min-width:0"><div class="n" title="${esc(r.label)}">${esc(r.label)}</div>${r.src === 'upload' ? '<span class="tag">Uploaded</span>' : r.src ? '<span class="tag">From Excel</span>' : `<span class="tag t-miss">${r.link ? 'Web link, upload it here' : 'Needed'}</span>`}</div>
-<div class="b"><button class="lnk" data-slot="${esc(r.slot)}">${r.uri ? 'Replace' : 'Upload'}</button>${rot}</div></div>`;
+  const tag = r.src === 'upload' ? '<span class="tag">Uploaded</span>' : r.src ? '<span class="tag">From Excel</span>' : `<span class="tag t-miss">${r.link ? 'Web link, upload it' : 'Needed'}</span>`;
+  return `<div class="pt" data-tile="${esc(r.slot)}"><button class="pth" data-slot="${esc(r.slot)}" aria-label="${r.uri ? 'Replace' : 'Upload'} ${esc(r.label)}" style="${r.uri ? `background-image:url('${esc(r.uri)}')` : ''}">${r.uri ? '' : '+'}</button>
+<div class="ptl" title="${esc(r.label)}">${esc(r.label)}</div><div class="ptb">${tag}<span class="acts"><button class="lnk" data-slot="${esc(r.slot)}">${r.uri ? 'Replace' : 'Upload'}</button>${rot}</span></div></div>`;
 }
 function drawSlots(){
   const list = st.ctx.status, filled = list.filter(r => r.src).length;
@@ -402,7 +413,7 @@ function drawSlots(){
   const order = ['Cover','The society','Masterplan & connectivity','Lifestyle & amenities', ...st.ctx.plans.flatMap(p => [`${p.type} layout`, `${p.type} details`]), 'Similar societies','Thank you'];
   const sorted = [...list].sort((a,b) => (order.indexOf(a.page) + 1 || 99) - (order.indexOf(b.page) + 1 || 99));
   const need = sorted.filter(r => !r.src), have = sorted.filter(r => r.src);
-  const grp = rs => { const g = new Map(); rs.forEach(r => { if (!g.has(r.page)) g.set(r.page, []); g.get(r.page).push(r); }); return [...g].map(([p, a]) => `<h3>${esc(p)}</h3>${a.map(slotRow).join('')}`).join(''); };
+  const grp = rs => `<div class="sg">${rs.map(slotRow).join('')}</div>`;
   $('slots').innerHTML = (need.length ? `<div class="need">Still needed ${need.length}</div>${grp(need)}` : '<div class="need">All photos in place</div>')
     + (have.length ? `<details class="filled"><summary>In place ${have.length}</summary>${grp(have)}</details>` : '');
 }
@@ -421,6 +432,9 @@ $('bulk').addEventListener('change', e => { addFiles(e.target.files); e.target.v
 const drop = $('drop'); ['dragenter','dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('on'); }));
 ['dragleave','drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('on'); })); drop.addEventListener('drop', e => addFiles(e.dataTransfer.files));
 
+$('slots').addEventListener('dragover', e => { const t = e.target.closest('.pt'); if (!t) return; e.preventDefault(); t.classList.add('dz'); });
+$('slots').addEventListener('dragleave', e => { const t = e.target.closest('.pt'); if (t) t.classList.remove('dz'); });
+$('slots').addEventListener('drop', e => { const t = e.target.closest('.pt'); if (!t) return; e.preventDefault(); t.classList.remove('dz'); const f = [...e.dataTransfer.files].find(f => f.type.startsWith('image/')); if (f) { st.uploads[t.dataset.tile] = URL.createObjectURL(f); schedule(); } });
 const SWATCH = {a:['#222','#FD3753','#FFFAF5'], b:['#FBF4E4','#FD3753','#1B1B1B'], c:['#F0F0F0','#1D1D1D','#FD3753'], d:['#EBE5DA','#34383A','#FD3753'], e:['#fff','#1F2329','#FD3753'], f:['#FD3753','#E9E1D5','#1B1B1B']};
 function drawStyles(){
   const vs = Object.values(st.picks), all = vs.every(v => v === vs[0]) ? vs[0] : null;

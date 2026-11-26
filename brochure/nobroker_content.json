@@ -1,7 +1,7 @@
 {
  "web": "www.nobroker.in",
- "phone": "[PHONE]",
- "email": "[EMAIL]",
+ "phone": "+919241700000",
+ "email": "assist@nobroker.in",
  "tagline": "World's Largest NoBrokerage Property Site",
  "cover_headline": "Directly from owners.",
  "cover_sub": "Verified homes. Zero brokerage.",
@@ -100,5 +100,77 @@
   "NoBroker helps people buy, sell and rent homes without paying brokerage. We started as tenants who wanted an easier way to find a home and connect directly with owners.",
   "We verify owner listings and bring photos and property details together so you can compare homes, shortlist your favourites and decide which ones to visit."
  ],
- "qr_url": "https://www.nobroker.in/"
+ "qr_url": "https://www.nobroker.in/",
+ "ty_services": [
+  {
+   "icon": "builder_projects.png",
+   "name": "Builder Projects",
+   "badge": "New"
+  },
+  {
+   "icon": "sale_agreement.png",
+   "name": "Sale Agreement",
+   "badge": "New"
+  },
+  {
+   "icon": "home_loan.png",
+   "name": "Home Loan",
+   "badge": ""
+  },
+  {
+   "icon": "property_legal_services.png",
+   "name": "Property Legal Services",
+   "badge": ""
+  },
+  {
+   "icon": "home_interiors.svg",
+   "name": "Home Interiors",
+   "badge": "Sale is live!"
+  },
+  {
+   "icon": "nobroker_for_nris.png",
+   "name": "NoBroker For NRIs",
+   "badge": ""
+  }
+ ],
+ "ty_why_title": "Why Use NoBroker",
+ "ty_why": [
+  {
+   "icon": "why_avoidbrokers.png",
+   "title": "Avoid Brokers",
+   "text": "We directly connect you to verified owners to save brokerage"
+  },
+  {
+   "icon": "why_freelisting.png",
+   "title": "Free Listing",
+   "text": "Easy listing process. Also using WhatsApp"
+  },
+  {
+   "icon": "why_shortlist.png",
+   "title": "Shortlist without Visit",
+   "text": "Extensive Information makes it easy"
+  },
+  {
+   "icon": "why_rentalagreement.png",
+   "title": "Rental Agreement",
+   "text": "Assistance in creating Rental agreement & Paper work"
+  }
+ ],
+ "contact": {
+  "title": "Traditional Way",
+  "rows": [
+   {
+    "label": "Write to us",
+    "value": "assist@nobroker.in"
+   },
+   {
+    "label": "Media Query",
+    "value": "media@nobroker.in"
+   },
+   {
+    "label": "Contact",
+    "value": "+919241700000"
+   }
+  ]
+ }
 }

@@ -294,3 +294,9 @@
 .v-d.p-soc.few .n-d1{top:542px}
 .v-e.p-cover .n-chips span.r{background:var(--dark);color:#fff}
 .v-f .n-logo{left:12px;top:36px;height:16px}
+
+.n-ct h4{margin:0 0 8px;font:800 18px/1.2 var(--sans);text-transform:uppercase;letter-spacing:.06em}
+.n-ct div{display:grid;grid-template-columns:140px 1fr;font-size:16px;line-height:1.75}
+.n-ct b{font-weight:700}
+.v-b.p-bk .n-ct,.v-c.p-bk .n-ct,.v-d.p-bk .n-ct,.v-e.p-bk .n-ct{color:#fff}
+.v-f.p-bk .n-ct{color:var(--ink)}

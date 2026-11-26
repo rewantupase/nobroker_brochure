@@ -4,7 +4,7 @@
    Pages are mixed per page: picks = {cover:'a', why:'b', ...}. Text and photos come from ctx only. */
 (function (root) {
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const A = 'assets/', SG = 'assets/signature/';
+const A = 'assets/', SG = 'assets/signature/', NBI = 'assets/nb/';
 const PAGE_KEYS = ['cover','why','soc','mp','am','lay','det','nb','ty','bk'];
 const PAGE_NAMES = {cover:'Cover', why:'Why NoBroker', soc:'The society', mp:'Masterplan', am:'Amenities', lay:'Floor plan', det:'Home details', nb:'Similar societies', ty:'Thank you', bk:'Back cover'};
 const STYLES = [
@@ -35,7 +35,7 @@ L.b = {
   det:{kick:R(40,96,500,16), name:R(40,114,660,92), ...four(R(40,222,156,84),R(208,222,156,84),R(376,222,156,84),R(544,222,168,84)), ttlA:R(40,326,400,22), tiles:R(40,356,424,240), ttlK:R(486,326,226,22), kh:R(486,356,226,240), ph0:R(40,622,212,434), ph1:R(264,622,212,434), ph2:R(488,622,224,434)},
   nb:{kick:R(40,96,420,16), name:R(40,114,660,92), n0:R(40,226,324,402), n1:R(376,226,336,402), n2:R(40,644,324,412), n3:R(376,644,336,412)},
   ty:{logo:R(40,38,0,0), kick:R(40,98,420,16), name:R(40,118,660,230), ph:R(40,372,660,636,'cutbr'), sub:R(40,1024,660,26)},
-  bk:{logo:R(40,420,0,0), waves:R(0,0,742,1123), gp:R(40,1030,0,0), as:R(204,1030,0,0), qr:R(560,950,150,150), site:R(40,500,660,24), appt:R(40,540,500,60)}
+  bk:{logo:R(40,420,0,0), waves:R(0,0,742,1123), gp:R(40,1030,0,0), as:R(204,1030,0,0), qr:R(560,950,150,150), site:R(40,500,660,24), appt:R(40,540,500,60), ct:R(40,650,500,150)}
 };
 
 /* ---- C Minimal: grey paper, B&W photos, red offset blocks, thin outlines ---- */
@@ -50,7 +50,7 @@ L.c = {
   det:{kick:R(40,92,500,16), name:R(40,110,714,92), ...four(...row(4,40,220,714,84,10)), ttlA:R(40,326,400,22), tiles:R(40,356,440,244), ttlK:R(500,326,254,22), kh:R(500,356,254,244), ph0:R(40,626,230,430), ph1:R(282,626,230,430), ph2:R(524,626,230,430)},
   nb:{kick:R(40,92,420,16), name:R(40,110,714,92), n0:R(40,218,351,420), n1:R(403,218,351,420), n2:R(40,652,351,404), n3:R(403,652,351,404)},
   ty:{logo:R(40,36,0,0), kick:R(40,96,420,16), name:R(40,116,714,210), ph:R(40,346,714,710), sub:R(40,1070,714,24)},
-  bk:{logo:R(40,430,0,0), gp:R(40,1030,0,0), as:R(204,1030,0,0), qr:R(604,950,150,150), site:R(40,510,714,24), appt:R(40,550,600,60)}
+  bk:{logo:R(40,430,0,0), gp:R(40,1030,0,0), as:R(204,1030,0,0), qr:R(604,950,150,150), site:R(40,510,714,24), appt:R(40,550,600,60), ct:R(40,660,500,150)}
 };
 
 /* ---- D Atelier: warm paper, charcoal panels, serif display, big outlined page number ---- */
@@ -65,7 +65,7 @@ L.d = {
   det:{kick:R(40,98,500,16), name:R(40,116,520,76), ...four(...row(4,40,206,714,84,10)), ttlA:R(40,312,400,22), tiles:R(40,342,440,246), ttlK:R(500,312,254,22), kh:R(500,342,254,246), ph0:R(40,614,230,442,'col'), ph1:R(282,614,230,442,'col'), ph2:R(524,614,230,442,'col')},
   nb:{kick:R(40,98,420,16), name:R(40,116,520,76), n0:R(40,206,351,424), n1:R(403,206,351,424), n2:R(40,644,351,412), n3:R(403,644,351,412)},
   ty:{ph:R(0,0,794,690,'col'), logo:R(40,40,0,0), kick:R(48,740,420,16), name:R(48,764,700,200), sub:R(48,1000,600,26)},
-  bk:{logo:R(40,420,0,0), waves:R(0,0,794,1123), gp:R(40,1030,0,0), as:R(204,1030,0,0), qr:R(604,950,150,150), site:R(40,500,714,24), appt:R(40,540,600,60)}
+  bk:{logo:R(40,420,0,0), waves:R(0,0,794,1123), gp:R(40,1030,0,0), as:R(204,1030,0,0), qr:R(604,950,150,150), site:R(40,500,714,24), appt:R(40,540,600,60), ct:R(40,650,500,150)}
 };
 
 /* ---- E Profile: white, red diagonals, dark panels, hexagon badges ---- */
@@ -80,7 +80,7 @@ L.e = {
   det:{kick:R(40,98,500,16), name:R(40,116,640,76), ...four(...row(4,40,206,714,84,10)), ttlA:R(40,314,400,22), tiles:R(40,344,440,244), ttlK:R(500,314,254,22), kh:R(500,344,254,244), ph0:R(40,616,230,440,'diagr'), ph1:R(282,616,230,440,'chev'), ph2:R(524,616,230,440,'diagl')},
   nb:{kick:R(40,98,420,16), name:R(40,116,640,76), n0:R(40,206,351,424), n1:R(403,206,351,424), n2:R(40,644,351,412), n3:R(403,644,351,412)},
   ty:{ph:R(0,0,794,760,'diagr'), logo:R(40,40,0,0), kick:R(48,810,420,16), name:R(48,832,700,180), sub:R(48,1030,600,26)},
-  bk:{logo:R(40,420,0,0), gp:R(40,1030,0,0), as:R(204,1030,0,0), qr:R(604,950,150,150), site:R(40,500,714,24), appt:R(40,540,600,60)}
+  bk:{logo:R(40,420,0,0), gp:R(40,1030,0,0), as:R(204,1030,0,0), qr:R(604,950,150,150), site:R(40,500,714,24), appt:R(40,540,600,60), ct:R(40,650,500,150)}
 };
 
 /* ---- F Column: red column, beige panels, condensed caps, B&W photos ---- */
@@ -95,7 +95,7 @@ L.f = {
   det:{kick:R(130,98,500,16), name:R(130,116,624,76), ...four(...row(4,130,206,624,84,8)), ttlA:R(130,312,400,22), tiles:R(130,342,372,248), ttlK:R(518,312,236,22), kh:R(518,342,236,248), ph0:R(130,616,200,440), ph1:R(342,616,200,440), ph2:R(554,616,200,440)},
   nb:{kick:R(130,98,420,16), name:R(130,116,624,76), n0:R(130,206,306,424), n1:R(448,206,306,424), n2:R(130,644,306,412), n3:R(448,644,306,412)},
   ty:{ph:R(96,0,698,740,'bw'), logo:R(14,36,0,0,'w'), kick:R(130,790,420,16), name:R(130,810,624,200), sub:R(130,1030,624,26)},
-  bk:{logo:R(130,420,0,0), gp:R(130,1030,0,0), as:R(294,1030,0,0), qr:R(604,950,150,150), site:R(130,500,624,24), appt:R(130,540,600,60)}
+  bk:{logo:R(130,420,0,0), gp:R(130,1030,0,0), as:R(294,1030,0,0), qr:R(604,950,150,150), site:R(130,500,624,24), appt:R(130,540,600,60), ct:R(130,650,500,150)}
 };
 
 /* ---------- text-fit rules: part -> "min size" + flags (autofit.js shrinks inside the fixed box) ---------- */
@@ -226,7 +226,7 @@ const ptsBk = (x, o, v) => {
   const white = v !== 'f';
   return {logo: `<img src="${A}${white ? 'nobroker-logo-white.svg' : 'nobroker-logo.svg'}" style="height:60px">`, waves: `<img src="${SG}back_waves.png">`,
     gp: `<img src="${SG}google_play.png" style="height:42px">`, as: `<img src="${SG}app_store.png" style="height:42px">`,
-    qr: `<img src="${x.qr}">`, site: esc(o.C.tagline), appt: 'Find a new home on the go.<br>Download the NoBroker app.'};
+    qr: `<img src="${x.qr}">`, ct: `<h4>${esc(o.C.contact.title)}</h4>${o.C.contact.rows.map(r => `<div><span>${esc(r.label)}</span><b>${esc(r.value)}</b></div>`).join('')}`, site: esc(o.C.tagline), appt: 'Find a new home on the go.<br>Download the NoBroker app.'};
 };
 
 /* ---------- Signature (a): the team's Canva template, positions as designed ---------- */
@@ -250,6 +250,8 @@ ${[0, 1, 2, 3].map(i => `<div class="num" style="left:${nx[i]}px;top:${ny[i]}px"
 <img class="ill" src="${SG}step1_shortlist.png" style="left:88px;top:782px;width:108px"><img class="ill" src="${SG}step2_visit.png" style="left:250px;top:748px;width:122px">
 <img class="ill" src="${SG}step3_meet.png" style="left:420px;top:790px;width:116px"><img class="ill" src="${SG}step4_close.png" style="left:592px;top:748px;width:88px">
 <div class="cta"><b>No broker. No brokerage. <em>Just home</em>.</b><span>Talk to the owner directly, see the home, close the deal.</span></div>
+<div class="lh" style="top:408px"><i class="ln"></i><i class="dt"></i><h3>${esc(c.stats_title)}</h3><i class="dt"></i><i class="ln"></i></div>
+${c.stats.map(([v, l], i) => `<div class="dstat" style="left:${(46.7 + 235.3 * i).toFixed(1)}px"><div class="c"><b class="one" data-fit data-min="12">${esc(v)}</b></div><span class="one" data-fit data-min="10">${esc(l)}</span></div>`).join('')}
 <div class="qr"><img class="fit" src="${x.qr}"></div><div class="web"><img src="${SG}globe.png">${esc(c.web)}</div></section>`; },
   soc(x, o, n) { const s = x.s, sx = [27, 219, 411, 587, 123, 315, 507], sy = [860, 860, 860, 860, 965, 965, 965];
     return `<section class="page soc" data-key="soc" data-v="a">${deco}${headA('The society', n)}
@@ -291,9 +293,14 @@ ${fp.photos.map((p, i) => `<div class="ph3" style="left:${[40, 286, 532][i]}px">
     return `<section class="page nb" data-key="nb" data-v="a">${deco}${headA('Similar societies', n)}<div class="ttl"><div class="kick">Also worth a visit</div><div class="title">Similar<br>societies</div></div>
 ${x.nearby.slice(0, 4).map((nn, i) => `<div class="card" style="left:${px[i]}px;top:${py[i]}px"><div class="im">${imA(nn.image, 'society photo')}</div><h3 class="one" data-fit data-min="13">${esc(nn.name)}</h3><div class="l one" data-fit data-min="8">${esc(nn.locality || 'Location')}</div>
 <div class="pr">${nn.rows.slice(0, 3).map(r => `<div><b class="one" data-fit data-min="12">${esc(r.price.replace(/ /g, ''))}</b><span>${r.bhk}BHK Pricing</span></div>`).join('')}</div></div>`).join('')}</section>`; },
-  ty(x, o, n) { return `<section class="page ty" data-key="ty" data-v="a">${deco}${headA('Thank you', n)}<div class="card"><h1>THANK<br>YOU</h1><div class="im duo">${imA(x.s.back_image || x.s.cover_image, 'thank-you photo')}</div></div></section>`; },
-  bk(x) { return `<section class="page back" data-key="bk" data-v="a"><img class="waves" src="${SG}back_waves.png"><img class="logo-big" src="${A}nobroker-logo-white.svg">
-<img class="badge" src="${SG}google_play.png" style="left:42px"><img class="badge" src="${SG}app_store.png" style="left:206px"><div class="qr"><img class="fit" src="${x.qr}"></div></section>`; }
+  ty(x, o, n) { const c = o.C; return `<section class="page ty" data-key="ty" data-v="a">${deco}${headA('Thank you', n)}<div class="card"><h1>THANK<br>YOU</h1><div class="im duo">${imA(x.s.back_image || x.s.cover_image, 'thank-you photo')}</div></div>
+${c.ty_services.map((sv, i) => `<div class="sv" style="left:${(44 + 117.67 * i).toFixed(1)}px"><div class="bd">${esc(sv.badge)}</div><div class="ico"><img src="${NBI}${sv.icon}"></div><div class="nm" data-fit data-min="10">${esc(sv.name)}</div></div>`).join('')}
+<div class="lh" style="top:690px"><i class="ln"></i><i class="dt"></i><h3>${esc(c.ty_why_title)}</h3><i class="dt"></i><i class="ln"></i></div>
+${c.ty_why.map((w, i) => `<div class="wy" style="left:${(47 + 176.5 * i).toFixed(1)}px"><div class="ico"><img src="${NBI}${w.icon}"></div><h4 class="one" data-fit data-min="12">${esc(w.title)}</h4><p data-fit data-min="9">${esc(w.text)}</p></div>`).join('')}
+<div class="closer"><b>${esc(c.closing)}</b><span>${esc(c.web)}</span></div></section>`; },
+  bk(x, o) { return `<section class="page back" data-key="bk" data-v="a"><img class="waves" src="${SG}back_waves.png"><img class="logo-big" src="${A}nobroker-logo-white.svg">
+<img class="badge" src="${SG}google_play.png" style="left:42px"><img class="badge" src="${SG}app_store.png" style="left:206px"><div class="ct"><h4>${esc(o.C.contact.title)}</h4>${o.C.contact.rows.map(r => `<div><span>${esc(r.label)}</span><b>${esc(r.value)}</b></div>`).join('')}</div>
+<div class="qr"><img class="fit" src="${x.qr}"></div></section>`; }
 };
 
 /* ---------- assemble ---------- */
