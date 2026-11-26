@@ -87,3 +87,7 @@ Twelve design options share the same data, pages and cover (`templates/_cover.ht
 ## Website (Brochure Studio)
 `web/` is a browser-only version published as a claude.ai artifact: https://claude.ai/artifact/38McHV39qk4Ry57AFhViuv
 Upload Excel + photos, live preview, download PDF (rendered in the browser) or one-file editable HTML. Same signature design; JS port of build.py in web/index.html.
+
+## Six designs per page (website)
+Every page type (cover, why NoBroker, society, masterplan, amenities, floor plan, home details, similar societies, thank you, back cover) exists in six designs: **Signature** (the team's Canva template, default), **Brandbook** (cream, red side band), **Minimal** (grey, serif accents), **Atelier** (warm paper, charcoal panels), **Profile** (diagonal cuts, hex badges), **Column** (red column, beige panels). The website applies one design to the whole brochure, or you can change a single page from the bar above the preview ("Compare all 6" shows the page in every design). Renderer: `web/studio.js` (layout tables per design) + `web/studio.css`.
+Maps and floor plans are turned upright when landscape and sized to fill the page (website: auto, with a Turn button per slot; command line: Signature design, via PIL).

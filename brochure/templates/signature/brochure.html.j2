@@ -52,7 +52,7 @@
 <!-- 4 MASTERPLAN & CONNECTIVITY -->
 <section class="page mp">{{ deco() }}{{ head('Masterplan') }}
 <div class="ttl"><div class="kick">Where it all fits in</div><div class="title">Masterplan &amp;<br>connectivity</div></div>
-<div class="img">{{ img(s.site_plan_image, 'masterplan / map with connectivity', fit=true) }}</div>
+<div class="img" style="{{ s.mp_style }}">{{ img(s.site_plan_image, 'masterplan / map with connectivity', fit=true) }}</div>
 </section>
 
 <!-- 5 LIFESTYLE & AMENITIES -->
@@ -78,7 +78,7 @@
 <div class="x">{{ fp.bhk or 'X' }}<em>BHK</em></div>
 <div class="chip" style="left:487px;width:135px;background:#F2F4F7"><b class="one" data-fit data-min="12">{{ fp.area_label }}</b><span>sqft</span></div>
 <div class="chip" style="left:637px;width:112px;background:var(--red);color:#fff;text-align:right"><b class="one" data-fit data-min="12">{{ fp.pmin | replace('₹','') }}</b><span>starting price</span></div>
-<div class="img">{{ img(fp.plan_image, fp.type ~ ' floor plan', fit=true) }}</div>
+<div class="img" style="{{ fp.plan_style }}">{{ img(fp.plan_image, fp.type ~ ' floor plan', fit=true) }}</div>
 </section>
 
 <section class="page det">{{ deco() }}{{ head(fp.type ~ ' details') }}

@@ -130,6 +130,26 @@ def qr_data_uri(text):
     buf = io.BytesIO(); q.make_image(fill_color="black", back_color="white").save(buf, format="PNG")
     return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
 
+def portrait(uri, region):
+    """Maps and floor plans: turn landscape pictures upright and size the sheet to the picture so it fills the page.
+    Returns (uri, inline style for the box). region = (x, y, w, h) of the area on the page."""
+    from urllib.parse import urlparse, unquote
+    rx, ry, rw, rh = region
+    full = f"left:{rx}px;top:{ry}px;width:{rw}px;height:{rh}px"
+    if not uri or not uri.startswith("file://"): return uri, full
+    try:
+        from PIL import Image
+        src = Path(unquote(urlparse(uri).path)); im = Image.open(src); w, h = im.size
+        if w > h * 1.08:
+            out = HERE.parent / "output" / ".image_cache" / (hashlib.sha1(str(src).encode()).hexdigest()[:16] + "_up.png")
+            out.parent.mkdir(parents=True, exist_ok=True); im.convert("RGB").rotate(-90, expand=True).save(out); uri = out.as_uri(); w, h = h, w
+        ar = w / h; bw = min(rw, rh * ar); bh = bw / ar
+        if bh > rh: bh = rh; bw = bh * ar
+        bw, bh = round(bw), round(bh)
+        return uri, f"left:{round(rx + (rw - bw) / 2)}px;top:{round(ry + (rh - bh) / 2)}px;width:{bw}px;height:{bh}px"
+    except Exception:
+        return uri, full
+
 # ---------------------------------------------------------------- amenity icons (Tabler, MIT)
 ICON_RULES = [("fire", "fire-extinguisher"), ("safety", "fire-extinguisher"), ("child", "horse-toy"), ("kid", "horse-toy"),
               ("play", "horse-toy"), ("jog", "run"), ("run", "run"), ("track", "run"), ("gym", "barbell"), ("fitness", "barbell"),
@@ -229,6 +249,8 @@ def load(xlsx, uploads=None):
     s["hero_image"] = img.get("society", s.get("hero_image") or s.get("cover_image"), "Society photo", "The society") or s["cover_image"]
     s["site_plan_image"] = img.get("masterplan", s.get("site_plan_image") or s.get("location_map"), "Masterplan / map", "Masterplan & connectivity")
     s["back_image"] = img.get("thankyou", s.get("back_image"), "Thank-you photo", "Thank you")
+    s["site_plan_image"], s["mp_style"] = portrait(s["site_plan_image"], (40, 240, 714, 826))
+    for pl in plans: pl["plan_image"], pl["plan_style"] = portrait(pl["plan_image"], (40, 226, 714, 840))
     for k in ("developer_logo", "society_logo", "location_map"):
         s[k] = Images(base)._from_value(s[k]) if s.get(k) else ""
 

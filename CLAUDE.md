@@ -69,3 +69,6 @@ Pages: cover (no listing count: it changes) · Why use NoBroker (fixed brand pag
 Eleven styles, chosen per brochure with `--style`: `rounded` (rounded boxes, no circles), `sharp` (squares, triangles, diagonal cuts, vertical red band), plus `wave`, `column`, `minimal`, `chevron`, `arc`, `numeral`, `organic`, `angular`, `fold` (from user Pinterest references; all in NoBroker red). Keep all intact. The nine extra styles share `templates/_base.html.j2` and differ only in CSS.
 Cover (shared by all styles, user's favourite, keep as is): dark top with name and developer, big live listing count, red duotone photo, chips.
 Pages 2 and the last are the same in every brochure and carry the brand identity. Generator: `brochure/build.py` (see README.md).
+
+## Website designs (2026-11-26)
+Website (`web/`, artifact https://claude.ai/artifact/38McHV39qk4Ry57AFhViuv) offers six designs per page, mixable per page: a Signature (Canva template, default), b Brandbook, c Minimal, d Atelier, e Profile, f Column. All keep NoBroker red, Source Sans, the shared logo/QR/brand copy; text fits its box (autofit). Layout tables for b..f live in `web/studio.js` (L.b..L.f, part -> [x,y,w,h,shape]); CSS in `web/studio.css`. Landscape maps/floor plans are rotated upright and fill the page. The Python CLI/app still render Signature plus the older styles (not the six-design mixer).
