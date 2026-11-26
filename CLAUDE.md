@@ -50,7 +50,18 @@ Samples already provided (builder brochures, for extraction testing):
 - NoBroker brand assets (logo, colours, fonts), about-us and why-us copy, stats.
 - Output format: PDF only, or also web/HTML?
 
-## Design reference (decided)
+## CURRENT TEMPLATE (decided 2026-11-26)
+The team designed the final brochure in Canva (Raymond arc PDF edited, 10 pages). It is rebuilt 1:1 as style **`signature`**
+(default): `brochure/templates/signature/`, artwork extracted from the Canva PDF in `brochure/assets/signature/`
+(building line art, step illustrations, wave line, back-cover waves, store badges), amenity icons from Tabler (MIT).
+The design is fixed; ONLY text and images change per society. Pages: cover · Why NoBroker/About us (fixed) · the society ·
+masterplan & connectivity · lifestyle & amenities · per BHK type: layout + details · similar societies · thank you · back cover (fixed).
+QR codes are generated (default nobroker.in; per society via society.qr_url).
+Automation: blank input Excel (`brochure/make_input_template.py`), image slots resolved from upload > `images` sheet link >
+other sheet links > images/<slot>.* > placeholder; web app `brochure/app.py` to upload Excel + images per slot and generate.
+The other 11 styles stay available via --style.
+
+## Design reference (earlier explorations)
 NoBroker brand from nobroker.in (red #FD3752, ink #222, teal #009587, Source Sans 3, official SVG logo, real "Why use NoBroker" copy and stats).
 Shape language: rounded boxes with soft corners (14-32px radius). NO circles, arches or ring decorations (user rejected them). Every page is a flex column whose main photo grows to fill space: no empty areas.
 Buyer-first content: how buying works (4 steps), per-BHK count, average price, indicative EMI, size, facing, parking, vastu, amenities, close-by times, brokerage saved.

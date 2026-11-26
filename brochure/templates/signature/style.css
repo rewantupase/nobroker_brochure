@@ -1,0 +1,119 @@
+/* SIGNATURE: the NoBroker brochure template designed by the team in Canva (Nov 2026), rebuilt in HTML.
+   Fixed design; only society text and images change. Positions match the Canva A4 page (794 x 1123 px). */
+@font-face{font-family:"Source Sans 3";src:url("../../fonts/SourceSans3-var.woff2") format("woff2");font-weight:200 900}
+:root{--red:#FD3753;--red2:#FB455E;--red3:#FB3853;--wine:#B13141;--ink:#111;--dark:#222;--brown:#392D21;--paper:#FFFAF5;--pink:#FDD5D8;--tile:#FEEBEB;--panel:#FFF4F4;--steel:#E6EEF3}
+@page{size:794px 1123px;margin:0}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Source Sans 3",system-ui,sans-serif;color:var(--ink);counter-reset:pg}
+.page{position:relative;width:794px;height:1123px;overflow:hidden;background:var(--paper);page-break-after:always;counter-increment:pg}
+.page:last-child{page-break-after:auto}
+.a{position:absolute}
+img{display:block}
+.cov{width:100%;height:100%;object-fit:cover}
+.fit{width:100%;height:100%;object-fit:contain}
+.ph{width:100%;height:100%;background:linear-gradient(180deg,#cde9fb 0,#eaf6fd 62%,#c7df84 62%,#8aa500 100%);display:flex;align-items:center;justify-content:center;color:#5b6b2a;font-weight:700;font-size:12px;letter-spacing:.12em;text-transform:uppercase;text-align:center;padding:10px}
+.duo{position:relative;overflow:hidden}.duo img{filter:grayscale(1) contrast(1.15) brightness(1.02)}.duo::after{content:"";position:absolute;inset:0;background:var(--red);mix-blend-mode:multiply;opacity:.92}
+/* decorations: top-right ring, bottom-left disc, bottom red bar */
+.ring{position:absolute;left:485px;top:-320px;width:600px;height:592px;border-radius:50%;border:50px solid var(--pink)}
+.disc{position:absolute;left:-290px;top:828px;width:575px;height:575px;border-radius:50%;background:var(--pink)}
+.bar{position:absolute;left:0;right:0;top:1081px;height:42px;background:var(--red2)}
+/* header */
+.logo{position:absolute;left:46px;top:47px;height:22px}
+.pt{position:absolute;right:45px;top:40px;display:flex;align-items:center;gap:8px;font-size:10px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:#333}
+.pt b{width:34px;height:34px;border-radius:50%;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;letter-spacing:0;font-weight:800}
+.pt b::after{content:counter(pg,decimal-leading-zero)}
+.kick{font-size:10.5px;font-weight:700;letter-spacing:.32em;color:var(--red);text-transform:uppercase}
+.title{font-size:40px;line-height:1.1;font-weight:800;text-transform:uppercase;color:var(--ink);margin:0}
+.ttl{position:absolute;left:45px;top:121px;width:420px}
+/* ---- 1 cover ---- */
+.cover{background:var(--dark)}
+.cover .top{position:absolute;left:0;right:0;top:0;height:408px;background:var(--dark)}
+.cover .bigicon{position:absolute;left:683px;top:42px;width:70px;height:70px}
+.cover .kick{position:absolute;left:50px;top:144px}
+.cover .name{position:absolute;left:50px;top:156px;width:420px;font-size:40px;line-height:1.1;font-weight:800;color:#fff;text-transform:uppercase}
+.cover .art{position:absolute;left:478px;top:228px;width:250px}
+.cover .photo{position:absolute;left:0;right:0;top:408px;bottom:0}
+.cover .tag{position:absolute;left:50px;top:942px;color:#fff}
+.cover .tag b{display:block;font-size:38px;font-weight:700;letter-spacing:.03em;line-height:1}
+.cover .tag span{display:block;margin:12px 0 0 4px;font-size:17px;letter-spacing:.02em}
+.cover .chips{position:absolute;left:53px;top:1041px;display:flex;gap:12px}
+.cover .chips span{height:36px;padding:0 17px;display:flex;align-items:center;font-size:12px;font-weight:700;background:#fff;color:var(--ink);text-transform:uppercase}
+.cover .chips span.r{background:var(--red);color:#fff}
+.cover .site{position:absolute;right:30px;top:1056px;font-size:9.5px;letter-spacing:.2em;color:#fff;font-weight:600}
+/* ---- 2 why ---- */
+.why .band{position:absolute;left:0;right:0;top:115px;height:275px;background:var(--red2);padding:22px 48px 0}
+.why .band h1{margin:0;font-size:40px;line-height:1.18;font-weight:800;color:#fff}.why .band h1 span{color:var(--ink)}
+.why .band p{margin:12px 0 0;color:#fff;font-size:17px;line-height:1.2;letter-spacing:.03em}
+.why .card{position:absolute;width:152px;height:112px;background:#4A4A4A;border-radius:10px 10px 0 0;color:#fff;padding:12px 12px;font-size:11.5px;line-height:1.3}
+.why .card b{display:block;font-size:15px;margin-bottom:3px}
+.why .wave{position:absolute;left:0;width:794px;top:694px;height:90px}
+.why .num{position:absolute;width:44px;height:44px;border-radius:50%;background:var(--red);border:3px solid #fff;color:#fff;font-weight:800;font-size:20px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 1px #f3c3c9}
+.why .ill{position:absolute}
+.why .cta{position:absolute;left:28px;top:881px;width:734px;height:182px;background:#444;border-radius:12px 12px 12px 110px;color:#fff;padding:60px 0 0 32px}
+.why .cta b{display:block;font-size:31px;font-weight:700;letter-spacing:-.01em}.why .cta b em{font-style:normal;color:var(--red)}
+.why .cta span{display:block;font-size:16px;margin-top:6px}
+.why .qr{position:absolute;left:610px;top:910px;width:124px;height:124px;background:#fff;padding:5px;border-radius:4px}
+.why .web{position:absolute;left:35px;top:1088px;display:flex;align-items:center;gap:8px;color:#fff;font-size:17px;letter-spacing:.04em}
+.why .web img{width:24px;height:24px}
+/* ---- 3 society ---- */
+.soc .rule{position:absolute;left:368px;top:120px;width:4px;height:115px;background:var(--red)}
+.soc .about{position:absolute;left:397px;top:112px;width:310px;font-size:15.5px;line-height:1.42;color:#222}
+.soc .hero{position:absolute;left:60px;top:263px;width:673px;height:557px;clip-path:polygon(15.2% 0,100% 0,100% 100%,0 100%)}
+.soc .tl{position:absolute;left:60px;top:705px;width:350px;height:115px;background:var(--red);clip-path:polygon(5% 0,84% 0,100% 100%,0 100%);color:#fff;padding:20px 0 0 24px}
+.soc .tl b{display:block;font-size:30px;font-weight:800;line-height:1.02;letter-spacing:-.01em;max-width:262px}
+.soc .tl span{display:block;font-size:17px;margin-top:5px}
+.soc .st{position:absolute;width:180px;text-align:center}
+.soc .st b{display:block;font-size:44px;font-weight:800;color:var(--wine);line-height:1}
+.soc .st span{display:block;font-size:19px;margin-top:6px;color:#222;line-height:1.1}
+/* ---- 4 masterplan ---- */
+.mp .img{position:absolute;left:59px;top:256px;width:674px;height:789px;border-radius:8px;overflow:hidden;background:#fff}
+/* ---- 5 amenities ---- */
+.am .row{position:absolute;background:var(--red3);overflow:visible}
+.am .slot{position:absolute;background:var(--brown);overflow:hidden}
+.am .list{position:absolute;color:#fff;display:flex;flex-direction:column;justify-content:center}
+.am .list h3{margin:0 0 8px;font-size:22px;font-weight:800;text-transform:uppercase;letter-spacing:.01em}
+.am .list ul{margin:0;padding:0;list-style:none;columns:2;column-gap:18px}
+.am .list li{font-size:14px;line-height:1.25;padding:3px 0 3px 14px;position:relative;break-inside:avoid}
+.am .list li::before{content:"";position:absolute;left:0;top:9px;width:6px;height:6px;border-radius:50%;background:#fff}
+.am .list .ct{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.25)}
+.am .list .ct b{flex:none}
+/* ---- 6 bhk layout ---- */
+.lay .x{position:absolute;left:44px;top:112px;font-size:108px;font-weight:900;line-height:.8;color:var(--ink);letter-spacing:-.04em}
+.lay .x em{font-style:normal;font-size:44px;color:var(--red);letter-spacing:0;margin-left:2px}
+.lay .chip{position:absolute;top:133px;height:74px;border-radius:12px;padding:12px 18px;display:flex;flex-direction:column;justify-content:center}
+.lay .chip b{font-size:21px;font-weight:700;line-height:1}.lay .chip span{font-size:12px;font-weight:600;margin-top:6px}
+.lay .img{position:absolute;left:57px;top:229px;width:672px;height:819px;border-radius:8px;overflow:hidden;background:#fff}
+/* ---- 7 bhk details ---- */
+.det .chips{position:absolute;left:37px;top:270px;width:732px;height:86px;display:grid;grid-template-columns:196px 171px 165px 164px;gap:12px}
+.det .chips div{border-radius:10px;padding:14px 22px;display:flex;flex-direction:column;justify-content:center;background:var(--steel)}
+.det .chips b{font-size:29px;font-weight:700;line-height:1;white-space:nowrap}.det .chips span{font-size:16px;margin-top:6px;color:#333}
+.det .chips .r{background:#FB0C3C;color:#fff}.det .chips .r span{color:#ffe3e8}
+.det .chips .k{background:#141012;color:#fff}.det .chips .k span{color:#ddd}
+.det .panel{position:absolute;left:30px;top:389px;width:738px;height:342px;background:var(--panel);border:1.5px solid #fbe3e5;border-radius:16px}
+.det .h{position:absolute;font-size:24px;font-weight:700;padding-left:14px;border-left:5px solid var(--red);line-height:1.05}
+.det .tiles{position:absolute;left:8px;top:74px;width:440px;display:grid;grid-template-columns:repeat(4,103px);grid-auto-rows:113px;gap:12px 8px}
+.det .tile{background:var(--tile);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:13.5px;line-height:1.15;padding:6px;color:#222}
+.det .tile svg{width:42px;height:42px;margin-bottom:6px}
+.det .div{position:absolute;left:459px;top:20px;width:1.5px;height:300px;background:#f1d2d6}
+.det .kh{position:absolute;left:478px;top:78px;width:250px}
+.det .kh div{display:grid;grid-template-columns:30px 1fr 14px auto;align-items:center;height:38px;font-size:16px;color:#222}
+.det .kh svg{width:24px;height:24px}.det .kh b{font-weight:700;font-size:15.5px;text-align:right}
+.det .ph3{position:absolute;top:755px;width:222px;height:275px;border-radius:6px;overflow:hidden}
+/* ---- 8 nearby ---- */
+.nb .card{position:absolute;width:314px;height:367px;background:var(--red);border-radius:8px;padding:22px 19px 0}
+.nb .card .im{height:206px;border-radius:4px;overflow:hidden}
+.nb .card h3{margin:12px 0 0 4px;font-size:23px;font-weight:800;color:#fff;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nb .card .l{margin-left:5px;font-size:14px;letter-spacing:.22em;color:#fff;text-transform:uppercase}
+.nb .card .pr{display:flex;margin-top:12px;justify-content:space-around}
+.nb .card .pr div{text-align:center;color:#fff;flex:1;border-left:2px solid rgba(255,255,255,.9)}.nb .card .pr div:first-child{border-left:0}
+.nb .card .pr b{display:block;font-size:26px;font-weight:700;line-height:1}.nb .card .pr span{font-size:12px}
+/* ---- 9 thank you ---- */
+.ty .card{position:absolute;left:44px;top:127px;width:705px;height:391px;background:var(--red);border-radius:10px;overflow:hidden}
+.ty .card h1{position:absolute;left:36px;top:80px;margin:0;font-size:62px;line-height:1.1;font-weight:800;color:#fff}
+.ty .card .im{position:absolute;left:349px;top:22px;width:320px;height:346px;clip-path:polygon(16.5% 0,100% 0,100% 100%,0 100%)}
+/* ---- 10 back ---- */
+.back{background:#1C2120}
+.back .waves{position:absolute;left:0;top:0;width:794px;height:1123px;object-fit:cover}
+.back .logo-big{position:absolute;left:217px;top:532px;height:66px}
+.back .badge{position:absolute;top:1051px;height:42px}
+.back .qr{position:absolute;left:590px;top:938px;width:150px;height:150px;background:#fff;padding:6px;border-radius:6px}

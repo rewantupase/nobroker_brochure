@@ -95,5 +95,10 @@
   "rate": 8.5,
   "years": 20,
   "ltv": 0.8
- }
+ },
+ "about_us": [
+  "NoBroker helps people buy, sell and rent homes without paying brokerage. We started as tenants who wanted an easier way to find a home and connect directly with owners.",
+  "We verify owner listings and bring photos and property details together so you can compare homes, shortlist your favourites and decide which ones to visit."
+ ],
+ "qr_url": "https://www.nobroker.in/"
 }

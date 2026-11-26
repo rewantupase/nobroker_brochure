@@ -1,13 +1,35 @@
 # NoBroker resale brochure generator
 
-Excel in, society-level PDF brochure out. Template is fixed; only data changes. Project context: `CLAUDE.md`.
+Excel (+ images) in, society-level PDF brochure out. The default design is **signature**: the team's Canva
+template rebuilt 1:1. Only text and images change per society. Project context: `CLAUDE.md`.
 
+## Quick start (the team)
 ```bash
-pip install openpyxl jinja2          # plus node + playwright (chromium) for PDF
-python3 sample_data/make_raymond.py   # workbook built from the Raymond Ten X Habitat brochure data
-python3 brochure/build.py sample_data/raymond/raymond_ten_x_habitat.xlsx -o output/raymond_ten_x_habitat --style all
-# --style rounded | sharp | wave | column | minimal | chevron | arc | numeral | organic | angular | fold | all  ->  output/<name>_<style>.pdf
+pip install -r requirements.txt        # plus Node + Playwright (Chromium) for PDF rendering
+python3 brochure/app.py                # open http://localhost:5000
 ```
+1. Click **Download blank input Excel** and fill it for the society (instructions are in its README sheet).
+2. Upload it. The app lists every picture in the brochure, page by page, with its status:
+   *From Excel link*, *From images folder*, *Uploaded* or *Missing*.
+3. Upload any missing (or better) image straight onto its slot, e.g. "2 BHK floor plan".
+4. Pick a design (default `signature`) and click **Generate brochure PDF**.
+
+## Command line
+```bash
+python3 brochure/make_input_template.py      # -> input_template/NoBroker_brochure_input.xlsx
+python3 brochure/build.py society.xlsx --style signature [--images folder]
+```
+Prints which image slots are still empty.
+
+## How images are found (per slot)
+1. Uploaded in the app
+2. `images` sheet of the Excel: a public link (Google Drive "anyone with the link", Dropbox, any https image) or a file path
+3. Links/paths in the other sheets (amenities.image, floor_plans.plan_image, ...)
+4. A file named after the slot in an `images/` folder next to the Excel, e.g. `images/2bhk_layout.png`
+5. Otherwise a placeholder (and the slot is reported as missing)
+
+Slots: cover, society, masterplan, amenity_1..3, connectivity, <type>_layout, <type>_photo_1..3 (type = floor_plan_type
+without spaces, e.g. 2bhk), nearby_1..4, thankyou. Downloaded links are cached in `output/.image_cache/`.
 
 ## Workbook sheets
 | sheet | columns |
@@ -37,7 +59,8 @@ Cover · Why use NoBroker · The Community · Masterplan & connectivity · Ameni
 Red `#FD3752`, ink `#222`, teal `#009587`, Source Sans 3; logo SVG, "Why" copy, stats and service icons from nobroker.in (`brochure/assets/`). Copy lives in `brochure/nobroker_content.json`; phone and email are placeholders. Brokerage saving uses `brokerage_rate` (default 1%).
 
 ## Styles
-Eleven design options share the same data, pages and cover (`templates/_cover.html.j2`, `templates/cover.css`):
+Twelve design options share the same data, pages and cover (`templates/_cover.html.j2`, `templates/cover.css`):
+- `signature` (default): the team's Canva template, rebuilt 1:1 (`templates/signature/`, art in `assets/signature/`).
 - `rounded`: soft rounded boxes.
 - `sharp`: squares, triangles, diagonal cuts, vertical red section band.
 - `wave`: flowing red/ink wave bands, wave-edged photos.
