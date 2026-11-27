@@ -243,6 +243,7 @@ def load(xlsx, uploads=None):
             avg_pos=(round(100 * (avg - min(pr)) / (max(pr) - min(pr))) if pr and max(pr) != min(pr) else 50),
             facing=[(f, v, round(100 * v / total)) for f, v in fc.most_common()],
             top_facing=fc.most_common(1)[0][0] if fc else "–"))
+    for pl in plans: pl["why"] = why_buy(pl, meta.get(pl["type"], {}))
     plans.sort(key=lambda p: (p["bhk"], p["type"]))
 
     # society-level images
@@ -347,6 +348,19 @@ def export_html(ctx, out_dir, style="signature"):
     html = re.sub(r'src="(file://[^"]+)"', local, html)
     (out / "brochure.html").write_text(html, encoding="utf-8")
     return out / "brochure.html"
+
+def why_buy(pl, m):
+    """Three short reasons to buy this layout. The floor_plans sheet column why_buy (separate with ;) wins."""
+    own = [x.strip() for x in str(m.get("why_buy") or "").split(";") if x.strip()]
+    if own: return own[:3]
+    out, f = [], pl.get("top_facing") or "–"
+    if f != "–": out.append(f"Mostly {f} facing" + (", bright with morning sun" if f.lower().replace("-", " ") in ("east", "north east") else ", good light and cross ventilation"))
+    if pl.get("high_floor"): out.append(f"{pl['high_floor']} homes on floor 20 and up, with open views")
+    if pl.get("vastu"): out.append("Vastu-friendly entrance and room placement")
+    if pl.get("area_label") and "–" in str(pl["area_label"]): out.append(f"Sizes from {pl['area_label']} sq ft, pick what fits your family")
+    if pl.get("parking"): out.append(f"Parking with the home ({pl['parking'][0][0]})")
+    out.append("Verified owners and legal checks by NoBroker")
+    return out[:3]
 
 def build(xlsx, out_stem, style="signature", uploads=None, html=False):
     ctx, img = load(xlsx, uploads)

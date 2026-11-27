@@ -81,10 +81,10 @@
 <div class="img" style="{{ fp.plan_style }}">{{ img(fp.plan_image, fp.type ~ ' floor plan', fit=true) }}</div>
 </section>
 
-{% if det_v2 %}<section class="page d2">{{ deco() }}{{ head(fp.type ~ ' details') }}
+{% if det_v2 or det_v3 %}<section class="page d2{{ ' v3' if det_v3 }}">{{ deco() }}{{ head(fp.type ~ ' details') }}
 <div class="kick one sk" data-fit data-min="7">{{ fp.type }} · what you get</div>
 <div class="title sn" data-fit data-min="18">{{ fp.type }}<br>homes</div>
-<div class="rule"></div><div class="about" data-fit data-min="10">{% if fp.units %}{{ fp.units|length }} homes of this layout are listed with us{% else %}This layout is part of {{ s.name }}{% endif %}{% if fp.carpet and fp.carpet != '–' %}, with {{ fp.carpet }} sq ft of carpet area{% endif %}{% if fp.top_facing and fp.top_facing != '–' %}, mostly {{ fp.top_facing }} facing{% endif %}{% if fp.floors and fp.floors != '–' %}, on floors {{ fp.floors }}{% endif %}. Buy directly from the owner, with zero brokerage.</div>
+<div class="rule"></div>{% if det_v3 %}<div class="about why3" data-fit data-min="10"><div class="kick">Why buy this home</div>{% for w in fp.why %}<p>{{ w }}</p>{% endfor %}</div>{% else %}<div class="about" data-fit data-min="10">{% if fp.units %}{{ fp.units|length }} homes of this layout are listed with us{% else %}This layout is part of {{ s.name }}{% endif %}{% if fp.carpet and fp.carpet != '–' %}, with {{ fp.carpet }} sq ft of carpet area{% endif %}{% if fp.top_facing and fp.top_facing != '–' %}, mostly {{ fp.top_facing }} facing{% endif %}{% if fp.floors and fp.floors != '–' %}, on floors {{ fp.floors }}{% endif %}. Buy directly from the owner, with zero brokerage.</div>{% endif %}
 {% set st2 = [(fp.units|length if fp.units else '–', 'homes listed'), (fp.avg_price, 'average price'), (fp.carpet, 'sq ft carpet'), (fp.emi, 'EMI per month')] %}
 {% for v, l in st2 %}<div class="st{{ ' dv' if not loop.first }}" style="left:{{ 44 + 177 * loop.index0 }}px"><b class="one" data-fit data-min="18">{{ v }}</b><span class="one" data-fit data-min="10">{{ l }}</span></div>{% endfor %}
 <div class="row" style="left:50px;top:392px;width:699px;height:232px;border-radius:0 8px 8px 0"></div>
@@ -107,7 +107,7 @@
 <div class="pr"><div class="kick">Price range</div>
 <div class="trk"><i style="width:{{ fp.avg_pos }}%"></i><em style="left:{{ fp.avg_pos }}%"></em></div>
 <div class="pl"><span><b>{{ fp.pmin }}</b>lowest</span><span class="c"><b>{{ fp.avg_price }}</b>average</span><span class="r"><b>{{ fp.pmax }}</b>highest</span></div>
-<div class="sv"><b class="one" data-fit data-min="14">{{ fp.saving }}</b><span>brokerage you save with NoBroker</span></div></div>
+{% if det_v3 %}<div class="cta"><span>Book a free visit to these homes</span><b>{% set ph = c.phone|string %}{{ (ph[:3] ~ ' ' ~ ph[3:8] ~ ' ' ~ ph[8:]) if ph.startswith('+91') and ph|length == 13 else ph }}</b></div>{% else %}<div class="sv"><b class="one" data-fit data-min="14">{{ fp.saving }}</b><span>brokerage you save with NoBroker</span></div>{% endif %}</div>
 <div class="slot p3">{{ img(fp.photos[2] if fp.photos|length > 2 else None, fp.type ~ ' photo 3') }}</div>
 </section>{% else %}<section class="page det">{{ deco() }}{{ head(fp.type ~ ' details') }}
 <div class="ttl"><div class="kick one" data-fit data-min="7">{{ fp.type }} · what you get</div><div class="title">Lifestyle &amp;<br>amenities</div></div>
