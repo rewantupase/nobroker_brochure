@@ -84,3 +84,6 @@ Hero: headline left, big line-art building right on desktop; on phones the build
 
 ## Design switching (website)
 The bar above the preview has an All pages / This page switch (default All pages): the six design buttons and Compare all 6 apply to the whole brochure unless This page is selected. Before 2026-11-26 the bar only changed the page in view, which looked like only the cover changed.
+
+## Six designs now carry all Signature content (2026-11-27)
+Designs b..f (web/studio.js layout tables + web/studio.css) now show everything Signature shows: Why page has the "We Make A Difference" stats, "How buying works" heading and steps; Thank-you page has the six NoBroker services + "Why Use NoBroker" + closing line; amenity photo 3 has its own slot (split from photo 2); contact block on the back cover. Automatic checker for clipped text, text/text overlap and off-page elements: run studio_check-style script (see git history, scratchpad) against sample, long-text and sparse workbooks: all clean.
