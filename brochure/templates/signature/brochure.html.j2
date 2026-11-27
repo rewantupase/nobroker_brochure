@@ -81,7 +81,35 @@
 <div class="img" style="{{ fp.plan_style }}">{{ img(fp.plan_image, fp.type ~ ' floor plan', fit=true) }}</div>
 </section>
 
-<section class="page det">{{ deco() }}{{ head(fp.type ~ ' details') }}
+{% if det_v2 %}<section class="page d2">{{ deco() }}{{ head(fp.type ~ ' details') }}
+<div class="kick one sk" data-fit data-min="7">{{ fp.type }} · what you get</div>
+<div class="title sn" data-fit data-min="18">{{ fp.type }}<br>homes</div>
+<div class="rule"></div><div class="about" data-fit data-min="10">{% if fp.units %}{{ fp.units|length }} homes of this layout are listed with us{% else %}This layout is part of {{ s.name }}{% endif %}{% if fp.carpet and fp.carpet != '–' %}, with {{ fp.carpet }} sq ft of carpet area{% endif %}{% if fp.top_facing and fp.top_facing != '–' %}, mostly {{ fp.top_facing }} facing{% endif %}{% if fp.floors and fp.floors != '–' %}, on floors {{ fp.floors }}{% endif %}. Buy directly from the owner, with zero brokerage.</div>
+{% set st2 = [(fp.units|length if fp.units else '–', 'homes listed'), (fp.avg_price, 'average price'), (fp.carpet, 'sq ft carpet'), (fp.emi, 'EMI per month')] %}
+{% for v, l in st2 %}<div class="st{{ ' dv' if not loop.first }}" style="left:{{ 44 + 177 * loop.index0 }}px"><b class="one" data-fit data-min="18">{{ v }}</b><span class="one" data-fit data-min="10">{{ l }}</span></div>{% endfor %}
+<div class="row" style="left:50px;top:392px;width:699px;height:232px;border-radius:0 8px 8px 0"></div>
+<div class="slot" style="left:50px;top:392px;width:262px;height:232px;border-radius:0 0 95px 0">{{ img(fp.photos[0] if fp.photos else None, fp.type ~ ' photo 1') }}</div>
+<div class="list" style="left:336px;top:404px;width:390px;height:208px" data-fit data-min="9" data-trim=".ct"><h3>The home</h3>
+<div class="ct"><span>Configuration</span><b>{{ fp.type }}</b></div>
+<div class="ct"><span>Carpet area</span><b>{{ fp.carpet }} sq ft</b></div>
+{% if fp.builtup %}<div class="ct"><span>Built-up area</span><b>{{ fp.builtup }} sq ft</b></div>{% endif %}
+<div class="ct"><span>Facing</span><b>{% for f, v, pc in fp.facing[:3] %}{{ f }} {{ pc }}%{{ ' · ' if not loop.last }}{% else %}–{% endfor %}</b></div>
+<div class="ct"><span>Floors</span><b>{{ s.floors or fp.floors }}</b></div>
+<div class="ct"><span>Parking</span><b>{{ fp.parking[0][0] if fp.parking else '–' }}</b></div></div>
+<div class="row" style="left:51px;top:654px;width:698px;height:232px;border-radius:8px 0 0 8px"></div>
+<div class="list" style="left:76px;top:666px;width:392px;height:208px" data-fit data-min="9"><h3>Vastu &amp; layout</h3>
+{% if fp.vastu %}<p class="vs">{{ fp.vastu }}</p>{% endif %}
+{% if fp.rooms %}<div class="rm">{% for r in fp.rooms %}<div class="ct"><span>{{ r[0] }}</span><b>{{ r[1] if r|length > 1 else '' }}</b></div>{% endfor %}</div>{% endif %}
+<div class="ct"><span>Most homes face</span><b>{{ fp.top_facing }}</b></div>
+{% if fp.units %}<div class="ct"><span>Homes on floor 20 and up</span><b>{{ fp.high_floor }} of {{ fp.units|length }}</b></div>{% endif %}
+{% if not fp.vastu and not fp.rooms %}<p class="vs">Ask us for the vastu details of any home: entrance, kitchen and master bedroom placement are listed per home.</p>{% endif %}</div>
+<div class="slot" style="left:484px;top:654px;width:265px;height:232px;border-radius:0 0 0 95px">{{ img(fp.photos[1] if fp.photos|length > 1 else None, fp.type ~ ' photo 2') }}</div>
+<div class="pr"><div class="kick">Price range</div>
+<div class="trk"><i style="width:{{ fp.avg_pos }}%"></i><em style="left:{{ fp.avg_pos }}%"></em></div>
+<div class="pl"><span><b>{{ fp.pmin }}</b>lowest</span><span class="c"><b>{{ fp.avg_price }}</b>average</span><span class="r"><b>{{ fp.pmax }}</b>highest</span></div>
+<div class="sv"><b class="one" data-fit data-min="14">{{ fp.saving }}</b><span>brokerage you save with NoBroker</span></div></div>
+<div class="slot p3">{{ img(fp.photos[2] if fp.photos|length > 2 else None, fp.type ~ ' photo 3') }}</div>
+</section>{% else %}<section class="page det">{{ deco() }}{{ head(fp.type ~ ' details') }}
 <div class="ttl"><div class="kick one" data-fit data-min="7">{{ fp.type }} · what you get</div><div class="title">Lifestyle &amp;<br>amenities</div></div>
 <div class="chips"><div class="r"><b class="one" data-fit data-min="13">{{ fp.type }}</b><span>Configuration</span></div><div><b class="one" data-fit data-min="13">{{ fp.avg_price }}</b><span>Request Price</span></div>
 <div><b class="one" data-fit data-min="13">{{ fp.carpet }} sq ft</b><span>Carpet Area</span></div>
@@ -100,7 +128,7 @@
 <div>{{ icon('parking', '#FD3753') | safe }}<span>Parking</span><span>:</span><b class="one" data-fit data-min="9">{{ 'Available' if fp.parking else '–' }}</b></div>
 </div></div>
 {% for p in fp.photos %}<div class="ph3" style="left:{{ [40, 286, 532][loop.index0] }}px">{{ img(p, fp.type ~ ' photo ' ~ loop.index) }}</div>{% endfor %}
-</section>
+</section>{% endif %}
 {% endfor %}
 
 <!-- SIMILAR SOCIETIES -->

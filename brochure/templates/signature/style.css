@@ -224,3 +224,30 @@ img{display:block}
 .bar{display:flex;align-items:center}
 .bar .bw{display:flex;align-items:center;gap:9px;margin-left:35px;color:#fff;font:600 15px/1 "Source Sans 3",sans-serif;letter-spacing:.04em}
 .bar .bw img{width:20px;height:20px;display:block}
+
+/* ---- BHK details v2 (same language as the society + amenities pages) ---- */
+.d2 .sk{position:absolute;left:45px;top:128px;width:315px}
+.d2 .sn{position:absolute;left:45px;top:142px;width:315px;height:96px;font-size:40px}
+.d2 .rule{position:absolute;left:368px;top:120px;width:4px;height:115px;background:var(--red)}
+.d2 .about{position:absolute;left:397px;top:112px;width:330px;height:130px;font-size:15.5px;line-height:1.42;color:#222}
+.d2 .st{position:absolute;top:268px;width:177px;height:96px;text-align:center;padding:4px 8px 0}
+.d2 .st.dv{border-left:1.5px solid #e6b6bb}
+.d2 .st b{display:block;width:100%;font-size:38px;font-weight:800;color:var(--wine);line-height:1.05;white-space:nowrap}
+.d2 .st span{display:block;width:100%;font-size:16px;margin-top:6px;color:#222}
+.d2 .row{position:absolute;background:var(--red3)}
+.d2 .slot{position:absolute;background:var(--brown);overflow:hidden}
+.d2 .list{position:absolute;color:#fff;display:flex;flex-direction:column;justify-content:center;font-size:14px}
+.d2 .list h3{margin:0 0 10px;font-size:1.55em;font-weight:800;text-transform:uppercase;letter-spacing:.01em}
+.d2 .list .ct{display:flex;justify-content:space-between;gap:12px;font-size:1.05em;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.28)}
+.d2 .list .ct b{flex:none;font-weight:700}
+.d2 .list .vs{margin:0 0 8px;font-size:1.05em;line-height:1.4}
+.d2 .pr{position:absolute;left:50px;top:916px;width:452px;height:140px}
+.d2 .trk{position:relative;margin-top:16px;height:10px;border-radius:5px;background:var(--pink)}
+.d2 .trk i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--red)}
+.d2 .trk em{position:absolute;top:-6px;width:22px;height:22px;margin-left:-11px;border-radius:6px;background:var(--wine);border:3px solid var(--paper)}
+.d2 .pl{display:flex;justify-content:space-between;margin-top:10px;font-size:13px;color:#555}
+.d2 .pl span{display:flex;flex-direction:column;width:33%}.d2 .pl .c{align-items:center}.d2 .pl .r{align-items:flex-end}
+.d2 .pl b{font-size:19px;color:#111;font-weight:800}
+.d2 .sv{display:flex;align-items:baseline;gap:10px;margin-top:12px;padding-top:10px;border-top:1.5px solid #f1d2d6}
+.d2 .sv b{font-size:26px;font-weight:800;color:var(--wine);white-space:nowrap}.d2 .sv span{font-size:15px;color:#222}
+.d2 .p3{left:530px;top:916px;width:219px;height:140px;border-radius:95px 0 0 0}
