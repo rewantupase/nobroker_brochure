@@ -16,10 +16,9 @@ Result: a workbook in the same format as input_template/NoBroker_brochure_input.
 next to it, and an `import_report` sheet that says what was found, on which page, and what is still missing.
 Add `--build` to produce the brochure PDF straight away.
 
-Web search needs one of these (first one found is used), otherwise DuckDuckGo is tried without a key:
-  SERPER_API_KEY            https://serper.dev
-  GOOGLE_API_KEY + GOOGLE_CX  Google Programmable Search JSON API
-  BRAVE_API_KEY             https://brave.com/search/api
+Everything here is free. Web search uses DuckDuckGo with no key and no sign up (or your own free SearXNG via SEARXNG_URL).
+--url also takes a builder's project web page: the PDF links on it are tried.
+Optional, only if you set them: SERPER_API_KEY, GOOGLE_API_KEY + GOOGLE_CX, BRAVE_API_KEY (free tiers).
 Google's own results page cannot be scraped (it shows a CAPTCHA), so this tool does not try to.
 Brochures are the builder's copyrighted material: use them with permission."""
 import warnings; warnings.filterwarnings("ignore", category=DeprecationWarning)
@@ -42,8 +41,20 @@ def _http():
     import requests
     s = requests.Session(); s.headers["User-Agent"] = UA; return s
 
+def _ddg(s, endpoint, query, n):
+    from bs4 import BeautifulSoup
+    r = s.post(endpoint, data={"q": query}, timeout=20); r.raise_for_status(); out = []
+    for a in BeautifulSoup(r.text, "html.parser").select("a.result__a, a.result-link"):
+        u = a.get("href", "")
+        if "uddg=" in u: u = urllib.parse.unquote(urllib.parse.parse_qs(urllib.parse.urlparse(u).query).get("uddg", [u])[0])
+        if u.startswith("//"): u = "https:" + u
+        if u.startswith("http") and "duckduckgo.com" not in u: out.append({"title": a.get_text(" ", strip=True), "url": u})
+    return out[:n]
+
 def search_web(query, n=10):
-    """Returns ([{title,url}], provider_name). Tries API providers first, DuckDuckGo last."""
+    """Returns ([{title,url}], provider_name).
+    FREE by default: DuckDuckGo (no key, no sign up), then DuckDuckGo Lite, plus your own SearXNG if SEARXNG_URL is set.
+    Optional keys (free tiers) are used only if you set them: SERPER_API_KEY, GOOGLE_API_KEY + GOOGLE_CX, BRAVE_API_KEY."""
     s = _http(); errs = []
     if os.getenv("SERPER_API_KEY"):
         try:
@@ -63,18 +74,20 @@ def search_web(query, n=10):
             r.raise_for_status()
             return [{"title": x.get("title", ""), "url": x["url"]} for x in r.json().get("web", {}).get("results", [])], "brave"
         except Exception as e: errs.append(f"brave: {e}")
-    try:
-        from bs4 import BeautifulSoup
-        r = s.post("https://html.duckduckgo.com/html/", data={"q": query}, timeout=20); r.raise_for_status()
-        out = []
-        for a in BeautifulSoup(r.text, "html.parser").select("a.result__a"):
-            u = a.get("href", "")
-            if "uddg=" in u: u = urllib.parse.unquote(urllib.parse.parse_qs(urllib.parse.urlparse(u).query).get("uddg", [u])[0])
-            if u.startswith("http"): out.append({"title": a.get_text(" ", strip=True), "url": u})
-        if out: return out[:n], "duckduckgo"
-        errs.append("duckduckgo: no results (it may be rate limiting; try again, or set SERPER_API_KEY)")
-    except Exception as e: errs.append(f"duckduckgo: {e}")
-    raise RuntimeError("web search failed. " + " | ".join(errs) + "  Set SERPER_API_KEY, GOOGLE_API_KEY + GOOGLE_CX, or BRAVE_API_KEY, or pass --url / --pdf.")
+    if os.getenv("SEARXNG_URL"):   # free, open source, run it yourself (docker run -p 8888:8080 searxng/searxng)
+        try:
+            r = s.get(os.environ["SEARXNG_URL"].rstrip("/") + "/search", params={"q": query, "format": "json"}, timeout=20); r.raise_for_status()
+            out = [{"title": x.get("title", ""), "url": x["url"]} for x in r.json().get("results", []) if x.get("url")]
+            if out: return out[:n], "searxng"
+            errs.append("searxng: no results")
+        except Exception as e: errs.append(f"searxng: {e}")
+    for ep, nm in (("https://html.duckduckgo.com/html/", "duckduckgo"), ("https://lite.duckduckgo.com/lite/", "duckduckgo_lite")):
+        try:
+            out = _ddg(s, ep, query, n)
+            if out: return out, nm
+            errs.append(f"{nm}: no results (busy, try again in a minute)")
+        except Exception as e: errs.append(f"{nm}: {e}")
+    raise RuntimeError("web search failed. " + " | ".join(errs) + "  Try again in a minute, or paste the brochure link / builder project page with --url, or upload the PDF with --pdf.")
 
 def _score(r, name):
     u, t = r["url"].lower(), r.get("title", "").lower(); sc = 0
@@ -145,7 +158,11 @@ def relevance(pdf_path, name):
 
 def fetch_best_pdf(name, city="", url=None, cache=None, log=say):
     cache = Path(cache or (ROOT / "output" / ".import_cache"))
-    cands = [url] if url else find_candidates(name, city, log=log)
+    if url and not url.lower().split("?")[0].endswith(".pdf"):
+        cands = [url] + pdf_links_from_page(url, name or "brochure", max_links=6)   # a project page: use the PDF links on it
+        url_is_page = True
+    else:
+        cands = [url] if url else find_candidates(name, city, log=log); url_is_page = False
     if not cands: raise RuntimeError("no brochure PDF found. Try a different spelling, add the city, or pass --url / --pdf.")
     best = None; s = _http()
     for u in cands:
@@ -153,10 +170,10 @@ def fetch_best_pdf(name, city="", url=None, cache=None, log=say):
             f = download_pdf(u, cache, session=s)
         except Exception as e:
             log(f"  skip {u[:90]}: {e}"); continue
-        rel = 1.0 if url else relevance(f, name)
+        rel = 1.0 if (url and not url_is_page) or not name else relevance(f, name)
         log(f"  {u[:90]}  match {rel:.0%}")
         if rel >= 0.6 and (best is None or rel > best[0]): best = (rel, f, u)
-        if url or rel == 1.0: break
+        if (url and not url_is_page) or rel == 1.0: break
     if not best: raise RuntimeError("downloaded PDFs did not mention the building name. Check the name, or pass --url / --pdf.")
     return best[1], best[2]
 
@@ -555,7 +572,7 @@ if __name__ == "__main__":
     ap.add_argument("--name", default="", help="building / society name (used to search and to check the PDF is the right one)")
     ap.add_argument("--city", default="")
     ap.add_argument("--pdf", help="a brochure PDF on this computer")
-    ap.add_argument("--url", help="direct link to a brochure PDF")
+    ap.add_argument("--url", help="link to a brochure PDF, or to the builder's project page that has a brochure download link")
     ap.add_argument("--search-only", action="store_true", help="only list the brochure PDFs the search finds")
     ap.add_argument("--only", choices=["all", "plans"], default="all", help="plans = floor plans, carpet areas and masterplan only")
     ap.add_argument("--into", help="existing workbook to add the floor plans to (partial import); a copy is written")

@@ -67,7 +67,7 @@ def home():
 <label><input type="radio" name="mode" value="plans"> Only floor plans, carpet areas and masterplan</label></p>
 <p class="row"><label>Add to my Excel (optional, keeps my units and prices): <input type="file" name="into" accept=".xlsx"></label></p>
 <button class="btn">Import brochure</button></form>
-<p class="muted">Builder brochures are copyrighted: use them with permission. Web search needs SERPER_API_KEY, GOOGLE_API_KEY+GOOGLE_CX or BRAVE_API_KEY on this computer (DuckDuckGo is tried without a key).</p></div>
+<p class="muted">Builder brochures are copyrighted: use them with permission. Free: web search uses DuckDuckGo (no key). The link can also be the builder's project page.</p></div>
 {% if recent %}<h2>Recent</h2><div class="card">{% for j, n in recent %}<div><a href="/job/{{ j }}">{{ n }}</a></div>{% endfor %}</div>{% endif %}
 """, recent=recent)
 
