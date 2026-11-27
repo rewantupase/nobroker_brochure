@@ -100,3 +100,7 @@ python3 brochure/import_builder.py --pdf brochure.pdf --name "..." --build      
 python3 brochure/import_builder.py --pdf brochure.pdf --only plans --into ours.xlsx  # partial: only floor plans, carpet areas, masterplan go into OUR workbook (units/prices stay ours; a copy `_imported.xlsx` is written)
 ```
 Also in the local app (`python3 brochure/app.py`, "Or start from a builder brochure"). Everything is free: search uses DuckDuckGo with no key or sign up (or your own free SearXNG via `SEARXNG_URL`); `--url` also accepts the builder's project page and tries the brochure PDF links on it. Paid/keyed search APIs (`SERPER_API_KEY`, `GOOGLE_API_KEY`+`GOOGLE_CX`, `BRAVE_API_KEY`) are optional and only used if set. Google's result page itself is never scraped. A downloaded PDF is only used if it mentions the building name. Extraction is heuristic: always check the report and the pictures. Builder brochures are copyrighted: use with permission.
+
+## Deploying the website (Vercel, free)
+`vercel.json` serves the `web/` folder as a static site (no build step). The whole studio runs in the browser: Excel upload, photos, six designs, PDF download.
+The Python tools (`brochure/app.py`, `build.py`, `import_builder.py`) are NOT deployed there: they need Chromium and poppler, which Vercel's serverless functions cannot run. Run them on a computer or a server with Docker.

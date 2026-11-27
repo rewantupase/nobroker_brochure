@@ -90,3 +90,6 @@ Designs b..f (web/studio.js layout tables + web/studio.css) now show everything 
 
 ## Builder-brochure import (2026-11-27)
 `brochure/import_builder.py` (+ "start from a builder brochure" on the local app): search by building name, FREE by default (DuckDuckGo html+lite, optional SearXNG; keyed APIs only if set; never Google HTML), `--url` can be a PDF or a builder project page, `--url`, or `--pdf`; `--only plans --into ours.xlsx` merges only floor plans/carpet/masterplan into the team's workbook. build.py now renders layout types that have no units. Web search/download untested in the sandbox (network allowlist). Website cannot scrape (browser sandbox).
+
+## Vercel (2026-11-27)
+vercel.json: framework null, no build, outputDirectory `web` (static studio). .vercelignore drops the Python parts. Downloads fall back to a normal browser download when not inside claude.ai. Flask app is not deployable on Vercel (Chromium/pdftoppm, no persistent disk).
