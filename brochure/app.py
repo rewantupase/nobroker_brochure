@@ -58,6 +58,16 @@ def home():
 <input type="file" name="xlsx" accept=".xlsx" required> <button class="btn">Upload Excel</button>
 <a class="btn o" href="/template">Download blank input Excel</a></form>
 <p class="muted">Optional: a .zip is not needed. Images can be links in the Excel's <b>images</b> sheet, or uploaded on the next screen.</p></div>
+<h2>Or start from a builder brochure</h2><div class="card">
+<form method="post" action="/import" enctype="multipart/form-data">
+<div class="row"><input name="name" placeholder="Building name, e.g. Raymond Ten X Habitat" size="38"> <input name="city" placeholder="City (optional)" size="14"></div>
+<p class="muted">Search the web for the brochure, <b>or</b> paste a PDF link, <b>or</b> upload the PDF:</p>
+<div class="row"><input name="url" placeholder="https://.../brochure.pdf" size="38"> <input type="file" name="pdf" accept=".pdf"></div>
+<p class="row"><label><input type="radio" name="mode" value="all" checked> Import everything</label>
+<label><input type="radio" name="mode" value="plans"> Only floor plans, carpet areas and masterplan</label></p>
+<p class="row"><label>Add to my Excel (optional, keeps my units and prices): <input type="file" name="into" accept=".xlsx"></label></p>
+<button class="btn">Import brochure</button></form>
+<p class="muted">Builder brochures are copyrighted: use them with permission. Web search needs SERPER_API_KEY, GOOGLE_API_KEY+GOOGLE_CX or BRAVE_API_KEY on this computer (DuckDuckGo is tried without a key).</p></div>
 {% if recent %}<h2>Recent</h2><div class="card">{% for j, n in recent %}<div><a href="/job/{{ j }}">{{ n }}</a></div>{% endfor %}</div>{% endif %}
 """, recent=recent)
 
@@ -74,6 +84,36 @@ def new():
     jid = uuid.uuid4().hex[:12]; d = JOBS / jid; (d / "uploads").mkdir(parents=True)
     f.save(d / "data.xlsx")
     return redirect(url_for("job", jid=jid))
+
+@app.post("/import")
+def import_brochure():
+    import import_builder as IB
+    name = request.form.get("name", "").strip(); city = request.form.get("city", "").strip(); url = request.form.get("url", "").strip() or None
+    mode = request.form.get("mode", "all"); f = request.files.get("pdf"); into = request.files.get("into")
+    if not (name or url or (f and f.filename)): return page("<h1>Give a building name, a link or a PDF</h1><a class='btn' href='/'>Back</a>")
+    jid = uuid.uuid4().hex[:12]; d = JOBS / jid; (d / "uploads").mkdir(parents=True); log = []
+    try:
+        pdf = None
+        if f and f.filename:
+            pdf = d / "source.pdf"; f.save(pdf)
+        src_x = None
+        if into and into.filename.lower().endswith(".xlsx"):
+            src_x = d / "mine.xlsx"; into.save(src_x)
+        xlsx, data, out = IB.run(name, city, pdf, url, "plans" if src_x else mode, src_x, d / "imp", log=log.append)
+        for item in out.iterdir():
+            if item.name == "images": shutil.copytree(item, d / "images", dirs_exist_ok=True)
+        shutil.copy(xlsx, d / "data.xlsx")
+        if (out / "import_report.txt").exists(): shutil.copy(out / "import_report.txt", d / "import_report.txt")
+    except Exception as e:
+        shutil.rmtree(d, ignore_errors=True)
+        return page("<h1>Import did not work</h1><div class='card'>{{ e }}</div><pre class='muted'>{{ log }}</pre><a class='btn' href='/'>Back</a>", e=str(e), log="\n".join(log))
+    return redirect(url_for("job", jid=jid))
+
+@app.get("/job/<jid>/report")
+def import_report(jid):
+    d = job_dir(jid); r = d / "import_report.txt"
+    if not r.exists(): abort(404)
+    return page("<h1>Import report</h1><pre class='card'>{{ t }}</pre><a class='btn' href='/job/{{ jid }}'>Back</a>", t=r.read_text(encoding="utf-8"), jid=jid)
 
 @app.get("/job/<jid>")
 def job(jid):
@@ -104,9 +144,9 @@ def job(jid):
 <label>Design <select name="style">{% for st in styles %}<option {{ 'selected' if st == 'signature' }}>{{ st }}</option>{% endfor %}</select></label>
 <button class="btn">Generate brochure PDF</button>
 <button class="btn o" formaction="/job/{{ jid }}/html">Download editable HTML (zip)</button><span class="muted">Empty slots print as a placeholder.</span></form></div>
-<p><a href="/">Start another society</a></p>
+<p><a href="/">Start another society</a>{% if has_report %} · <a href="/job/{{ jid }}/report">What the import found</a>{% endif %}</p>
 """, jid=jid, name=ctx["s"].get("name") or "Untitled society", units=ctx["units_count"],
-        types=", ".join(p["type"] for p in ctx["plans"]) or "no layout types", miss=miss, total=len(rep), pages=pages, styles=B.STYLES)
+        types=", ".join(p["type"] for p in ctx["plans"]) or "no layout types", miss=miss, total=len(rep), has_report=(d / "import_report.txt").exists(), pages=pages, styles=B.STYLES)
 
 @app.post("/job/<jid>/upload")
 def upload(jid):

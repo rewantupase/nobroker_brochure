@@ -91,3 +91,12 @@ Upload Excel + photos, live preview, download PDF (rendered in the browser) or o
 ## Six designs per page (website)
 Every page type (cover, why NoBroker, society, masterplan, amenities, floor plan, home details, similar societies, thank you, back cover) exists in six designs: **Signature** (the team's Canva template, default), **Brandbook** (cream, red side band), **Minimal** (grey, serif accents), **Atelier** (warm paper, charcoal panels), **Profile** (diagonal cuts, hex badges), **Column** (red column, beige panels). The website applies one design to the whole brochure, or you can change a single page from the bar above the preview ("Compare all 6" shows the page in every design). Renderer: `web/studio.js` (layout tables per design) + `web/studio.css`.
 Maps and floor plans are turned upright when landscape and sized to fill the page (website: auto, with a Turn button per slot; command line: Signature design, via PIL).
+
+## Import from a builder brochure (`brochure/import_builder.py`)
+Three ways in, all produce a workbook in our input format + `images/` + an `import_report` sheet (what was found, on which page, what is missing):
+```bash
+python3 brochure/import_builder.py --name "Raymond Ten X Habitat" --city Thane   # search the web, download the best brochure PDF
+python3 brochure/import_builder.py --pdf brochure.pdf --name "..." --build        # upload/import a PDF and build the brochure
+python3 brochure/import_builder.py --pdf brochure.pdf --only plans --into ours.xlsx  # partial: only floor plans, carpet areas, masterplan go into OUR workbook (units/prices stay ours; a copy `_imported.xlsx` is written)
+```
+Also in the local app (`python3 brochure/app.py`, "Or start from a builder brochure"). Web search needs `SERPER_API_KEY`, or `GOOGLE_API_KEY`+`GOOGLE_CX`, or `BRAVE_API_KEY` (DuckDuckGo is tried without a key; Google's result page itself is never scraped). A downloaded PDF is only used if it mentions the building name. Extraction is heuristic: always check the report and the pictures. Builder brochures are copyrighted: use with permission.

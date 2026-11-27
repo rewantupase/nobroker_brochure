@@ -213,6 +213,7 @@ def load(xlsx, uploads=None):
 
     groups = OrderedDict()
     for u in units: groups.setdefault(str(u["floor_plan_type"]), []).append(u)
+    for t in meta: groups.setdefault(t, [])      # a layout from the floor_plans sheet shows even before we have listings for it
     plans = []
     for t, us in groups.items():
         m = meta.get(t, {}); k = slug(t)
@@ -223,7 +224,7 @@ def load(xlsx, uploads=None):
         rng = lambda a, f=str: (f"{f(min(a))}–{f(max(a))}" if a and min(a) != max(a) else (f(a[0]) if a else "–"))
         pk = Counter(str(u["parking"]) for u in us if u["parking"])
         avg = statistics.mean(pr) if pr else 0
-        bhk = int(num(m.get("bhk")) or num(us[0].get("bhk")) or 0)
+        bhk = int(num(m.get("bhk")) or (num(us[0].get("bhk")) if us else 0) or 0)
         photos = []
         for i in (1, 2, 3):
             fallback = gallery_rows[(len(plans) + i - 1) % len(gallery_rows)]["image"] if gallery_rows else None
@@ -301,7 +302,7 @@ def load(xlsx, uploads=None):
     allloc = [dict(cat=kk, **i) for kk, v in location.items() for i in v]
     nearest = min(allloc, key=lambda i: mins(i["time"])) if allloc else None
     allp = [u["price_lac"] for u in units if u["price_lac"]]; alla = [u["area_sqft"] for u in units if u["area_sqft"]]
-    bhks = sorted({int(num(u.get("bhk")) or 0) for u in units} - {0})
+    bhks = sorted(({int(num(u.get("bhk")) or 0) for u in units} | {int(num(m.get("bhk")) or 0) for m in meta.values()}) - {0})
     cover_bhk = ((" & ".join(map(str, bhks)) if len(bhks) <= 2 else f"{bhks[0]}–{bhks[-1]}") + " BHK") if bhks else ""
     amen_flat = [a for v in amen.values() for a in v]
     ctx = dict(

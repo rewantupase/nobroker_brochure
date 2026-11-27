@@ -87,3 +87,6 @@ The bar above the preview has an All pages / This page switch (default All pages
 
 ## Six designs now carry all Signature content (2026-11-27)
 Designs b..f (web/studio.js layout tables + web/studio.css) now show everything Signature shows: Why page has the "We Make A Difference" stats, "How buying works" heading and steps; Thank-you page has the six NoBroker services + "Why Use NoBroker" + closing line; amenity photo 3 has its own slot (split from photo 2); contact block on the back cover. Automatic checker for clipped text, text/text overlap and off-page elements: run studio_check-style script (see git history, scratchpad) against sample, long-text and sparse workbooks: all clean.
+
+## Builder-brochure import (2026-11-27)
+`brochure/import_builder.py` (+ "start from a builder brochure" on the local app): search by building name (Serper/Google CSE/Brave/DuckDuckGo APIs, never Google HTML), `--url`, or `--pdf`; `--only plans --into ours.xlsx` merges only floor plans/carpet/masterplan into the team's workbook. build.py now renders layout types that have no units. Web search/download untested in the sandbox (network allowlist). Website cannot scrape (browser sandbox).
