@@ -13,12 +13,17 @@ const slug = t => String(t).toLowerCase().replace(/[^a-z0-9]+/g, '') || 'type';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /* ------------------------------------------------------------------ web access */
-const canSearch = () => !!(root.NBAndroid && root.NBAndroid.http);
+const canSearch = () => !!((root.NBAndroid && root.NBAndroid.http) || root.NBDesktop);   /* Android app, or the Windows app's local server */
 const waiting = {};
 root.__nbHttpDone = (id, status, type, size, url) => { const w = waiting[id]; if (w) { delete waiting[id]; w({status, type, size, url}); } };
 
 /* GET/POST any address. In the Android app this goes through the app (no browser limits); elsewhere plain fetch. */
 async function http(url, {method = 'GET', body = '', type = ''} = {}) {
+  if (root.NBDesktop) {   /* Windows app: its local server fetches the address */
+    const res = await fetch('/api/http', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({method, url, body, type})});
+    if (res.status !== 200) throw new Error((await res.text()) || 'no connection');
+    return {status: +res.headers.get('X-Status') || 200, type: res.headers.get('X-Type') || '', url: res.headers.get('X-Url') || url, bytes: new Uint8Array(await res.arrayBuffer())};
+  }
   if (canSearch()) {
     const id = 'h' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
     const done = new Promise(r => { waiting[id] = r; });
@@ -40,6 +45,10 @@ const text = r => new TextDecoder('utf-8').decode(r.bytes);
 
 /* free search: DuckDuckGo (html, then lite). Google's result page is not scraped (it answers with a CAPTCHA). */
 async function searchWeb(query) {
+  if (root.NBDesktop) {   /* the Windows app can use the search API keys from its Settings, then DuckDuckGo */
+    const r = await fetch('/api/search?q=' + encodeURIComponent(query)); const j = await r.json();
+    if (!r.ok) throw new Error(j.error || 'Web search did not work.'); return j;
+  }
   const errs = [];
   for (const [ep, name] of [['https://html.duckduckgo.com/html/', 'DuckDuckGo'], ['https://lite.duckduckgo.com/lite/', 'DuckDuckGo Lite']]) {
     try {

@@ -19,6 +19,7 @@ else:
     BASE = Path(__file__).resolve().parent
     sys.path.insert(0, str(BASE.parent / "brochure"))
 STATIC = BASE / "static"
+WEB = BASE / "web" if (BASE / "web").is_dir() else BASE.parent / "web"   # the Brochure Studio (same as the website and the Android app)
 
 from flask import Flask, request, redirect, url_for, send_file, abort, render_template_string  # noqa: E402
 import import_builder as IB                                                                      # noqa: E402
@@ -150,14 +151,60 @@ pre{white-space:pre-wrap;background:var(--ink);color:var(--paper);border-radius:
 PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{ title }} · NoBroker Brochure Importer</title><link rel="icon" href="/static/nobroker-icon.svg"><style>{{ css|safe }}</style>{{ head|safe }}</head><body>
 <nav><img src="/static/nobroker-logo.svg" alt="NoBroker"><b>Brochure Importer</b><span class="sp"></span>
-<a href="/" class="{{ 'on' if tab == 'import' }}">Import</a><a href="/settings" class="{{ 'on' if tab == 'settings' }}">Settings</a>
+<a href="/">Brochure Studio</a><a href="/classic" class="{{ 'on' if tab == 'import' }}">Classic importer</a><a href="/settings" class="{{ 'on' if tab == 'settings' }}">Settings</a>
 <a href="{{ site }}" target="_blank" rel="noopener">Open website</a></nav>{{ body|safe }}</body></html>"""
 
 def page(title, body, tab="", head="", **kw):
     return render_template_string(PAGE, title=title, css=CSS, head=head, tab=tab, site=load_settings().get("website_url") or "#",
                                   body=render_template_string(body, **kw))
 
+# ------------------------------------------------------------------ the Brochure Studio (web/), with web access for its importer
+DESKTOP_BAR = """<script>window.NBDesktop = true;</script>
+<style>#nbdesk{position:fixed;left:12px;bottom:12px;z-index:30;display:flex;gap:8px;font:800 12px/1 'Bricolage Grotesque',system-ui,sans-serif;text-transform:uppercase}
+#nbdesk a{background:#1B1B1B;color:#FFFAF5;text-decoration:none;border:2px solid #1B1B1B;border-radius:999px;padding:9px 13px}#nbdesk a:hover{background:#FD3753;color:#1B1B1B}
+@media(max-width:768px){#nbdesk{display:none}}</style>"""
+DESKTOP_LINKS = '<div id="nbdesk"><a href="/settings">Settings</a><a href="/classic">Classic importer</a></div>'
+
 @app.get("/")
+def studio():
+    html = (WEB / "index.html").read_text(encoding="utf-8")
+    html = DESKTOP_BAR + html + DESKTOP_LINKS   # index.html is a page body without <head>/<body> tags (same file as the website)
+    return html, 200, {"Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store"}
+
+@app.post("/api/http")
+def api_http():
+    """GET/POST any web address for the studio's importer (a web page cannot read other sites itself)."""
+    j = request.get_json(force=True, silent=True) or {}
+    url, method = str(j.get("url", "")), str(j.get("method", "GET")).upper()
+    if not re.match(r"^https?://", url) or method not in ("GET", "POST"): return "only http(s) GET/POST", 400
+    try:
+        s = IB._http()
+        kw = {"timeout": 45, "stream": True, "allow_redirects": True}
+        r = s.post(url, data=j.get("body", "").encode("utf-8"), headers={"Content-Type": j.get("type") or "application/x-www-form-urlencoded"}, **kw) if method == "POST" else s.get(url, **kw)
+        buf = bytearray()
+        for chunk in r.iter_content(1 << 16):
+            buf += chunk
+            if len(buf) > 80 * 1024 * 1024: return "larger than 80 MB", 413
+        return bytes(buf), 200, {"Content-Type": "application/octet-stream", "X-Status": str(r.status_code), "X-Type": r.headers.get("Content-Type", ""), "X-Url": r.url}
+    except Exception as e:
+        return str(e), 502
+
+@app.get("/api/search")
+def api_search():
+    apply_settings(load_settings())
+    try:
+        res, provider = IB.search_web(request.args.get("q", ""))
+        return {"results": res, "provider": {"serper": "Serper", "google_cse": "Google", "brave": "Brave", "searxng": "SearXNG", "duckduckgo": "DuckDuckGo", "duckduckgo_lite": "DuckDuckGo Lite"}.get(provider, provider)}
+    except Exception as e:
+        return {"error": str(e)}, 502
+
+@app.get("/<path:name>")
+def studio_file(name):
+    p = (WEB / name).resolve()
+    if not str(p).startswith(str(WEB.resolve())) or not p.is_file(): abort(404)
+    return send_file(p)
+
+@app.get("/classic")
 def home():
     recent = sorted([p for p in OUT.iterdir() if p.is_dir()], key=lambda p: p.stat().st_mtime, reverse=True)[:8] if OUT.exists() else []
     s = load_settings(); keyed = [l for k, l, *_ in KEYS if k.isupper() and s.get(k)]
@@ -194,7 +241,7 @@ Builder brochures are the builder's copyrighted material: use them with permissi
 @app.post("/search")
 def search():
     name = request.form.get("name", "").strip(); city = request.form.get("city", "").strip()
-    if not name: return redirect("/")
+    if not name: return redirect("/classic")
     apply_settings(load_settings()); log = []
     try: found = IB.find_candidates(name, city, limit=8, log=log.append); err = ""
     except Exception as e: found, err = [], str(e)
@@ -205,7 +252,7 @@ def search():
 {% for u in found %}<div class="res"><div><b>{{ u.split('/')[-1].split('?')[0][:80] or u }}</b><span>{{ u }}</span></div>
 <form method="post" action="/import"><input type="hidden" name="name" value="{{ name }}"><input type="hidden" name="url" value="{{ u }}"><button class="pill sec">Import this</button></form></div>{% endfor %}
 {% elif not err %}<div class="note">No brochure PDF found. Try another spelling, add the city, or paste a link on the Import page.</div>{% endif %}
-<p><a class="pill sec" href="/">Back</a></p></main>""", tab="import", name=name, city=city, found=found, err=err, log=log)
+<p><a class="pill sec" href="/classic">Back</a></p></main>""", tab="import", name=name, city=city, found=found, err=err, log=log)
 
 @app.post("/import")
 def do_import():
@@ -216,8 +263,8 @@ def do_import():
     if f and f.filename: pdf = tmp / "brochure.pdf"; f.save(pdf)
     x = request.files.get("into")
     if x and x.filename: into = tmp / Path(x.filename).name; x.save(into)
-    if not (name or url or pdf): return redirect("/")
-    if into and not (url or pdf or name): return page("Import", "<main><div class='note'>Add the builder PDF or a link too.</div><a class='pill sec' href='/'>Back</a></main>")
+    if not (name or url or pdf): return redirect("/classic")
+    if into and not (url or pdf or name): return page("Import", "<main><div class='note'>Add the builder PDF or a link too.</div><a class='pill sec' href='/classic'>Back</a></main>")
     label = name or (Path(f.filename).stem if pdf else "import")
     jid = start_job({"name": name, "city": city, "pdf": str(pdf) if pdf else None, "url": url, "only": "plans" if into else only,
                      "into": str(into) if into else None}, label)
@@ -241,7 +288,7 @@ def job(jid):
 {% for a, b, c in J.report %}<tr><td>{{ a }}</td><td class="{{ 'miss' if 'NOT FOUND' in b|string else '' }}">{{ b }}</td><td class="{{ 'miss' if 'NOT FOUND' in c|string or 'hand' in c|string else '' }}">{{ c }}</td></tr>{% endfor %}</table>
 {% if pics %}<h3>Pictures</h3><div class="pics">{% for p in pics %}<div class="pic"><img src="/job/{{ jid }}/img/{{ p }}" alt="">{{ p.rsplit('.', 1)[0].replace('_', ' ') }}</div>{% endfor %}</div>{% endif %}
 {% endif %}
-<h3>Log</h3><pre>{{ J.log|join('\\n') }}</pre><p><a class="pill sec" href="/">New import</a></p></main>""",
+<h3>Log</h3><pre>{{ J.log|join('\\n') }}</pre><p><a class="pill sec" href="/classic">New import</a></p></main>""",
         tab="import", head='<meta http-equiv="refresh" content="2">' if J["state"] == "running" else "", J=J, jid=jid, pics=pics, site=load_settings().get("website_url"))
 
 @app.get("/job/<jid>/zip")
@@ -269,7 +316,7 @@ def job_open(jid):
 def folder(name):
     d = (OUT / name).resolve()
     if d.parent != OUT.resolve() or not d.is_dir(): abort(404)
-    open_path(str(d)); return redirect("/")
+    open_path(str(d)); return redirect("/classic")
 
 @app.route("/settings", methods=["GET", "POST"])
 def settings():

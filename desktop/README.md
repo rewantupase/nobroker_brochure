@@ -2,6 +2,11 @@
 
 One file, `NoBrokerImporter.exe`. Double-click it: a small window opens (keep it open while you work) and the app opens in your browser.
 
+It opens the **Brochure Studio**, the same as the website and the Android app (Excel or .zip upload, photos, Text editing, six designs,
+PDF download), with **Import builder brochure** fully working: search by name (with the search API keys from Settings, else DuckDuckGo),
+Preview of each PDF, links, PDF files, "only floor plans". The app's local server does the web access the browser cannot do.
+Links at the bottom left: **Settings** and **Classic importer** (the earlier import screens below, still using the older Python rules).
+
 1. **Search the web**: type the building name (and city). Pick a brochure PDF from the list, or import the best match.
 2. **Use a PDF**: upload the builder's brochure PDF, or paste a link to the PDF or to the builder's project page.
 3. **Only floor plans**: upload your own Excel plus the builder's PDF: the floor plans, carpet areas and masterplan are added, your homes and prices stay.
