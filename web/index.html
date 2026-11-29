@@ -162,9 +162,12 @@ main{overflow:auto;background:var(--surface);position:relative}
 .irep{width:100%;border-collapse:collapse;font:500 14px/1.35 var(--f);border:2px solid var(--line);margin:10px 0}
 .irep td,.irep th{padding:7px 10px;border-bottom:1px solid #ddd;text-align:left;vertical-align:top}.irep th{text-transform:uppercase;font-size:12.5px;background:var(--surface)}
 .irep .miss{background:#ffe4e8;font-weight:700}
-.ipics{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:10px 0}
+.ipics{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:10px 0}
 .ipics figure{margin:0;border:2px solid var(--line);border-radius:12px;padding:6px;background:var(--paper);font:700 12px/1.2 var(--f);text-transform:uppercase}
-.ipics img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;display:block;margin-bottom:5px;background:var(--surface)}
+.ipics img{width:100%;aspect-ratio:4/3;object-fit:contain;border-radius:8px;display:block;margin-bottom:5px;background:var(--surface)}
+.ipics figure label{display:block;font:700 11px/1.2 var(--f);text-transform:uppercase;margin:4px 0}
+.ipics select{display:block;width:100%;margin-top:4px;border:2px solid var(--line);border-radius:10px;padding:7px 8px;font:600 13px/1.2 var(--f);background:var(--paper);color:var(--ink)}
+.ipics .lnk{margin-top:6px;width:100%;cursor:pointer;background:var(--paper)}
 @media(max-width:768px){#impm{padding:0 12px 40px}#impm .ig,#impm .inm{grid-template-columns:1fr}}
 .mbox{max-width:1240px;margin:0 auto}
 .mtop{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;margin-bottom:10px}
@@ -905,9 +908,39 @@ async function mapConnectivity(data){
 }
 let lastImport = null;
 function newFromImport(data, files, links){
-  st.files = {}; for (const [f, b] of Object.entries(files)) st.files[f] = URL.createObjectURL(b);
-  const wb = IM.workbook(data, links); lastImport = {wb, files, name: data.name};
+  /* pictures are kept as imp_<name> and linked from the images sheet, so "Use as" can move them freely */
+  st.files = {}; const pfiles = {}, plinks = {};
+  for (const [f, b] of Object.entries(files)) { st.files['imp_' + f] = URL.createObjectURL(b); pfiles['imp_' + f] = b; }
+  for (const [slot, l] of Object.entries(links)) plinks[slot] = l.replace('images/', 'images/imp_');
+  const wb = IM.workbook(data, plinks); lastImport = {wb, files: pfiles, name: data.name};
   loadWorkbook(XLSX.write(wb, {type:'array', bookType:'xlsx'}), (data.name || 'imported') + '.xlsx', '');
+}
+/* ---- picture tools: download, and "Use as" to put a picture in another place of the brochure */
+const picBase = l => baseName(String(l || '')).replace(/^(imp_|pick_)/, '');
+function picSlots(file){
+  const im = sheetRows('images'); if (!im) return [];
+  const h = im[0], si = h.indexOf('slot'), li = h.indexOf('link_or_file');
+  return im.slice(1).filter(r => r[li] && picBase(r[li]) === file).map(r => r[si]);
+}
+function slotChoices(types){
+  const o = [['', 'Not used'], ['cover', 'Cover photo'], ['society', 'Society photo'], ['masterplan', 'Masterplan / layout plan']];
+  for (const t of types) o.push([`${slug(t)}_layout`, `${t} floor plan`]);
+  o.push(['amenity_1', 'Amenity photo 1'], ['amenity_2', 'Amenity photo 2'], ['amenity_3', 'Amenity photo 3'], ['connectivity', 'Connectivity photo']);
+  for (const t of types) for (let i = 1; i <= 3; i++) o.push([`${slug(t)}_photo_${i}`, `${t} home photo ${i}`]);
+  o.push(['thankyou', 'Thank-you photo']); return o;
+}
+function usePicture(file, blob, slot){
+  const im = sheetRows('images') || [['slot','what to put','page','link_or_file']], h = im[0];
+  for (const c of ['slot','link_or_file']) if (!h.includes(c)) h.push(c);
+  const si = h.indexOf('slot'), li = h.indexOf('link_or_file');
+  for (const r of im.slice(1)) if (r[li] && picBase(r[li]) === file) r[li] = null;   /* moved, not copied */
+  if (slot) {
+    for (const r of im.slice(1)) if (r[si] === slot) r[li] = null;   /* replaces what that place had */
+    const key = 'pick_' + file; if (!st.files[key]) st.files[key] = URL.createObjectURL(blob);
+    let r = im.find((r, i) => i && r[si] === slot); if (!r) { r = []; r[si] = slot; im.push(r); } r[li] = 'images/' + key;
+    if (lastImport) lastImport.files[key] = blob;
+  }
+  putSheet('images', im); if (lastImport) lastImport.wb = st.wb; st.txDrawn = false; render();
 }
 function mergePlans(data, files, links, fill){   /* floor plans, carpet areas and masterplan go into the current brochure; fill = also everything else that is still empty */
   const fp = sheetRows('floor_plans') || [['floor_plan_type','bhk','carpet_sqft']], h = fp[0];
@@ -946,14 +979,22 @@ function mergePlans(data, files, links, fill){   /* floor plans, carpet areas an
 }
 function showImport(data, files, mode){
   const miss = r => /NOT FOUND|CHECK|hand/.test(r[1] + ' ' + r[2]);
-  const pics = Object.entries(files).map(([f, b]) => `<figure><img src="${URL.createObjectURL(b)}" alt="">${esc(f.replace(/\.\w+$/, '').replace(/_/g, ' '))}</figure>`).join('');
+  imPics = files;
+  const types = [...new Set([...(st.ctx ? st.ctx.plans.map(p => p.type) : []), ...data.plans.map(p => p.type)])];
+  const choices = slotChoices(types);
+  const pics = Object.entries(files).map(([f, b]) => { const cur = picSlots(f)[0] || '';
+    return `<figure data-f="${esc(f)}"><img src="${URL.createObjectURL(b)}" alt=""><label>Use as<select data-use>${choices.map(([v, l]) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label><button class="lnk" data-dl>Download</button></figure>`; }).join('');
   $('impOut').innerHTML = `<h3 style="margin-top:22px">What we found</h3>
 <div class="btns" style="margin:10px 0">${mode === 'all' ? '<button class="pill" id="impZip">Save import (.zip)</button>' : ''}<button class="pill sec" id="impSee">See the brochure</button>${IM.canSearch() ? '<button class="pill sec" id="impMore">Not happy? Read another website</button>' : ''}</div>
 <p class="hint">Fill in what is marked under Text, and check every picture.${mode === 'all' ? ' Save the .zip to open this import again later with Upload Excel.' : ''}${IM.canSearch() ? ' Not enough? "Read another website" finds other pages about this building and fills in only what is still missing.' : ''}</p>
 <table class="irep"><tr><th>Item</th><th>Value</th><th>Where</th></tr>${data.report.map(r => `<tr class="${miss(r) ? 'miss' : ''}"><td>${esc(r[0])}</td><td>${esc(String(r[1]))}</td><td>${esc(String(r[2]))}</td></tr>`).join('')}</table>
-${pics ? `<h3>Pictures</h3><div class="ipics">${pics}</div>` : ''}`;
+${pics ? `<h3>Pictures</h3><p class="hint">Wrong place? Change "Use as" and the brochure updates. Download keeps a picture on this device.</p><div class="btns" style="margin:6px 0 10px"><button class="pill sec sm" id="impDlAll">Download all pictures (.zip)</button></div><div class="ipics">${pics}</div>` : ''}`;
 }
+let imPics = {};
+$('impOut').addEventListener('change', e => { const sel = e.target.closest('[data-use]'); if (!sel) return; const f = sel.closest('figure').dataset.f; usePicture(f, imPics[f], sel.value); });
 $('impOut').addEventListener('click', async e => {
+  const dl = e.target.closest('[data-dl]'); if (dl) { const f = dl.closest('figure').dataset.f; await save(`${fileStem()}_${f}`, imPics[f]); return; }
+  if (e.target.id === 'impDlAll' && window.JSZip) { const z = new JSZip(); for (const [f, b] of Object.entries(imPics)) z.file(f, b); await save(`${fileStem()}_pictures.zip`, await z.generateAsync({type:'blob'})); return; }
   if (e.target.id === 'impSee') { closeImport(); $('main').scrollIntoView({behavior:'smooth'}); }
   if (e.target.id === 'impMore') {
     const name = $('impName').value.trim() || (st.ctx && st.ctx.s.name) || '', city = $('impCity').value.trim() || (st.ctx && st.ctx.s.city) || '';

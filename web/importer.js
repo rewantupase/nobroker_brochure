@@ -258,6 +258,11 @@ function looksLikePlan(c) {   /* plans: mostly white or pale, little colour */
     sat += s; if (mx > 215 && s * 255 < 40) white++; }
   return sat / n < 0.22 && white / n > 0.40;
 }
+/* share of a crop that is plain white (a picture mostly covered by white shapes, or empty margins) */
+function blankShare(c) { const d = small(c, 100); let w = 0; const n = d.length / 4;
+  for (let i = 0; i < d.length; i += 4) { const mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]); if (mx > 232 && mx - mn < 14) w++; } return w / n; }
+/* a usable picture: not a thin strip or panel, not mostly blank, not the whole page background */
+const goodPic = p => { const r = p.canvas.width / p.canvas.height; return r > 0.38 && r < 2.9 && p.share < 0.93 && blankShare(p.canvas) < 0.62; };
 function ahash(c) { const o = document.createElement('canvas'); o.width = 8; o.height = 8; o.getContext('2d').drawImage(c, 0, 0, 8, 8);
   const d = o.getContext('2d').getImageData(0, 0, 8, 8).data, g = []; for (let i = 0; i < d.length; i += 4) g.push((d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000);
   const m = g.reduce((a, b) => a + b, 0) / 64; return g.map(v => v > m ? 1 : 0); }
@@ -452,12 +457,15 @@ function planPages(pages) {
     if (b.length) out.push([i, b]); });
   return out;
 }
+/* the plan on a plan page: a line drawing if there is one, else the main picture (3D plans and aerial layouts are colourful),
+   else the page itself without its header and footer bands */
 async function pickPlan(doc, i) {
-  const pics = await doc.pictures(i);
-  for (const p of pics) if (p.share >= 0.08 && looksLikePlan(p.canvas)) return [p.canvas, `page ${i + 1}, drawing`];
-  const big = pics.filter(p => p.share >= 0.25);
-  if (!pics.length || !big.length) return [trim((await doc.render(i)).canvas), `page ${i + 1}, whole page (the drawing is line art)`];
-  return [big[0].canvas, `page ${i + 1}, largest picture`];
+  const pics = (await doc.pictures(i)).filter(goodPic);
+  const line = pics.find(p => p.share >= 0.08 && looksLikePlan(p.canvas)); if (line) return [line.canvas, `page ${i + 1}, drawing`];
+  const big = pics.filter(p => p.share >= 0.12).sort((a, b) => b.share - a.share);
+  if (big.length) return [big[0].canvas, `page ${i + 1}, main picture`];
+  const {canvas} = await doc.render(i), cut = Math.round(canvas.height * 0.07);
+  return [trim(crop(canvas, 0, cut, canvas.width, canvas.height - 2 * cut)), `page ${i + 1}, whole page`];
 }
 
 /* ------------------------------------------------------------------ extract */
@@ -482,21 +490,20 @@ async function extract(bytes, name, only, log) {
     if (rooms.length) R.push([`rooms ${bhkLabel(b)}`, rooms.map(r => r.join(' ')).join(', '), 'room size table']);
     if (C.facing) R.push([`facing ${bhkLabel(b)}`, C.facing, 'from the text']); }
   log('Looking for floor plans…');
-  const done = new Set();
-  for (const [i, bhks] of planPages(pages)) {
+  const done = new Set(), planIdx = new Set();   /* pages that show plans: their pictures are never photos */
+  const PP = planPages(pages); PP.forEach(([i]) => planIdx.add(i));
+  for (const [i, bhks] of PP) {
     if (done.has(i)) continue;
     const types = data.plans.filter(p => bhks.includes(p.bhk) && !p.canvas);
     if (!types.length && bhks.length && !data.plans.some(p => p.bhk === bhks[0])) { data.plans.push({type: bhkLabel(bhks[0]), bhk: bhks[0], carpet: '', canvas: null}); types.push(data.plans.at(-1)); }
     if (!types.length) continue;
-    const [c, where] = await pickPlan(doc, i);
+    const [c, where] = await pickPlan(doc, i); used.push(ahash(c));
     for (const p of (bhks.length === 1 ? types.slice(0, 1) : types)) { p.canvas = c; R.push([`floor plan ${p.type}`, `${c.width}×${c.height}`, where]); }
     done.add(i);
   }
   data.plans.forEach(p => { if (!p.canvas) R.push([`floor plan ${p.type}`, 'NOT FOUND', 'add the picture by hand']); });
   const mp = pages.findIndex(t => /master\s*plan|site\s*plan|layout\s*plan|project\s*layout/i.test(t) && !/floor\s*plans?/i.test(t));
-  if (mp >= 0) { log('Masterplan on page ' + (mp + 1)); let [c, where] = await pickPlan(doc, mp);
-    if (!looksLikePlan(c)) { const pics = await doc.pictures(mp); if (pics.length) { c = pics[0].canvas; where = `page ${mp + 1}, largest picture`; } }
-    keep('masterplan', c, where, 'plan'); }
+  if (mp >= 0) { log('Masterplan on page ' + (mp + 1)); planIdx.add(mp); const [c, where] = await pickPlan(doc, mp); keep('masterplan', c, where, 'plan'); }
   else R.push(['picture: masterplan', 'NOT FOUND', 'no page mentions master plan or site plan']);
   if (only === 'plans') return data;
   /* text */
@@ -508,16 +515,16 @@ async function extract(bytes, name, only, log) {
   /* photos */
   log('Picking photos…');
   const early = [];
-  for (let i = 0; i < Math.min(doc.n, 4); i++) for (const p of await doc.pictures(i)) if (p.share >= 0.12 && !looksLikePlan(p.canvas)) early.push({...p, i});
+  for (let i = 0; i < Math.min(doc.n, 4); i++) { if (planIdx.has(i)) continue; for (const p of await doc.pictures(i)) if (p.share >= 0.12 && goodPic(p) && !looksLikePlan(p.canvas)) early.push({...p, i}); }
   early.sort((a, b) => b.share - a.share);
   if (early.length) keep('cover', early[0].canvas, `page ${early[0].i + 1}, largest photo`); else if (doc.n) keep('cover', (await doc.render(0)).canvas, 'page 1');
   const h0 = early.length ? ahash(early[0].canvas) : null, soc = early.slice(1).find(p => !h0 || !same(ahash(p.canvas), h0));
   if (soc) keep('society', soc.canvas, `page ${soc.i + 1}, second photo`);
   const ph = [];
-  for (const [i, t] of pages.entries()) if (/amenit|lifestyle|club\s*house|facilit/i.test(t)) for (const p of await doc.pictures(i)) if (p.share >= 0.04 && !looksLikePlan(p.canvas)) ph.push({...p, i});
+  for (const [i, t] of pages.entries()) if (!planIdx.has(i) && /amenit|lifestyle|club\s*house|facilit/i.test(t)) for (const p of await doc.pictures(i)) if (p.share >= 0.04 && goodPic(p) && !looksLikePlan(p.canvas)) ph.push({...p, i});
   ph.sort((a, b) => b.share - a.share); let n = 0;
   for (const p of ph) { if (n >= 3) break; if (keep(`amenity_${n + 1}`, p.canvas, `page ${p.i + 1}`)) n++; }
-  for (const [i, t] of pages.entries()) if (/location|connectivity|neighbourhood|neighborhood/i.test(t)) { const pics = (await doc.pictures(i)).filter(p => p.share >= 0.06); if (pics.length && keep('connectivity', pics[0].canvas, `page ${i + 1}`)) break; }
+  for (const [i, t] of pages.entries()) if (!planIdx.has(i) && /location|connectivity|neighbourhood|neighborhood/i.test(t)) { const pics = (await doc.pictures(i)).filter(p => p.share >= 0.06 && goodPic(p)); if (pics.length && keep('connectivity', pics[0].canvas, `page ${i + 1}`)) break; }
   return data;
 }
 
