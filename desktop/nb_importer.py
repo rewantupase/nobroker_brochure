@@ -179,6 +179,9 @@ def api_http():
     if not re.match(r"^https?://", url) or method not in ("GET", "POST"): return "only http(s) GET/POST", 400
     try:
         s = IB._http()
+        host = re.sub(r"^https?://([^/:]+).*$", r"\1", url)
+        if host.endswith("openstreetmap.org") or "overpass" in host or host.endswith("project-osrm.org"):
+            s.headers["User-Agent"] = f"NoBrokerBrochure/{VERSION} (Windows app; society brochure connectivity)"   # OpenStreetMap services ask apps to name themselves
         kw = {"timeout": 45, "stream": True, "allow_redirects": True}
         r = s.post(url, data=j.get("body", "").encode("utf-8"), headers={"Content-Type": j.get("type") or "application/x-www-form-urlencoded"}, **kw) if method == "POST" else s.get(url, **kw)
         buf = bytearray()

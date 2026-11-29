@@ -156,6 +156,7 @@ main{overflow:auto;background:var(--surface);position:relative}
 .ires{flex-wrap:wrap}.ires>div:first-child{flex:1;min-width:0}.ires .iact{display:flex;gap:8px;flex:none}
 .iprev{flex-basis:100%;min-width:0}.ithumbs{display:flex;gap:8px;overflow-x:auto;padding:6px 0 4px;-webkit-overflow-scrolling:touch}
 .ithumbs img{height:200px;width:auto;flex:none;border:2px solid var(--line);border-radius:8px;background:#fff}
+.itag{font-style:normal;font:800 11px/1 var(--f);text-transform:uppercase;background:var(--ink);color:var(--paper);border-radius:999px;padding:3px 8px;vertical-align:2px}
 .imeta{margin:6px 0 0;font:600 14px/1.4 var(--f);color:var(--muted)}.imeta .ok{color:var(--teal)}.imeta .bad,.bad{color:#c4002b}.ires b{display:block;overflow-wrap:anywhere}.ires span{display:block;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
 .irep{width:100%;border-collapse:collapse;font:500 14px/1.35 var(--f);border:2px solid var(--line);margin:10px 0}
 .irep td,.irep th{padding:7px 10px;border-bottom:1px solid #ddd;text-align:left;vertical-align:top}.irep th{text-transform:uppercase;font-size:12.5px;background:var(--surface)}
@@ -546,7 +547,8 @@ function drawText(open){
 ${hl.map((h, i) => `<div class="two"><input aria-label="Number ${i+1}" data-hl="${i}" data-c="0" value="${esc(h[0])}" placeholder="14"><input aria-label="Label ${i+1}" data-hl="${i}" data-c="1" value="${esc(h[1])}" placeholder="acres of land"></div>`).join('')}</details>
 <details><summary>Amenities</summary><div class="hint">A group name (like Sports) and its amenities, one per line. The first group sits next to photo 1, the rest in the second row.</div>
 ${am.map((g, i) => `<label for="am${i}">Group ${i+1}</label><input id="am${i}" data-am="${i}" data-c="cat" value="${esc(g.cat)}" placeholder="Sports"><textarea aria-label="Group ${i+1} amenities" data-am="${i}" data-c="items" placeholder="Tennis courts&#10;Swimming pool">${esc(g.items)}</textarea>`).join('')}</details>
-<details><summary>Connectivity</summary><div class="hint">Time and place, like 5 min / Viviana Mall.</div>
+<details${op('cb')}><summary>Connectivity</summary><div class="hint">Time and place, like 5 min / Viviana Mall.</div>
+<button class="pill sec full" id="mapFill" style="margin:10px 0 4px">Fill from map (OpenStreetMap)</button><div class="hint" id="mapMsg">Finds the nearest metro and railway stations, schools, hospitals, malls and the airport around the society's address, with driving times. Map data © OpenStreetMap contributors.</div>
 ${cb.map((c, i) => `<div class="two"><input aria-label="Time ${i+1}" data-cb="${i}" data-c="time" value="${esc(c.time)}" placeholder="5 min"><input aria-label="Place ${i+1}" data-cb="${i}" data-c="name" value="${esc(c.name)}" placeholder="Viviana Mall"></div>`).join('')}</details>
 <details${op('nb')}><summary>Similar societies</summary><div class="hint">Every card shows 2 and 3 BHK. Tap a BHK to add or remove it (up to 3 per card). Leave the name empty to drop a card.</div>
 <div class="bk"><span>All cards:</span>${BHKS.map(b => `<button class="lnk${nb.filter(n => n.name).every(n => n.on.includes(b)) ? ' on' : ''}" data-nball="${b}">${b} BHK</button>`).join('')}</div>
@@ -573,6 +575,15 @@ $('tx').addEventListener('input', e => {
   else return;
   clearTimeout(timer); timer = setTimeout(render, 350);
 });
+async function mapFill(btn){
+  const x = st.ctx.s; btn.disabled = true; $('mapMsg').textContent = 'Looking up the society on OpenStreetMap…';
+  try {
+    const r = await IM.osmNearby({name: x.name, address: x.address, locality: x.locality, city: x.city}, m => { $('mapMsg').textContent = m; });
+    /* nearest of each kind first, then the next nearest, 6 rows */
+    const first = [], more = []; const seen = new Set(); r.rows.forEach(row => (seen.has(row[0]) ? more : first).push(row) && seen.add(row[0]));
+    st.edits.cb = [...first, ...more].slice(0, 6).map(([c, name, time]) => ({name, time})); redraw('cb');
+  } catch (e) { $('mapMsg').textContent = e.message; btn.disabled = false; }
+}
 const redraw = open => { st.txDrawn = false; st.txOpen = open; render(); };
 $('tx').addEventListener('click', e => {
   const t = e.target, E = st.edits;
@@ -586,6 +597,7 @@ $('tx').addEventListener('click', e => {
   else if (t.dataset.nball) { const b = +t.dataset.nball, cards = st._nb.filter(n => n.name), all = cards.every(n => n.on.includes(b));
     cards.forEach(n => { if (all) n.on = n.on.filter(x => x !== b); else if (!n.on.includes(b)) n.on = n.on.length < 3 ? [...n.on, b] : [...n.on.slice(1), b]; });
     st.edits.nb = st._nb; redraw('nb'); }
+  else if (t.id === 'mapFill') { mapFill(t); }
   else if (t.dataset.undel) { E.hide = E.hide.filter(x => x !== t.dataset.undel); redraw('p:' + t.dataset.undel); }
 });
 
@@ -778,49 +790,78 @@ $('impGo').addEventListener('click', async () => {
   if (!imStart()) return; $('impRes').innerHTML = '<p class="hint">Searching…</p>';
   try {
     const c = await IM.findCandidates(name, city, imLog);
-    $('impRes').innerHTML = c.length ? `<p class="hint">Brochure PDFs found for ${esc(name)}. Tap Preview to see the first pages, then Import the right one.</p>` + c.map((x, i) => `<div class="ires" data-row="${i}"><div><b>${esc(safeDecode(x.url.split('/').pop().split('?')[0]).slice(0, 80) || x.url)}</b><span>${esc(x.url)}</span></div><span class="iact"><button class="pill sec sm" data-prev="${i}">Preview</button><button class="pill sm" data-imp="${i}">Import</button></span><div class="iprev" hidden></div></div>`).join('')
-      : '<p class="hint">No brochure PDF found. Try another spelling, add the city, or paste a link.</p>';
-    $('impRes').dataset.c = JSON.stringify(c.map(x => x.url));
+    showCands(c, name, false);
+
   } catch (e) { $('impRes').innerHTML = `<p class="err">${esc(e.message)}</p>`; }
   imBusy = false;
 });
 const safeDecode = t => { try { return decodeURIComponent(t); } catch { return t; } };
-const imCache = new Map();   /* address -> PDF bytes, so Preview then Import downloads once */
-async function imBytes(url, name){ if (!imCache.has(url)) imCache.set(url, (await IM.download(url, name, imLog)).bytes); return imCache.get(url); }
+let imFill = false;   /* true: the list is "another website" for the current brochure: fill only what is missing */
+const imHosts = new Set();
+function showCands(c, name, fill){
+  imFill = fill;
+  const row = (x, i) => `<div class="ires" data-row="${i}"><div><b>${x.web ? '<i class="itag">Web page</i> ' : ''}${esc(x.web ? (x.title || x.url).slice(0, 90) : safeDecode(x.url.split('/').pop().split('?')[0]).slice(0, 80) || x.url)}</b><span>${esc(x.url)}</span></div>
+<span class="iact"><button class="pill sec sm" data-prev="${i}">Preview</button><button class="pill sm" data-imp="${i}">${x.web ? 'Read' : 'Import'}</button></span><div class="iprev" hidden></div></div>`;
+  $('impRes').innerHTML = c.length ? `<p class="hint">${fill ? `Other websites about ${esc(name)}. Reading one fills in only what your brochure is still missing.` : `Found for ${esc(name)}: brochure PDFs first, then web pages. Tap Preview to have a look, then Import or Read.`}</p>` + c.map(row).join('')
+    : `<p class="hint">${fill ? 'No other websites found. Try another spelling of the name, or paste a link.' : 'No brochure found. Try another spelling, add the city, or paste a link.'}</p>`;
+  $('impRes').dataset.c = JSON.stringify(c);
+}
 function glanceHTML(g, withName){
   const mb = (g.size / 1048576).toFixed(1), m = g.match === null ? '' : g.match >= 0.6 ? `<b class="ok">Name found (${Math.round(g.match * 100)}%)</b>` : `<b class="bad">Name barely mentioned (${Math.round(g.match * 100)}%): maybe another building</b>`;
   return `<div class="ithumbs">${g.thumbs.map((t, i) => `<img src="${t}" alt="Page ${i + 1}">`).join('')}</div>
 <p class="imeta">${g.pages} pages · ${mb} MB${withName && m ? ' · ' + m : ''}${g.plans ? ' · mentions floor plans / BHK' : ' · <b class="bad">no floor plans mentioned</b>'}${g.scanned ? ' · <b class="bad">looks scanned: little text can be read</b>' : ''}</p>`;
 }
 $('impRes').addEventListener('click', async e => {
-  const urls = JSON.parse($('impRes').dataset.c || '[]'), name = $('impName').value.trim();
-  const b = e.target.closest('[data-imp]'); if (b) { const u = urls[+b.dataset.imp]; if (u) importFrom({url: u, name}); return; }
+  const cands = JSON.parse($('impRes').dataset.c || '[]'), name = $('impName').value.trim();
+  const b = e.target.closest('[data-imp]'); if (b) { const x = cands[+b.dataset.imp]; if (x) importFrom({url: x.url, name, fill: imFill}); return; }
   const pv = e.target.closest('[data-prev]'); if (!pv || pv.disabled) return;
-  const row = pv.closest('.ires'), box = row.querySelector('.iprev'), u = urls[+pv.dataset.prev];
+  const row = pv.closest('.ires'), box = row.querySelector('.iprev'), x = cands[+pv.dataset.prev];
   if (!box.hidden && box.dataset.done) { box.hidden = true; pv.textContent = 'Preview'; return; }
-  box.hidden = false; pv.disabled = true; box.innerHTML = '<p class="imeta">Downloading…</p>';
-  try { const bytes = await imBytes(u, name); box.innerHTML = '<p class="imeta">Reading the first pages…</p>'; box.innerHTML = glanceHTML(await IM.glance(bytes, name), true); box.dataset.done = '1'; pv.textContent = 'Hide'; }
-  catch (err) { box.innerHTML = `<p class="imeta bad">${esc(err.message)}</p>`; }
+  box.hidden = false; pv.disabled = true; box.innerHTML = '<p class="imeta">Opening…</p>';
+  try {
+    const src = await imSource(x.url, name);
+    if (src.kind === 'pdf') { box.innerHTML = '<p class="imeta">Reading the first pages…</p>'; box.innerHTML = glanceHTML(await IM.glance(src.bytes, name), true); }
+    else { const g = await IM.glanceWeb(src.url);
+      box.innerHTML = `${g.thumb ? `<div class="ithumbs"><img src="${g.thumb}" alt=""></div>` : ''}<p class="imeta"><b>${esc(g.title)}</b><br>${esc(g.description)}<br>Web page · ${g.pictures} pictures${g.pdfs ? ` · ${g.pdfs} PDF links` : ''}</p>`; }
+    box.dataset.done = '1'; pv.textContent = 'Hide';
+  } catch (err) { box.innerHTML = `<p class="imeta bad">${esc(err.message)}</p>`; }
   pv.disabled = false;
 });
-$('impUrlGo').addEventListener('click', () => { const u = $('impUrl').value.trim(); if (!/^https?:\/\//.test(u)) return $('impUrl').focus(); importFrom({url: u, name: $('impName').value.trim()}); });
-$('impFile').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (f) importFrom({bytes: new Uint8Array(await f.arrayBuffer()), name: $('impName').value.trim(), file: f.name}); });
+const imSrcCache = new Map();   /* address -> {kind:'pdf', bytes} or {kind:'web', html}: Preview then Import downloads once */
+async function imSource(url, name){ if (!imSrcCache.has(url)) imSrcCache.set(url, await IM.fetchSource(url, name, imLog)); return imSrcCache.get(url); }
 
-async function importFrom({url, bytes, name, file}){
+async function importFrom({url, bytes, name, file, fill}){
   if (!imStart()) return;
-  const mode = imMode();
+  const mode = fill ? 'fill' : imMode();
   try {
-    if (!bytes) { imLog('Downloading ' + url);
-      try { bytes = await imBytes(url, name); }
-      catch (e) { throw new Error(IM.canSearch() ? e.message : `${e.message} Browsers often block downloads from other sites: download the PDF and choose it under "PDF file", or use the Android app.`); } }
-    imLog(`PDF: ${(bytes.length / 1048576).toFixed(1)} MB`);
-    const data = await IM.extract(bytes, name || (file || '').replace(/\.pdf$/i, '').replace(/[_-]+/g, ' '), mode, imLog);
+    let src = bytes ? {kind: 'pdf', bytes} : null;
+    if (!src) { imLog('Opening ' + url);
+      try { src = await imSource(url, name); }
+      catch (e) { throw new Error(IM.canSearch() ? e.message : `${e.message} Browsers often block other sites: download the PDF and choose it under "PDF file", or use the Android or Windows app.`); } }
+    if (src.url || url) try { imHosts.add(new URL(src.url || url).host); } catch { /* no host */ }
+    const nm = name || (file || '').replace(/\.pdf$/i, '').replace(/[_-]+/g, ' '), only = mode === 'plans' ? 'plans' : 'all';
+    let data;
+    if (src.kind === 'pdf') { imLog(`PDF: ${(src.bytes.length / 1048576).toFixed(1)} MB`); data = await IM.extract(src.bytes, nm, only, imLog); }
+    else { imLog('No PDF here: reading the web page'); data = await IM.extractWeb(src, nm, only, imLog); }
+    if (only === 'all' && data.location.length < 4) await mapConnectivity(data);
     const {files, links} = await IM.images(data);
-    if (mode === 'plans') mergePlans(data, files, links); else newFromImport(data, files, links);
-    imLog('Done.'); showImport(data, files);
-    try { const g = await IM.glance(bytes, name, 8, 130); $('impOut').insertAdjacentHTML('afterbegin', `<h3 style="margin-top:22px">The brochure</h3>${glanceHTML(g, !!name)}`); } catch { /* the preview is optional */ }
+    if (mode === 'all') newFromImport(data, files, links); else mergePlans(data, files, links, mode === 'fill');
+    imLog('Done.'); showImport(data, files, mode);
+    if (src.kind === 'pdf') try { const g = await IM.glance(src.bytes, nm, 8, 130); $('impOut').insertAdjacentHTML('afterbegin', `<h3 style="margin-top:22px">The brochure</h3>${glanceHTML(g, !!nm)}`); } catch { /* the preview is optional */ }
   } catch (e) { imLog('Did not work: ' + e.message); $('impOut').innerHTML = `<p class="err">${esc(e.message)}</p>`; }
   imBusy = false;
+}
+/* few places with times in the brochure: add the nearest ones from OpenStreetMap */
+async function mapConnectivity(data){
+  const f = data.facts || {};
+  try {
+    imLog('Few places with times found: looking them up on OpenStreetMap…');
+    const r = await IM.osmNearby({name: data.name, address: f.address, locality: f.locality, city: f.city || $('impCity').value.trim(), geo: data.geo}, imLog);
+    const have = new Set(data.location.map(l => l[0]));
+    const add = r.rows.filter(x => !have.has(x[0]) || data.location.length < 2).map(x => x.slice(0, 3));
+    data.location.push(...add);
+    data.report.push(['connectivity (map)', `${add.length} places from OpenStreetMap`, r.timed ? 'driving times, with a city-traffic allowance' : 'times estimated from distance']);
+  } catch (e) { data.report.push(['connectivity (map)', 'NOT FOUND', e.message]); }
 }
 let lastImport = null;
 function newFromImport(data, files, links){
@@ -828,7 +869,7 @@ function newFromImport(data, files, links){
   const wb = IM.workbook(data, links); lastImport = {wb, files, name: data.name};
   loadWorkbook(XLSX.write(wb, {type:'array', bookType:'xlsx'}), (data.name || 'imported') + '.xlsx', '');
 }
-function mergePlans(data, files, links){   /* only floor plans, carpet areas and masterplan go into the current brochure */
+function mergePlans(data, files, links, fill){   /* floor plans, carpet areas and masterplan go into the current brochure; fill = also everything else that is still empty */
   const fp = sheetRows('floor_plans') || [['floor_plan_type','bhk','carpet_sqft']], h = fp[0];
   for (const c of ['floor_plan_type','bhk','carpet_sqft']) if (!h.includes(c)) h.push(c);
   const im = sheetRows('images') || [['slot','what to put','page','link_or_file']], ih = im[0]; for (const c of ['slot','link_or_file']) if (!ih.includes(c)) ih.push(c);
@@ -845,19 +886,43 @@ function mergePlans(data, files, links){   /* only floor plans, carpet areas and
     }
   }
   if (links.masterplan) setImg('masterplan', links.masterplan.replace('images/', ''));
+  if (fill) {
+    const f = data.facts || {}, so = sheetRows('society') || [['key','value']], ki = so[0].indexOf('key'), vi = so[0].indexOf('value');
+    for (const [k, v] of [['developer', f.developer], ['locality', f.locality], ['city', f.city], ['tagline', f.tagline], ['about_society', f.about], ['address', f.address], ['rera', f.rera]]) {
+      if (!v) continue; let r = so.find((r, i) => i && r[ki] === k);
+      if (!r) { r = []; r[ki] = k; so.push(r); }
+      if (r[vi] === null || r[vi] === undefined || String(r[vi]).trim() === '') { r[vi] = v; imLog(`${k}: added`); }
+    }
+    putSheet('society', so);
+    const rowsOf = n => (sheetRows(n) || [[]]).slice(1).filter(r => r.some(v => v !== null && v !== ''));
+    if (!rowsOf('highlights').length && data.highlights.length) { putSheet('highlights', [['value','label'], ...data.highlights]); imLog('key numbers: added'); }
+    if (!rowsOf('amenities').length && data.amenities.length) { putSheet('amenities', [['name','category'], ...data.amenities]); imLog('amenities: added'); }
+    const loc = rowsOf('location');
+    if (loc.length < 4 && data.location.length) { const names = new Set(loc.map(r => String(r[1]).toLowerCase())); const add = data.location.filter(l => !names.has(l[1].toLowerCase()));
+      putSheet('location', [['category','name','time'], ...loc, ...add]); imLog(`connectivity: ${add.length} places added`); }
+    for (const slot of ['cover', 'society', 'amenity_1', 'amenity_2', 'amenity_3', 'connectivity']) if (links[slot]) setImg(slot, links[slot].replace('images/', ''));
+  }
   putSheet('floor_plans', fp); putSheet('images', im); st.txDrawn = false; render();
 }
-function showImport(data, files){
+function showImport(data, files, mode){
   const miss = r => /NOT FOUND|CHECK|hand/.test(r[1] + ' ' + r[2]);
   const pics = Object.entries(files).map(([f, b]) => `<figure><img src="${URL.createObjectURL(b)}" alt="">${esc(f.replace(/\.\w+$/, '').replace(/_/g, ' '))}</figure>`).join('');
   $('impOut').innerHTML = `<h3 style="margin-top:22px">What we found</h3>
-<div class="btns" style="margin:10px 0">${imMode() === 'all' ? '<button class="pill" id="impZip">Save import (.zip)</button>' : ''}<button class="pill sec" id="impSee">See the brochure</button></div>
-<p class="hint">Fill in what is marked under Text, and check every picture. ${imMode() === 'all' ? 'Save the .zip to open this import again later with Upload Excel.' : ''}</p>
+<div class="btns" style="margin:10px 0">${mode === 'all' ? '<button class="pill" id="impZip">Save import (.zip)</button>' : ''}<button class="pill sec" id="impSee">See the brochure</button>${IM.canSearch() ? '<button class="pill sec" id="impMore">Not happy? Read another website</button>' : ''}</div>
+<p class="hint">Fill in what is marked under Text, and check every picture.${mode === 'all' ? ' Save the .zip to open this import again later with Upload Excel.' : ''}${IM.canSearch() ? ' Not enough? "Read another website" finds other pages about this building and fills in only what is still missing.' : ''}</p>
 <table class="irep"><tr><th>Item</th><th>Value</th><th>Where</th></tr>${data.report.map(r => `<tr class="${miss(r) ? 'miss' : ''}"><td>${esc(r[0])}</td><td>${esc(String(r[1]))}</td><td>${esc(String(r[2]))}</td></tr>`).join('')}</table>
 ${pics ? `<h3>Pictures</h3><div class="ipics">${pics}</div>` : ''}`;
 }
 $('impOut').addEventListener('click', async e => {
   if (e.target.id === 'impSee') { closeImport(); $('main').scrollIntoView({behavior:'smooth'}); }
+  if (e.target.id === 'impMore') {
+    const name = $('impName').value.trim() || (st.ctx && st.ctx.s.name) || '', city = $('impCity').value.trim() || (st.ctx && st.ctx.s.city) || '';
+    if (!name) { $('impName').focus(); return; }
+    e.target.disabled = true; $('impRes').innerHTML = '<p class="hint">Looking for other websites…</p>'; $('impRes').scrollIntoView({behavior:'smooth', block:'start'});
+    try { showCands(await IM.findCandidates(name, city, imLog, {web: true, exclude: [...imHosts]}), name, true); }
+    catch (err) { $('impRes').innerHTML = `<p class="err">${esc(err.message)}</p>`; }
+    e.target.disabled = false;
+  }
   if (e.target.id === 'impZip' && lastImport && window.JSZip) {
     const z = new JSZip(), stem = (lastImport.name || 'society').replace(/[^A-Za-z0-9]+/g, '_');
     z.file(stem + '.xlsx', XLSX.write(lastImport.wb, {type:'array', bookType:'xlsx'}));

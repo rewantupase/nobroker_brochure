@@ -98,25 +98,33 @@ function pdfLinks(html, base, name, max = 6) {
 }
 
 /* search -> candidate PDF links (direct PDFs, or PDFs linked from result pages) */
-async function findCandidates(name, city, log) {
-  const seen = new Map(); let provider = '';
-  for (const q of [`${name} ${city} brochure pdf`.trim(), `${name} ${city} floor plan brochure filetype:pdf`.trim()]) {
-    try { const r = await searchWeb(q); provider = r.provider; r.results.forEach(x => { if (!seen.has(x.url)) seen.set(x.url, x); }); }
+/* brochure PDFs first, then web pages about the building (read when there is no PDF).
+   opts.exclude: hosts already read (for "Read another website"); opts.web: look for web pages only */
+async function findCandidates(name, city, log, opts = {}) {
+  const seen = new Map(), skip = new Set(opts.exclude || []); let provider = '';
+  const queries = opts.web ? [`${name} ${city}`.trim(), `${name} ${city} amenities floor plan`.trim()] : [`${name} ${city} brochure pdf`.trim(), `${name} ${city} floor plan brochure filetype:pdf`.trim()];
+  for (const q of queries) {
+    try { const r = await searchWeb(q); provider = r.provider; r.results.forEach(x => { let h = ''; try { h = new URL(x.url).host; } catch { return; } if (!skip.has(h) && !seen.has(x.url)) seen.set(x.url, x); }); }
     catch (e) { if (!seen.size) throw e; break; }
-    if ([...seen.values()].filter(x => /\.pdf(\?|$)/i.test(x.url)).length >= 3) break;   /* enough brochures: skip the second search */
+    if ([...seen.values()].filter(x => opts.web || /\.pdf(\?|$)/i.test(x.url)).length >= (opts.web ? 6 : 3)) break;   /* enough: skip the second search */
   }
   const ranked = [...seen.values()].sort((a, b) => score(b, name) - score(a, name));
   log(`Search (${provider}): ${ranked.length} results`);
-  const cands = [];
+  const cands = [], pages = [], tk = tokens(name);
+  const SOCIAL = /\b(youtube|youtu\.be|facebook|instagram|twitter|x\.com|linkedin|pinterest|wikipedia|quora|reddit)\./i;
   for (const r of ranked.slice(0, 10)) {
-    if (r.url.toLowerCase().split('?')[0].endsWith('.pdf')) cands.push({url: r.url, title: r.title});
-    else if (cands.length < 8) {
+    if (r.url.toLowerCase().split('?')[0].endsWith('.pdf')) { if (!opts.web) cands.push({url: r.url, title: r.title}); continue; }
+    if (SOCIAL.test(r.url)) continue;
+    const hits = tk.filter(k => (r.url + ' ' + r.title).toLowerCase().includes(k)).length;
+    if (hits >= Math.ceil(tk.length / 2)) pages.push({url: r.url, title: r.title, web: true});
+    if (!opts.web && cands.length < 8) {
       try { const p = await http(r.url); if (/html/i.test(p.type)) pdfLinks(text(p), p.url, name, 3).forEach(u => cands.push({url: u, title: r.title})); } catch { /* skip */ }
     }
     if (cands.length >= 8) break;
   }
   const uniq = new Map(); cands.forEach(c => { if (!uniq.has(c.url)) uniq.set(c.url, c); });
-  return [...uniq.values()].sort((a, b) => score(b, name) - score(a, name)).slice(0, 8);
+  const pdfs = [...uniq.values()].sort((a, b) => score(b, name) - score(a, name)).slice(0, 8);
+  return [...pdfs, ...pages.filter(p => !uniq.has(p.url)).slice(0, opts.web ? 8 : 4)];
 }
 
 /* download one address: a PDF, or a page whose PDF links are tried */
@@ -527,5 +535,187 @@ async function glance(bytes, name, n = 4, width = 170) {
   return {pages: doc.n, size: bytes.length, thumbs, match, plans, scanned};
 }
 
-root.NBImport = {glance, canSearch, findCandidates, download, extract, images, workbook, tokens, slug};
+/* ================================================================== builder project WEB PAGES (when there is no PDF) */
+const SKIPTAG = /^(SCRIPT|STYLE|NOSCRIPT|SVG|IFRAME|FORM|BUTTON|SELECT|OPTION|TEMPLATE|CANVAS|VIDEO|AUDIO)$/;
+const BLOCK = /^(P|DIV|SECTION|ARTICLE|LI|UL|OL|H[1-6]|TR|TABLE|TBODY|THEAD|BR|HEADER|FOOTER|MAIN|ASIDE|DT|DD|DL|FIGURE|FIGCAPTION|BLOCKQUOTE|NAV)$/;
+/* page text with the same shape as a PDF page: lines, table cells as tabs, a blank line after paragraphs and headings */
+function htmlText(doc) {
+  const out = [];
+  const walk = n => {
+    if (n.nodeType === 3) { out.push(n.nodeValue.replace(/\s+/g, ' ')); return; }
+    if (n.nodeType !== 1 || SKIPTAG.test(n.tagName) || n.getAttribute('aria-hidden') === 'true' || /display:\s*none/i.test(n.getAttribute('style') || '')) return;
+    const t = n.tagName, cell = t === 'TD' || t === 'TH';
+    if (cell) out.push('\t'); else if (BLOCK.test(t)) out.push('\n');
+    for (const c of n.childNodes) walk(c);
+    if (/^(P|H[1-6]|SECTION|ARTICLE)$/.test(t)) out.push('\n\n'); else if (BLOCK.test(t)) out.push('\n');
+  };
+  walk(doc.body || doc.documentElement);
+  return out.join('').split('\n').map(l => l.split('\t').map(c => c.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\t')).join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n';
+}
+function meta(doc, k) { const m = doc.querySelector(`meta[property="${k}"], meta[name="${k}"]`); return m ? (m.getAttribute('content') || '').trim() : ''; }
+function jsonLd(doc) {   /* schema.org data many builder sites carry: name, address, geo position, description */
+  const out = {};
+  const visit = o => { if (!o || typeof o !== 'object') return; if (Array.isArray(o)) { o.forEach(visit); return; }
+    if (o['@graph']) visit(o['@graph']);
+    const a = o.address; if (a && typeof a === 'object' && !out.address) out.address = [a.streetAddress, a.addressLocality, a.addressRegion, a.postalCode].filter(Boolean).join(', ');
+    if (a && typeof a === 'object' && a.addressLocality && !out.locality) out.locality = a.addressLocality;
+    const g = o.geo; if (g && g.latitude && !out.geo) out.geo = {lat: +g.latitude, lon: +g.longitude};
+    if (o.latitude && o.longitude && !out.geo) out.geo = {lat: +o.latitude, lon: +o.longitude};
+    if (/Residence|Apartment|Place|Product|Accommodation|RealEstate/i.test(String(o['@type'])) && o.name && !out.name) out.name = o.name;
+    if (o.description && !out.description && String(o.description).length > 80) out.description = String(o.description); };
+  doc.querySelectorAll('script[type="application/ld+json"]').forEach(s => { try { visit(JSON.parse(s.textContent)); } catch { /* bad json */ } });
+  return out;
+}
+const BADIMG = /logo|icon|sprite|favicon|whatsapp|facebook|twitter|instagram|linkedin|youtube|badge|flag|arrow|loader|spinner|placeholder|blank|pixel|tracking|qr[-_]?code|rera[-_]?logo|\.svg(\?|$)|\.gif(\?|$)/i;
+function pageImages(doc, base) {
+  const out = new Map(), add = (u, alt, w = 0) => { if (!u || /^data:/.test(u)) return; try { u = new URL(u.trim(), base).href; } catch { return; }
+    if (BADIMG.test(u) || BADIMG.test(alt || '') || !/\.(jpe?g|png|webp)(\?|$)|\/image|\/img|\/media|\/uploads|\/wp-content/i.test(u)) return;
+    const o = out.get(u); if (!o) out.set(u, {url: u, alt: alt || '', w}); else if (alt && !o.alt) o.alt = alt; };
+  const og = meta(doc, 'og:image'); if (og) add(og, 'cover og', 9999);
+  doc.querySelectorAll('img, source').forEach(im => {
+    const anc = im.closest('[class]'), alt = (im.getAttribute('alt') || im.getAttribute('title') || '') + ' ' + (anc ? anc.getAttribute('class') || '' : '');
+    const ss = im.getAttribute('srcset') || im.getAttribute('data-srcset');
+    if (ss) { const best = ss.split(',').map(x => x.trim().split(/\s+/)).sort((a, b) => parseInt(b[1] || 0) - parseInt(a[1] || 0))[0]; if (best) add(best[0], alt, parseInt(best[1] || 0)); }
+    for (const k of ['data-src', 'data-lazy-src', 'data-original', 'data-large', 'src']) { const v = im.getAttribute(k); if (v) { add(v, alt, +im.getAttribute('width') || 0); break; } }
+  });
+  doc.querySelectorAll('a[href]').forEach(a => { const h = a.getAttribute('href'); if (/\.(jpe?g|png|webp)(\?|$)/i.test(h)) add(h, a.getAttribute('title') || a.textContent, 1); });
+  doc.querySelectorAll('[style*="background"]').forEach(el => { const m = (el.getAttribute('style') || '').match(/url\(['"]?([^'")]+)['"]?\)/); if (m) add(m[1], el.getAttribute('class') || ''); });
+  return [...out.values()];
+}
+const imgKind = im => { const t = (im.url + ' ' + im.alt).toLowerCase();
+  if (/master[-_ ]?plan|site[-_ ]?plan|layout[-_ ]?plan|masterplan|siteplan/.test(t)) return 'master';
+  if (/floor[-_ ]?plan|unit[-_ ]?plan|typical|\d\s*-?\s*bhk|carpet/.test(t)) return 'plan';
+  if (/amenit|club|pool|gym|garden|lounge|play|court|lobby|yoga|deck|spa/.test(t)) return 'amenity';
+  if (/location|map/.test(t)) return 'map';
+  return 'photo'; };
+async function loadPicture(url) {
+  const r = await http(url); if (r.status >= 400 || r.bytes.length < 3000) throw new Error('bad image');
+  const type = /png/i.test(r.type) || /\.png/i.test(url) ? 'image/png' : /webp/i.test(r.type) || /\.webp/i.test(url) ? 'image/webp' : 'image/jpeg';
+  const bmp = await createImageBitmap(new Blob([r.bytes], {type}));
+  const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height; c.getContext('2d').drawImage(bmp, 0, 0); return c;
+}
+/* fetch an address: a PDF (bytes) or a web page (html) */
+async function fetchSource(url, name, log) {
+  const r = await http(url);
+  const isPdf = b => b.length > 4 && b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46;
+  if (isPdf(r.bytes)) return {kind: 'pdf', bytes: r.bytes, url: r.url};
+  const html = text(r);
+  if (!(/html/i.test(r.type) || /<html|<body|<div/i.test(html.slice(0, 5000)))) throw new Error('That address is neither a PDF nor a web page.');
+  for (const u of pdfLinks(html, r.url, name || 'brochure')) {
+    log('Brochure link on the page: ' + u);
+    try { const p = await http(u); if (isPdf(p.bytes)) return {kind: 'pdf', bytes: p.bytes, url: p.url}; } catch { /* next */ }
+  }
+  return {kind: 'web', html, url: r.url};
+}
+const SUBPAGE = /amenit|feature|facilit|floor|plan|layout|configur|location|connectiv|neighbo|gallery|specification|overview|about|highlight|price/i;
+async function extractWeb(src, name, only, log) {
+  const R = [], first = new DOMParser().parseFromString(src.html, 'text/html'), host = new URL(src.url).host;
+  const docs = [{doc: first, url: src.url}];
+  /* read up to 5 more pages of the same site: amenities, floor plans, location, gallery... */
+  const links = [...new Set([...first.querySelectorAll('a[href]')].map(a => { try { const u = new URL(a.getAttribute('href'), src.url); u.hash = '';
+    return u.host === host && u.href !== src.url && (SUBPAGE.test(u.pathname) || SUBPAGE.test(a.textContent)) && !/\.(pdf|jpe?g|png|zip)(\?|$)/i.test(u.pathname) ? u.href : ''; } catch { return ''; } }).filter(Boolean))].slice(0, 5);
+  for (const u of links) { try { log('Reading ' + u); const r = await http(u); if (/html/i.test(r.type) || /<html/i.test(text(r).slice(0, 3000))) docs.push({doc: new DOMParser().parseFromString(text(r), 'text/html'), url: r.url}); } catch { /* skip */ } }
+  const pages = docs.map(d => htmlText(d.doc)), ld = jsonLd(first);
+  const title = (ld.name || meta(first, 'og:title') || (first.querySelector('h1') || {}).textContent || first.title || '').replace(/\s*[|–—-]\s*[^|–—-]*$/, '').trim();
+  name = name || title;
+  const tk = tokens(name), all = pages.join(' ').toLowerCase(), rel = tk.length ? tk.filter(k => all.includes(k)).length / tk.length : 1;
+  R.push(['source', `web page${docs.length > 1 ? `s (${docs.length})` : ''}`, src.url]);
+  R.push(['name check', `${Math.round(rel * 100)}% of the name's words found`, rel >= 0.6 ? 'looks right' : 'CHECK: this may be another building']);
+  const data = {name, plans: [], images: {}, amenities: [], location: [], highlights: [], facts: {}, report: R, pages: docs.length, geo: ld.geo || null};
+  const cfg = findConfigs(pages);
+  for (const b of Object.keys(cfg).map(Number).sort((a, c) => a - c)) { const C = cfg[b], ar = C.areas, mn = Math.round(Math.min(...ar)), mx = Math.round(Math.max(...ar));
+    data.plans.push({type: bhkLabel(b), bhk: b, carpet: ar.length ? (mn !== mx ? `${mn}-${mx}` : `${mn}`) : '', canvas: null, rooms: C.rooms, facing: C.facing, vastu: C.facing ? `${C.facing} facing.` : ''});
+    R.push([`layout ${bhkLabel(b)}`, ar.length ? `carpet ${data.plans.at(-1).carpet} sq ft` : 'no carpet area found', 'web page text']); }
+  /* pictures */
+  let imgs = []; docs.forEach(d => pageImages(d.doc, d.url).forEach(im => { if (!imgs.some(x => x.url === im.url)) imgs.push(im); }));
+  const order = {master: 0, plan: 1, amenity: 3, photo: 2, map: 4};
+  imgs = imgs.map(im => ({...im, kind: imgKind(im)})).sort((a, b) => (b.alt.includes('cover og') - a.alt.includes('cover og')) || order[a.kind] - order[b.kind]).slice(0, only === 'plans' ? 14 : 26);
+  log(`Downloading ${imgs.length} pictures…`);
+  const got = [];
+  for (const im of imgs) { try { const c = await loadPicture(im.url); if (c.width >= 300 && c.height >= 220) got.push({...im, canvas: c, area: c.width * c.height, planLike: looksLikePlan(c)}); } catch { /* skip */ } }
+  const used = []; const keep = (slot, c, where, kind = 'photo') => { const h = ahash(c); if (used.some(u => same(u, h))) return false; used.push(h); data.images[slot] = {canvas: c, kind}; R.push([`picture: ${slot}`, `${c.width}×${c.height}`, where]); return true; };
+  const short = u => u.split('/').pop().split('?')[0].slice(0, 60);
+  /* masterplan */
+  const mp = got.find(g => g.kind === 'master') || got.find(g => g.kind !== 'plan' && g.planLike && /layout|site|master/i.test(g.url + g.alt));
+  if (mp) keep('masterplan', mp.canvas, short(mp.url), 'plan'); else R.push(['picture: masterplan', 'NOT FOUND', 'add it by hand']);
+  /* floor plans: by the BHK named in the file name or caption */
+  for (const g of got.filter(g => g !== mp && (g.kind === 'plan' || g.planLike))) {
+    const m = (g.url + ' ' + g.alt).match(/(\d(?:\.\d)?)\s*[-_ ]?\s*bhk/i), b = m ? parseFloat(m[1]) : null;
+    let p = b ? data.plans.find(x => x.bhk === b) : data.plans.find(x => !x.canvas);
+    if (!p && b) { data.plans.push({type: bhkLabel(b), bhk: b, carpet: '', canvas: null, rooms: [], facing: '', vastu: ''}); p = data.plans.at(-1); }
+    if (p && !p.canvas) { p.canvas = g.canvas; used.push(ahash(g.canvas)); R.push([`floor plan ${p.type}`, `${g.canvas.width}×${g.canvas.height}`, short(g.url)]); }
+  }
+  data.plans.sort((a, b) => a.bhk - b.bhk).forEach(p => { if (!p.canvas) R.push([`floor plan ${p.type}`, 'NOT FOUND', 'add the picture by hand']); });
+  if (only === 'plans') return data;
+  /* text */
+  data.facts = findFacts(pages, name);
+  if (ld.address && !data.facts.address) data.facts.address = ld.address;
+  if (ld.locality && !data.facts.locality) data.facts.locality = ld.locality;
+  if (!data.facts.about) { const d = ld.description || meta(first, 'og:description') || meta(first, 'description'); if (d && d.length > 60) data.facts.about = d; }
+  if (data.facts.address && !data.facts.city) { const c = CITIES.find(c => new RegExp('\\b' + c + '\\b', 'i').test(data.facts.address)); if (c) data.facts.city = c; }
+  for (const k of ['developer', 'address', 'locality', 'city', 'tagline', 'about', 'rera']) R.push([k, (data.facts[k] || '').slice(0, 90) || 'NOT FOUND', data.facts[k] ? 'found on the page' : 'fill in by hand']);
+  data.highlights = findHighlights(pages); R.push(['key numbers', data.highlights.map(([v, l]) => `${v} ${l}`).join(', ') || 'NOT FOUND', 'from the page']);
+  data.amenities = findAmenities(pages); R.push(['amenities', `${data.amenities.length} found`, 'amenities section']);
+  data.location = findLocations(pages); R.push(['connectivity', `${data.location.length} places with time or distance`, 'location section']);
+  /* photos: the page's share picture first, then the largest photos; amenity photos by name */
+  const photos = got.filter(g => !g.planLike && g.kind !== 'plan' && g.kind !== 'master' && g.kind !== 'map').sort((a, b) => (b.alt.includes('cover og') - a.alt.includes('cover og')) || b.area - a.area);
+  const am = photos.filter(g => g.kind === 'amenity'), rest = photos.filter(g => g.kind !== 'amenity');
+  for (const [slot, pool] of [['cover', rest.length ? rest : am], ['society', rest.length > 1 ? rest : photos]]) for (const g of pool) if (keep(slot, g.canvas, short(g.url))) break;
+  let n = 0; for (const g of [...am, ...rest]) { if (n >= 3) break; if (keep(`amenity_${n + 1}`, g.canvas, short(g.url))) n++; }
+  return data;
+}
+async function glanceWeb(url) {
+  const r = await http(url), doc = new DOMParser().parseFromString(text(r), 'text/html'), base = r.url;
+  const img = meta(doc, 'og:image'); let thumb = '';
+  if (img) { try { const c = await loadPicture(new URL(img, base).href), k = Math.min(1, 480 / c.width), o = document.createElement('canvas'); o.width = c.width * k; o.height = c.height * k; o.getContext('2d').drawImage(c, 0, 0, o.width, o.height); thumb = o.toDataURL('image/jpeg', 0.8); } catch { /* no picture */ } }
+  return {title: (meta(doc, 'og:title') || doc.title || '').trim(), description: (meta(doc, 'og:description') || meta(doc, 'description')).slice(0, 220), thumb,
+    pictures: pageImages(doc, base).length, pdfs: pdfLinks(text(r), base, 'brochure').length};
+}
+
+/* ================================================================== CONNECTIVITY from OpenStreetMap (free)
+   Nominatim finds the project, Overpass lists nearby stations, schools, hospitals, malls and the airport,
+   OSRM gives driving times (a distance-based estimate if OSRM does not answer). Map data © OpenStreetMap contributors. */
+const R_EARTH = 6371;
+const haversine = (a, b) => { const r = x => x * Math.PI / 180, dLat = r(b.lat - a.lat), dLon = r(b.lon - a.lon);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLon / 2) ** 2; return 2 * R_EARTH * Math.asin(Math.sqrt(h)); };
+async function geocode(queries, log) {
+  for (const q of queries.filter(Boolean)) {
+    try { const r = await http('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=in&q=' + encodeURIComponent(q));
+      const j = JSON.parse(text(r)); if (j[0]) { log(`Found on the map: ${j[0].display_name.slice(0, 90)}`); return {lat: +j[0].lat, lon: +j[0].lon, label: j[0].display_name}; } }
+    catch (e) { log('Map search: ' + e.message); }
+    await sleep(1100);   /* Nominatim allows one request a second */
+  }
+  return null;
+}
+async function osmNearby({name, address, locality, city, geo}, log = () => {}) {
+  const pt = geo && geo.lat ? geo : await geocode([address, [name, locality, city].filter(Boolean).join(', '), [locality, city].filter(Boolean).join(', ')], log);
+  if (!pt) throw new Error('Could not find the society on the map. Add its address or locality under Text, then try again.');
+  const A = `${pt.lat},${pt.lon}`;
+  const q = `[out:json][timeout:25];(nwr(around:5000,${A})[railway=station][name];nwr(around:5000,${A})[station=subway][name];nwr(around:4000,${A})[amenity=school][name];` +
+    `nwr(around:5000,${A})[amenity=hospital][name];nwr(around:6000,${A})[shop=mall][name];nwr(around:35000,${A})[aeroway=aerodrome][iata];);out center 300;`;
+  let els = [];
+  for (const ep of ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']) {
+    try { const r = await http(ep, {method: 'POST', body: 'data=' + encodeURIComponent(q), type: 'application/x-www-form-urlencoded'}); els = JSON.parse(text(r)).elements || []; if (els.length) break; }
+    catch (e) { log('Map places: ' + e.message); }
+  }
+  if (!els.length) throw new Error('The map service did not answer. Try again in a minute.');
+  const cat = t => t.aeroway ? 'Airport' : t.station === 'subway' || t.subway === 'yes' || /metro/i.test(`${t.name} ${t.network || ''} ${t.operator || ''}`) ? 'Metro'
+    : t.railway === 'station' ? 'Railway' : t.amenity === 'school' ? 'Schools' : t.amenity === 'hospital' ? 'Hospitals' : t.shop === 'mall' ? 'Malls' : '';
+  const places = []; const seen = new Set();
+  for (const e of els) { const t = e.tags || {}, c = cat(t), lat = e.lat ?? (e.center || {}).lat, lon = e.lon ?? (e.center || {}).lon, nm = (t['name:en'] || t.name || '').trim();
+    if (!c || !nm || lat === undefined || seen.has(c + nm.toLowerCase())) continue; seen.add(c + nm.toLowerCase()); places.push({cat: c, name: nm, lat, lon, km: haversine(pt, {lat, lon})}); }
+  const per = {Metro: 2, Railway: 1, Schools: 2, Hospitals: 2, Malls: 2, Airport: 1}, pick = [];
+  for (const c of Object.keys(per)) pick.push(...places.filter(p => p.cat === c).sort((a, b) => a.km - b.km).slice(0, per[c]));
+  if (!pick.length) throw new Error('No stations, schools, hospitals or malls found near this address on the map.');
+  /* driving times */
+  let mins = null;
+  try { const coords = [pt, ...pick].map(p => `${p.lon.toFixed(5)},${p.lat.toFixed(5)}`).join(';');
+    const r = await http(`https://router.project-osrm.org/table/v1/driving/${coords}?sources=0&annotations=duration`);
+    const j = JSON.parse(text(r)); if (j.code === 'Ok') mins = j.durations[0].slice(1); } catch (e) { log('Driving times: ' + e.message + ' (using an estimate)'); }
+  const rows = pick.map((p, i) => { const sec = mins && mins[i] ? mins[i] * 1.4 : (p.km * 1.35 / 22) * 3600;   /* city traffic allowance */
+    return [p.cat, p.name.slice(0, 60), `${Math.max(1, Math.round(sec / 60))} min`, +p.km.toFixed(1)]; });
+  return {rows, point: pt, timed: !!mins};
+}
+
+root.NBImport = {fetchSource, extractWeb, glanceWeb, osmNearby, glance, canSearch, findCandidates, download, extract, images, workbook, tokens, slug};
 })(window);

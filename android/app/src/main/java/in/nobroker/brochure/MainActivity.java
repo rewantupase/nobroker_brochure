@@ -154,7 +154,7 @@ public class MainActivity extends Activity {
                 c = (HttpURLConnection) url.openConnection();
                 c.setInstanceFollowRedirects(false);
                 c.setConnectTimeout(20000); c.setReadTimeout(45000);
-                c.setRequestProperty("User-Agent", UA);
+                c.setRequestProperty("User-Agent", isMap(url.getHost()) ? MAP_UA : UA);
                 c.setRequestProperty("Accept", "text/html,application/pdf,*/*");
                 if ("POST".equals(method)) {
                     c.setRequestMethod("POST"); c.setDoOutput(true);
@@ -183,6 +183,10 @@ public class MainActivity extends Activity {
         final String js = "window.__nbHttpDone(" + q(id) + "," + status + "," + q(ctype) + "," + data.length + "," + q(finalUrl) + ")";
         runOnUiThread(() -> web.evaluateJavascript(js, null));
     }
+
+    /* OpenStreetMap services ask apps to name themselves */
+    private static final String MAP_UA = "NoBrokerBrochure/1.0 (Android app; society brochure connectivity)";
+    private static boolean isMap(String host) { return host != null && (host.endsWith("openstreetmap.org") || host.contains("overpass") || host.endsWith("project-osrm.org")); }
 
     private static String q(String s) {
         StringBuilder o = new StringBuilder("\"");
