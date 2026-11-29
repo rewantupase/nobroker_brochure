@@ -153,7 +153,10 @@ main{overflow:auto;background:var(--surface);position:relative}
 #impm .imode label.off{opacity:.45}
 #impLog{white-space:pre-wrap;background:var(--ink);color:var(--paper);border-radius:14px;padding:14px;font:13px/1.45 ui-monospace,Consolas,monospace;max-height:260px;overflow:auto}
 .ires{border:2px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0;background:var(--paper);display:flex;gap:12px;align-items:center}
-.ires div{flex:1;min-width:0}.ires b{display:block;overflow-wrap:anywhere}.ires span{display:block;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.ires{flex-wrap:wrap}.ires>div:first-child{flex:1;min-width:0}.ires .iact{display:flex;gap:8px;flex:none}
+.iprev{flex-basis:100%;min-width:0}.ithumbs{display:flex;gap:8px;overflow-x:auto;padding:6px 0 4px;-webkit-overflow-scrolling:touch}
+.ithumbs img{height:200px;width:auto;flex:none;border:2px solid var(--line);border-radius:8px;background:#fff}
+.imeta{margin:6px 0 0;font:600 14px/1.4 var(--f);color:var(--muted)}.imeta .ok{color:var(--teal)}.imeta .bad,.bad{color:#c4002b}.ires b{display:block;overflow-wrap:anywhere}.ires span{display:block;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
 .irep{width:100%;border-collapse:collapse;font:500 14px/1.35 var(--f);border:2px solid var(--line);margin:10px 0}
 .irep td,.irep th{padding:7px 10px;border-bottom:1px solid #ddd;text-align:left;vertical-align:top}.irep th{text-transform:uppercase;font-size:12.5px;background:var(--surface)}
 .irep .miss{background:#ffe4e8;font-weight:700}
@@ -775,13 +778,31 @@ $('impGo').addEventListener('click', async () => {
   if (!imStart()) return; $('impRes').innerHTML = '<p class="hint">Searching…</p>';
   try {
     const c = await IM.findCandidates(name, city, imLog);
-    $('impRes').innerHTML = c.length ? `<p class="hint">Brochure PDFs found for ${esc(name)}. Pick one:</p>` + c.map((x, i) => `<div class="ires"><div><b>${esc(decodeURIComponent(x.url.split('/').pop().split('?')[0]).slice(0, 80) || x.url)}</b><span>${esc(x.url)}</span></div><button class="pill sec sm" data-imp="${i}">Import</button></div>`).join('')
+    $('impRes').innerHTML = c.length ? `<p class="hint">Brochure PDFs found for ${esc(name)}. Tap Preview to see the first pages, then Import the right one.</p>` + c.map((x, i) => `<div class="ires" data-row="${i}"><div><b>${esc(safeDecode(x.url.split('/').pop().split('?')[0]).slice(0, 80) || x.url)}</b><span>${esc(x.url)}</span></div><span class="iact"><button class="pill sec sm" data-prev="${i}">Preview</button><button class="pill sm" data-imp="${i}">Import</button></span><div class="iprev" hidden></div></div>`).join('')
       : '<p class="hint">No brochure PDF found. Try another spelling, add the city, or paste a link.</p>';
     $('impRes').dataset.c = JSON.stringify(c.map(x => x.url));
   } catch (e) { $('impRes').innerHTML = `<p class="err">${esc(e.message)}</p>`; }
   imBusy = false;
 });
-$('impRes').addEventListener('click', e => { const b = e.target.closest('[data-imp]'); if (!b) return; const u = JSON.parse($('impRes').dataset.c || '[]')[+b.dataset.imp]; if (u) importFrom({url: u, name: $('impName').value.trim()}); });
+const safeDecode = t => { try { return decodeURIComponent(t); } catch { return t; } };
+const imCache = new Map();   /* address -> PDF bytes, so Preview then Import downloads once */
+async function imBytes(url, name){ if (!imCache.has(url)) imCache.set(url, (await IM.download(url, name, imLog)).bytes); return imCache.get(url); }
+function glanceHTML(g, withName){
+  const mb = (g.size / 1048576).toFixed(1), m = g.match === null ? '' : g.match >= 0.6 ? `<b class="ok">Name found (${Math.round(g.match * 100)}%)</b>` : `<b class="bad">Name barely mentioned (${Math.round(g.match * 100)}%): maybe another building</b>`;
+  return `<div class="ithumbs">${g.thumbs.map((t, i) => `<img src="${t}" alt="Page ${i + 1}">`).join('')}</div>
+<p class="imeta">${g.pages} pages · ${mb} MB${withName && m ? ' · ' + m : ''}${g.plans ? ' · mentions floor plans / BHK' : ' · <b class="bad">no floor plans mentioned</b>'}${g.scanned ? ' · <b class="bad">looks scanned: little text can be read</b>' : ''}</p>`;
+}
+$('impRes').addEventListener('click', async e => {
+  const urls = JSON.parse($('impRes').dataset.c || '[]'), name = $('impName').value.trim();
+  const b = e.target.closest('[data-imp]'); if (b) { const u = urls[+b.dataset.imp]; if (u) importFrom({url: u, name}); return; }
+  const pv = e.target.closest('[data-prev]'); if (!pv || pv.disabled) return;
+  const row = pv.closest('.ires'), box = row.querySelector('.iprev'), u = urls[+pv.dataset.prev];
+  if (!box.hidden && box.dataset.done) { box.hidden = true; pv.textContent = 'Preview'; return; }
+  box.hidden = false; pv.disabled = true; box.innerHTML = '<p class="imeta">Downloading…</p>';
+  try { const bytes = await imBytes(u, name); box.innerHTML = '<p class="imeta">Reading the first pages…</p>'; box.innerHTML = glanceHTML(await IM.glance(bytes, name), true); box.dataset.done = '1'; pv.textContent = 'Hide'; }
+  catch (err) { box.innerHTML = `<p class="imeta bad">${esc(err.message)}</p>`; }
+  pv.disabled = false;
+});
 $('impUrlGo').addEventListener('click', () => { const u = $('impUrl').value.trim(); if (!/^https?:\/\//.test(u)) return $('impUrl').focus(); importFrom({url: u, name: $('impName').value.trim()}); });
 $('impFile').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (f) importFrom({bytes: new Uint8Array(await f.arrayBuffer()), name: $('impName').value.trim(), file: f.name}); });
 
@@ -790,13 +811,14 @@ async function importFrom({url, bytes, name, file}){
   const mode = imMode();
   try {
     if (!bytes) { imLog('Downloading ' + url);
-      try { bytes = (await IM.download(url, name, imLog)).bytes; }
+      try { bytes = await imBytes(url, name); }
       catch (e) { throw new Error(IM.canSearch() ? e.message : `${e.message} Browsers often block downloads from other sites: download the PDF and choose it under "PDF file", or use the Android app.`); } }
     imLog(`PDF: ${(bytes.length / 1048576).toFixed(1)} MB`);
     const data = await IM.extract(bytes, name || (file || '').replace(/\.pdf$/i, '').replace(/[_-]+/g, ' '), mode, imLog);
     const {files, links} = await IM.images(data);
     if (mode === 'plans') mergePlans(data, files, links); else newFromImport(data, files, links);
     imLog('Done.'); showImport(data, files);
+    try { const g = await IM.glance(bytes, name, 8, 130); $('impOut').insertAdjacentHTML('afterbegin', `<h3 style="margin-top:22px">The brochure</h3>${glanceHTML(g, !!name)}`); } catch { /* the preview is optional */ }
   } catch (e) { imLog('Did not work: ' + e.message); $('impOut').innerHTML = `<p class="err">${esc(e.message)}</p>`; }
   imBusy = false;
 }
