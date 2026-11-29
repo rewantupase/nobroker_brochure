@@ -407,22 +407,33 @@ function buildCtx(wb){
   const gal = rows(wb,'gallery').filter(r => !blank(r.image));
   const groups = new Map(); units.forEach(u => { const k = String(u.floor_plan_type); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(u); });
   const plans = [];
-  for (const [t, us0] of groups){
-    const m = meta[t] || {}, k = slug(t), us = [...us0].sort((a,b) => (a.price_lac||0) - (b.price_lac||0));
+  const mkPlan = (t, us0, m) => {
+    const k = slug(t), us = [...us0].sort((a,b) => (a.price_lac||0) - (b.price_lac||0));
     const ar = us.map(u => u.area_sqft).filter(Boolean), pr = us.map(u => u.price_lac).filter(v => v), fl = us.map(u => u.floor).filter(v => typeof v === 'number');
     const fc = {}; us.forEach(u => { if (u.facing !== '–') fc[u.facing] = (fc[u.facing]||0) + 1; });
-    const top = Object.entries(fc).sort((a,b) => b[1]-a[1])[0], avg = pr.length ? pr.reduce((a,b)=>a+b,0)/pr.length : 0;
-    plans.push({type:t, slug:k, bhk:Math.round(num(m.bhk) || num(us[0].bhk) || 0), plan_image: img.get(`${k}_layout`, m.plan_image, `${t} floor plan`, `${t} layout`), photos:[],
-      carpet:String(m.carpet_sqft || rng(ar)), builtup: m.builtup_sqft ? String(m.builtup_sqft) : '', area_label:rng(ar), floors:rng(fl),
+    const top = Object.entries(fc).sort((a,b) => b[1]-a[1])[0], avg = pr.length ? pr.reduce((a,b)=>a+b,0)/pr.length : 0, nf = Object.values(fc).reduce((a, b) => a + b, 0);
+    return {type:t, slug:k, bhk:Math.round(num(m.bhk) || (us[0] && num(us[0].bhk)) || num(String(t).match(/\d+(\.\d+)?/)?.[0]) || 0), plan_image: img.get(`${k}_layout`, m.plan_image, `${t} floor plan`, `${t} layout`), photos:[],
+      carpet:String(m.carpet_sqft || rng(ar)), builtup: m.builtup_sqft ? String(m.builtup_sqft) : '', area_label: m.carpet_sqft && !ar.length ? String(m.carpet_sqft) : rng(ar), floors:rng(fl),
       avg_price: pr.length ? price(avg) : '–', pmin: pr.length ? price(Math.min(...pr)) : '–', top_facing: top ? top[0] : '–', parking: us.some(u => u.parking), _m:m,
       units: us.length, pmax: pr.length ? price(Math.max(...pr)) : '–', emi: avg ? emi(avg) : '–',
       avg_pos: pr.length && Math.max(...pr) !== Math.min(...pr) ? Math.round(100 * (avg - Math.min(...pr)) / (Math.max(...pr) - Math.min(...pr))) : 50,
-      high_floor: fl.filter(f => f >= 20).length, facing: Object.entries(fc).sort((a,b) => b[1]-a[1]).map(([f, v]) => [f, Math.round(100 * v / Object.values(fc).reduce((a, b) => a + b, 0))]),
-      parking_label: (Object.entries(us.reduce((a, u) => (u.parking && (a[u.parking] = (a[u.parking]||0) + 1), a), {})).sort((a,b) => b[1]-a[1])[0] || ['–'])[0]});
-  }
+      high_floor: fl.filter(f => f >= 20).length, facing: Object.entries(fc).sort((a,b) => b[1]-a[1]).map(([f, v]) => [f, Math.round(100 * v / nf)]),
+      parking_label: (Object.entries(us.reduce((a, u) => (u.parking && (a[u.parking] = (a[u.parking]||0) + 1), a), {})).sort((a,b) => b[1]-a[1])[0] || ['–'])[0]};
+  };
+  for (const [t, us] of groups) plans.push(mkPlan(t, us, meta[t] || {}));
+  /* layouts without listings: from the floor_plans sheet, or added on the website */
+  for (const t of [...Object.keys(meta), ...(E.extra || [])]) if (!plans.some(p => p.type === t)) plans.push(mkPlan(t, [], meta[t] || {}));
+  if (E.hide) for (let i = plans.length - 1; i >= 0; i--) if (E.hide.includes(plans[i].type)) plans.splice(i, 1);
   plans.sort((a,b) => a.bhk - b.bhk || a.type.localeCompare(b.type));
-  plans.forEach(p => { for (const [f] of TX_PLAN) { const v = E[`p.${p.type}.${f}`]; if (v !== undefined) p[f] = v; }
-    p.vastu = E[`p.${p.type}.vastu`] ?? String(p._m.vastu || ''); const w = E[`p.${p.type}.why`]; p.why = w !== undefined ? w.split('\n').map(t => t.trim()).filter(Boolean).slice(0, 3) : whyBuy(p); });
+  const ph0 = String(C.phone || ''), phoneTxt = /^\+91\d{10}$/.test(ph0) ? `${ph0.slice(0, 3)} ${ph0.slice(3, 8)} ${ph0.slice(8)}` : ph0;
+  plans.forEach(p => {
+    p.vastu = String(p._m.vastu || '');
+    Object.assign(p, {units_label: p.units ? String(p.units) : '–', facing_text: p.facing.length ? p.facing.slice(0, 3).map(([f, pc]) => `${f} ${pc}%`).join(' · ') : '–',
+      floors_text: s.floors || p.floors, parking_text: p.parking ? p.parking_label : '–', high_text: p.units ? `${p.high_floor} of ${p.units}` : '',
+      visit_text: 'Book a free visit to these homes', phone_text: phoneTxt});
+    for (const [f] of PLAN_FIELDS) { const v = E[`p.${p.type}.${f}`]; if (v !== undefined && f !== 'why') p[f] = v; }
+    const w = E[`p.${p.type}.why`]; p.why = w !== undefined ? w.split('\n').map(t => t.trim()).filter(Boolean).slice(0, 3) : whyBuy(p);
+  });
   plans.forEach((p, idx) => { for (let i = 1; i <= 3; i++){ const fb = gal.length ? gal[(idx + i - 1) % gal.length].image : null;
     p.photos.push(img.get(`${p.slug}_photo_${i}`, p._m[`photo_${i}`] || fb, `${p.type} home photo ${i}`, `${p.type} details`)); } });
   const X = {...s};
@@ -431,6 +442,7 @@ function buildCtx(wb){
   X.site_plan_image = img.get('masterplan', s.site_plan_image || s.location_map, 'Masterplan / map', 'Masterplan & connectivity');
   const amen = new Map(), photos = [];
   rows(wb,'amenities').forEach(a => { if (blank(a.name)) return; const c = a.category || 'Amenities'; if (!amen.has(c)) amen.set(c, []); amen.get(c).push(a.name); if (!blank(a.image)) photos.push({name:a.name, value:a.image}); });
+  if (E.am) { amen.clear(); E.am.forEach(g => { const items = String(g.items || '').split('\n').map(t => t.trim()).filter(Boolean); if (String(g.cat || '').trim() && items.length) amen.set(g.cat.trim(), items); }); }
   const amen_slots = [1,2,3].map(i => { const v = photos[i-1]; return {name: v ? v.name : '', image: img.get(`amenity_${i}`, v ? v.value : null, `Amenity photo ${i}`, 'Lifestyle & amenities')}; });
   X.connectivity_image = img.get('connectivity', s.connectivity_image || (photos[3] ? photos[3].value : null), 'Connectivity photo', 'Lifestyle & amenities');
   const loc = new Map(); rows(wb,'location').forEach(r => { if (blank(r.name)) return; const c = r.category || 'Nearby'; if (!loc.has(c)) loc.set(c, []); loc.get(c).push({name:r.name, time:r.time ?? ''}); });
@@ -443,8 +455,11 @@ function buildCtx(wb){
   rows(wb,'nearby').forEach(n => { if (blank(n.name)) return; const rs = [];
     for (let b = 1; b <= 5; b++){ const cnt = n[`count_${b}bhk`], frm = num(n[`from_${b}bhk_lac`]), med = num(n[`median_${b}bhk_lac`]); const start = frm || (med ? med * 0.75 : null); if (!blank(cnt) || start) rs.push({bhk:b, price: start ? price(start) : '–'}); }
     nearby.push({name:n.name, locality:n.locality || '', rows:rs, image: img.get(`nearby_${nearby.length+1}`, n.image, `Similar society ${nearby.length+1} photo`, 'Similar societies')}); });
+  if (E.nb) E.nb.forEach((e, i) => { const n = nearby[i] || (nearby[i] = {name:'', locality:'', rows:[], image: img.get(`nearby_${i+1}`, null, `Similar society ${i+1} photo`, 'Similar societies')});
+    n.name = e.name; n.locality = e.locality; n.rows = e.rows.filter(r => String(r.price).trim()).map(r => ({bhk: String(r.bhk).replace(/\s*bhk\s*/i, '').trim(), price: r.price})); });
+  for (let i = nearby.length - 1; i >= 0; i--) if (!String(nearby[i].name || '').trim()) nearby.splice(i, 1);
   X.back_image = img.get('thankyou', s.back_image, 'Thank-you photo', 'Thank you');
-  const allp = units.map(u => u.price_lac).filter(Boolean), bhks = [...new Set(units.map(u => Math.round(num(u.bhk) || 0)).filter(Boolean))].sort((a,b)=>a-b), flat = [...amen.values()].flat();
+  const allp = units.map(u => u.price_lac).filter(Boolean), bhks = [...new Set([...units.map(u => Math.round(num(u.bhk) || 0)), ...plans.map(p => Math.round(p.bhk))].filter(Boolean))].sort((a,b)=>a-b), flat = [...amen.values()].flat();
   return {s:X, amenities:[...amen.entries()], amen_slots, close_by, highlights:highlights.slice(0,7), plans, nearby, amen_icons: flat.slice(0,8).map(a => [a, amenityIcon(a)]),
     cover_bhk: bhks.length ? (bhks.length <= 2 ? bhks.join(' & ') : `${bhks[0]}–${bhks[bhks.length-1]}`) + ' BHK' : '', from_price: allp.length ? price(Math.min(...allp)) : '',
     units: units.length, qr: qr(s.qr_url || C.qr_url || 'https://www.nobroker.in/'), status: img.status};
@@ -452,21 +467,38 @@ function buildCtx(wb){
 
 /* ---------------- text editing ---------------- */
 const TX_SOC = [['name','Society name'],['locality','Locality'],['city','City'],['developer','Developer'],['tagline','Line on the society photo'],['about_society','About the society',1]];
-const TX_PLAN = [['carpet','Carpet area (sq ft)'],['builtup','Built-up area (sq ft)']];
+const PLAN_FIELDS = [['why','Why buy this home (one point per line, up to 3)',1],['area_label','Size on the layout page (sq ft)'],['pmin','Starting / lowest price'],
+  ['units_label','Homes listed'],['avg_price','Average price'],['carpet','Carpet area (sq ft)'],['emi','EMI per month'],['builtup','Built-up area (sq ft)'],
+  ['facing_text','Facing'],['floors_text','Floors'],['parking_text','Parking'],['vastu','Vastu & layout notes',1],['top_facing','Most homes face'],
+  ['high_text','Homes on floor 20 and up'],['pmax','Highest price'],['visit_text','Visit line'],['phone_text','Phone number']];
 function field(key, label, val, area){
   const ed = st.edits[key] !== undefined ? ' ed' : '';
   return `<label for="tx_${esc(key)}">${esc(label)}</label>` + (area ? `<textarea id="tx_${esc(key)}" class="${ed}" data-k="${esc(key)}">${esc(val ?? '')}</textarea>` : `<input id="tx_${esc(key)}" class="${ed}" data-k="${esc(key)}" value="${esc(val ?? '')}">`);
 }
-function drawText(){
+function drawText(open){
   const x = st.ctx; $('txHint').hidden = true;
   const hl = st.edits.hl || x.highlights.map(h => [...h]); while (hl.length < 7) hl.push(['','']); st._hl = hl;
-  const cb = st.edits.cb || x.close_by.map(c => ({...c})); while (cb.length < 5) cb.push({name:'', time:''}); st._cb = cb;
-  $('tx').innerHTML = `<details open><summary>The society</summary>${TX_SOC.map(([k, l, a]) => field('s.' + k, l, x.s[k], a)).join('')}</details>
+  const cb = st.edits.cb || x.close_by.map(c => ({...c})); while (cb.length < 6) cb.push({name:'', time:''}); st._cb = cb;
+  const am = st.edits.am || x.amenities.map(([c, v]) => ({cat:c, items:v.join('\n')})); while (am.length < 4) am.push({cat:'', items:''}); st._am = am;
+  const nb = st.edits.nb || x.nearby.map(n => ({name:n.name, locality:n.locality, rows:n.rows.slice(0, 3).map(r => ({bhk:String(r.bhk), price:r.price}))}));
+  while (nb.length < 4) nb.push({name:'', locality:'', rows:[]}); nb.forEach(n => { while (n.rows.length < 3) n.rows.push({bhk:'', price:''}); }); st._nb = nb;
+  const op = k => open === k ? ' open' : '';
+  $('tx').innerHTML = `<details${op('soc') || (open ? '' : ' open')}><summary>The society</summary>${TX_SOC.map(([k, l, a]) => field('s.' + k, l, x.s[k], a)).join('')}</details>
 <details><summary>Key numbers</summary><div class="hint">Big numbers on the society page, like 14 / acres of land. Leave a row empty to drop it.</div>
 ${hl.map((h, i) => `<div class="two"><input aria-label="Number ${i+1}" data-hl="${i}" data-c="0" value="${esc(h[0])}" placeholder="14"><input aria-label="Label ${i+1}" data-hl="${i}" data-c="1" value="${esc(h[1])}" placeholder="acres of land"></div>`).join('')}</details>
-<details><summary>Connectivity</summary><div class="hint">Place and time, like Viviana Mall / 5 min.</div>
+<details><summary>Amenities</summary><div class="hint">A group name (like Sports) and its amenities, one per line. The first group sits next to photo 1, the rest in the second row.</div>
+${am.map((g, i) => `<label for="am${i}">Group ${i+1}</label><input id="am${i}" data-am="${i}" data-c="cat" value="${esc(g.cat)}" placeholder="Sports"><textarea aria-label="Group ${i+1} amenities" data-am="${i}" data-c="items" placeholder="Tennis courts&#10;Swimming pool">${esc(g.items)}</textarea>`).join('')}</details>
+<details><summary>Connectivity</summary><div class="hint">Time and place, like 5 min / Viviana Mall.</div>
 ${cb.map((c, i) => `<div class="two"><input aria-label="Time ${i+1}" data-cb="${i}" data-c="time" value="${esc(c.time)}" placeholder="5 min"><input aria-label="Place ${i+1}" data-cb="${i}" data-c="name" value="${esc(c.name)}" placeholder="Viviana Mall"></div>`).join('')}</details>
-${x.plans.map(p => `<details><summary>${esc(p.type)}</summary>${field(`p.${p.type}.why`, 'Why buy this home (one point per line, up to 3)', p.why.join('\n'), 1)}${TX_PLAN.map(([f, l, a]) => field(`p.${p.type}.${f}`, l, p[f], a)).join('')}${field(`p.${p.type}.vastu`, 'Vastu & layout notes', p.vastu, 1)}</details>`).join('')}
+<details${op('nb')}><summary>Similar societies</summary><div class="hint">Up to 4 societies. Per society up to 3 prices: BHK and starting price. Leave the name empty to drop a card.</div>
+${nb.map((n, i) => `<label for="nb${i}">Society ${i+1}</label><input id="nb${i}" data-nb="${i}" data-c="name" value="${esc(n.name)}" placeholder="Society name"><div class="two"><input aria-label="Society ${i+1} area" data-nb="${i}" data-c="locality" value="${esc(n.locality)}" placeholder="Area" style="grid-column:1/3"></div>
+${n.rows.map((r, j) => `<div class="two"><input aria-label="Society ${i+1} price ${j+1} BHK" data-nb="${i}" data-r="${j}" data-c="bhk" value="${esc(r.bhk)}" placeholder="2 (BHK)"><input aria-label="Society ${i+1} price ${j+1}" data-nb="${i}" data-r="${j}" data-c="price" value="${esc(r.price)}" placeholder="₹1.12 Cr"></div>`).join('')}`).join('')}</details>
+${x.plans.map(p => `<details${op('p:' + p.type)}><summary>${esc(p.type)} pages</summary><div class="hint">Everything on the ${esc(p.type)} layout and details pages.</div>
+${PLAN_FIELDS.map(([f, l, a]) => field(`p.${p.type}.${f}`, l, f === 'why' ? p.why.join('\n') : p[f], a)).join('')}
+<button class="lnk reset" data-del="${esc(p.type)}">Remove the ${esc(p.type)} pages</button></details>`).join('')}
+<details${op('add')}><summary>Add a layout</summary><div class="hint">Adds a floor-plan page and a details page, like 3 BHK or 2 BHK Type B. Then add its floor plan and photos under Photos, and fill its text here.</div>
+<label for="addName">Layout name</label><input id="addName" placeholder="3 BHK"><button class="pill sec full" id="addBtn" style="margin-top:10px">Add layout pages</button>
+${(st.edits.hide || []).length ? `<div class="hint" style="margin-top:12px">Removed: ${st.edits.hide.map(t => `<button class="lnk" data-undel="${esc(t)}">Bring back ${esc(t)}</button>`).join(' ')}</div>` : ''}</details>
 <button class="lnk reset" id="txReset">Undo all text changes</button>`;
   st.txDrawn = true;
 }
@@ -475,10 +507,20 @@ $('tx').addEventListener('input', e => {
   if (t.dataset.k) { st.edits[t.dataset.k] = t.value; t.classList.add('ed'); }
   else if (t.dataset.hl) { st._hl[+t.dataset.hl][+t.dataset.c] = t.value; st.edits.hl = st._hl; }
   else if (t.dataset.cb) { st._cb[+t.dataset.cb][t.dataset.c] = t.value; st.edits.cb = st._cb; }
+  else if (t.dataset.am) { st._am[+t.dataset.am][t.dataset.c] = t.value; st.edits.am = st._am; }
+  else if (t.dataset.nb) { const n = st._nb[+t.dataset.nb]; if (t.dataset.r !== undefined) n.rows[+t.dataset.r][t.dataset.c] = t.value; else n[t.dataset.c] = t.value; st.edits.nb = st._nb; }
   else return;
   clearTimeout(timer); timer = setTimeout(render, 350);
 });
-$('tx').addEventListener('click', e => { if (e.target.id === 'txReset') { st.edits = {}; st.txDrawn = false; render(); } });
+const redraw = open => { st.txDrawn = false; st.txOpen = open; render(); };
+$('tx').addEventListener('click', e => {
+  const t = e.target, E = st.edits;
+  if (t.id === 'txReset') { st.edits = {}; redraw(); }
+  else if (t.id === 'addBtn') { const n = $('addName').value.trim().replace(/\s+/g, ' '); if (!n) return $('addName').focus();
+    E.hide = (E.hide || []).filter(x => x !== n); if (!st.ctx.plans.some(p => p.type.toLowerCase() === n.toLowerCase())) E.extra = [...(E.extra || []), n]; redraw('p:' + n); }
+  else if (t.dataset.del) { const n = t.dataset.del; if ((E.extra || []).includes(n)) E.extra = E.extra.filter(x => x !== n); else E.hide = [...(E.hide || []), n]; redraw('add'); }
+  else if (t.dataset.undel) { E.hide = E.hide.filter(x => x !== t.dataset.undel); redraw('p:' + t.dataset.undel); }
+});
 
 /* Excel with the edited text, so the changes are kept for next time */
 function sheetRows(name){ const ws = st.wb.Sheets[name]; return ws ? XLSX.utils.sheet_to_json(ws, {header:1, defval:null}) : null; }
@@ -494,9 +536,13 @@ function editedWorkbook(){
       putSheet('location', [head, ...E.cb.filter(c => c.name.trim()).map(c => { const r = []; r[head.indexOf('category')] = 'Nearby'; r[head.indexOf('name')] = c.name; r[head.indexOf('time')] = c.time; return r; })]); }
     const fp = sheetRows('floor_plans') || [['floor_plan_type','bhk','carpet_sqft','builtup_sqft','vastu']]; const h = fp[0];
     for (const c of ['carpet_sqft','builtup_sqft','vastu','why_buy']) if (!h.includes(c)) h.push(c);
-    for (const p of st.ctx.plans) { let r = fp.find((r, i) => i && String(r[h.indexOf('floor_plan_type')]) === p.type); if (!r) { r = []; r[h.indexOf('floor_plan_type')] = p.type; fp.push(r); }
+    for (const p of st.ctx.plans) { if (!(E.extra || []).includes(p.type) && !fp.some((r, i) => i && String(r[h.indexOf('floor_plan_type')]) === p.type) && !Object.keys(E).some(k => k.startsWith(`p.${p.type}.`))) continue;
+      let r = fp.find((r, i) => i && String(r[h.indexOf('floor_plan_type')]) === p.type); if (!r) { r = []; r[h.indexOf('floor_plan_type')] = p.type; fp.push(r); }
       for (const [f, col] of [['carpet','carpet_sqft'],['builtup','builtup_sqft'],['vastu','vastu'],['why','why_buy']]) { const v = E[`p.${p.type}.${f}`]; if (v !== undefined) r[h.indexOf(col)] = f === 'why' ? v.split('\n').map(t => t.trim()).filter(Boolean).join('; ') : v; } }
     putSheet('floor_plans', fp);
+    /* every website edit, so the same brochure comes back when this Excel is uploaded again */
+    const js = JSON.stringify(E), parts = []; for (let i = 0; i < js.length; i += 30000) parts.push([js.slice(i, i + 30000)]);
+    putSheet('website_text', [['edits (made on the website; delete this sheet to start over)'], ...parts]);
     return XLSX.write(wb, {type:'array', bookType:'xlsx'});
   } finally { st.wb = keep; }
 }
@@ -535,7 +581,7 @@ function render(){
       frame.srcdoc = docHTML(st.pages.map(p => p.html).join('\n'), {extraHead:'<script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"><\/script>'});
     });
     st.cur = Math.min(st.cur, st.pages.length - 1);
-    drawSummary(); drawSlots(); drawStyles(); updateBar(); if (!st.txDrawn) drawText();
+    drawSummary(); drawSlots(); drawStyles(); updateBar(); if (!st.txDrawn) drawText(st.txOpen);
   })();
 }
 let timer = 0; const schedule = () => { clearTimeout(timer); timer = setTimeout(render, 120); };
@@ -641,7 +687,9 @@ async function b64buf(u){ const t = (await (await fetch(u)).text()).trim(); cons
 async function loadWorkbook(buf, name, base){
   try { st.wb = XLSX.read(buf, {type:'array'}); } catch (e) { showErr('That file is not a readable .xlsx workbook.'); return; }
   if (!st.wb.Sheets.society || !st.wb.Sheets.units) { showErr('The workbook needs the "society" and "units" sheets. Start from the blank Excel.'); return; }
-  showErr(''); st.fileName = name; st.base = base; st.uploads = {}; st.rot = {}; st.edits = {}; st.txDrawn = false; render();
+  showErr(''); st.fileName = name; st.base = base; st.uploads = {}; st.rot = {}; st.edits = {}; st.txDrawn = false; st.txOpen = null;
+  const wt = st.wb.Sheets.website_text; if (wt) try { st.edits = JSON.parse(XLSX.utils.sheet_to_json(wt, {header:1}).slice(1).map(r => r[0] || '').join('')); } catch { st.edits = {}; }
+  render();
 }
 $('xlsx').addEventListener('change', async e => { const f = e.target.files[0]; if (f) { st.files = {}; loadWorkbook(await f.arrayBuffer(), f.name, ''); } e.target.value = ''; });
 $('sampleBtn').addEventListener('click', async () => { st.files = {}; loadWorkbook((await b64buf('sample/raymond.xlsx.txt')).buffer, 'Sample', 'sample/'); });

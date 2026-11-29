@@ -205,7 +205,7 @@ function ptsLay(x, o, fp) {
 }
 function ptsDet(x, o, fp) {
   const bu = fp.builtup ? fp.builtup + ' sq ft' : '\u2013', ch = (v, l, c) => `<b class="one" data-fit data-min="12">${esc(v)}</b><span>${l}</span>`;
-  const kh = [['building', 'Configuration', fp.type], ['stack-2', 'Carpet Area', fp.carpet + ' sq ft'], ['stack', 'Builtup Area', bu], ['compass', 'Facing', fp.top_facing], ['building-skyscraper', 'Floors', x.s.floors || fp.floors], ['parking', 'Parking', fp.parking ? 'Available' : '\u2013']];
+  const kh = [['building', 'Configuration', fp.type], ['stack-2', 'Carpet Area', fp.carpet + ' sq ft'], ['stack', 'Builtup Area', bu], ['compass', 'Facing', fp.top_facing], ['building-skyscraper', 'Floors', fp.floors_text], ['parking', 'Parking', fp.parking_text]];
   const p = {kick: `${esc(fp.type)} \u00b7 what you get`, name: 'Lifestyle &amp;<br>amenities',
     c0: ch(fp.type, 'Configuration'), c1: ch(fp.avg_price, 'Request price'), c2: ch(fp.carpet + ' sq ft', 'Carpet area'), c3: ch(bu, 'Built-up area'),
     ttlA: 'Lifestyle &amp; Amenities', ttlK: 'Key Highlights',
@@ -289,9 +289,7 @@ ${fpBox(x.s.site_plan_image, [40, 240, 714, 826], o, 'masterplan', 'masterplan /
 <div class="chip" style="left:637px;width:112px;background:var(--red);color:#fff;text-align:right"><b class="one" data-fit data-min="12">${esc(fp.pmin.replace('\u20b9', ''))}</b><span>starting price</span></div>
 ${fpBox(fp.plan_image, [40, 226, 714, 840], o, fp.slug + '_layout', fp.type + ' floor plan', 'fpa')}</section>`; },
   det(x, o, n, fp) { const s = x.s, d = v => (v === undefined || v === null || v === '' ? '–' : v), has = v => v && v !== '–';
-    const st2 = [[fp.units || '–', 'homes listed'], [fp.avg_price, 'average price'], [fp.carpet, 'sq ft carpet'], [fp.emi, 'EMI per month']];
-    const ph = String(o.C.phone || ''), phone = /^\+91\d{10}$/.test(ph) ? `${ph.slice(0, 3)} ${ph.slice(3, 8)} ${ph.slice(8)}` : ph;
-    const facing = fp.facing && fp.facing.length ? fp.facing.slice(0, 3).map(([f, pc]) => `${f} ${pc}%`).join(' · ') : '–';
+    const st2 = [[fp.units_label, 'homes listed'], [fp.avg_price, 'average price'], [fp.carpet, 'sq ft carpet'], [fp.emi, 'EMI per month']];
     return `<section class="page d2 v3" data-key="det" data-v="a">${deco()}${headA(fp.type + ' details', n)}
 <div class="kick one sk" data-fit data-min="7">${esc(fp.type)} · what you get</div><div class="title sn" data-fit data-min="18">${esc(fp.type)}<br>homes</div>
 <div class="rule"></div><div class="about why3" data-fit data-min="10"><div class="kick">Why buy this home</div>${fp.why.map(w => `<p>${esc(w)}</p>`).join('')}</div>
@@ -301,17 +299,17 @@ ${st2.map(([v, l], i) => `<div class="st${i ? ' dv' : ''}" style="left:${44 + 17
 <div class="list" style="left:336px;top:404px;width:390px;height:208px" data-fit data-min="9" data-trim=".ct"><h3>The home</h3>
 <div class="ct"><span>Configuration</span><b>${esc(fp.type)}</b></div><div class="ct"><span>Carpet area</span><b>${esc(d(fp.carpet))} sq ft</b></div>
 ${fp.builtup ? `<div class="ct"><span>Built-up area</span><b>${esc(fp.builtup)} sq ft</b></div>` : ''}
-<div class="ct"><span>Facing</span><b>${esc(facing)}</b></div><div class="ct"><span>Floors</span><b>${esc(d(s.floors || fp.floors))}</b></div>
-<div class="ct"><span>Parking</span><b>${esc(fp.parking ? fp.parking_label : '–')}</b></div></div>
+<div class="ct"><span>Facing</span><b>${esc(d(fp.facing_text))}</b></div><div class="ct"><span>Floors</span><b>${esc(d(fp.floors_text))}</b></div>
+<div class="ct"><span>Parking</span><b>${esc(d(fp.parking_text))}</b></div></div>
 <div class="row" style="left:51px;top:654px;width:698px;height:232px;border-radius:8px 0 0 8px"></div>
 <div class="list" style="left:76px;top:666px;width:392px;height:208px" data-fit data-min="9"><h3>Vastu &amp; layout</h3>
-${fp.vastu ? `<p class="vs">${esc(fp.vastu)}</p>` : ''}<div class="ct"><span>Most homes face</span><b>${esc(fp.top_facing)}</b></div>
-${fp.units ? `<div class="ct"><span>Homes on floor 20 and up</span><b>${fp.high_floor} of ${fp.units}</b></div>` : ''}
+${fp.vastu ? `<p class="vs">${esc(fp.vastu)}</p>` : ''}<div class="ct"><span>Most homes face</span><b>${esc(d(fp.top_facing))}</b></div>
+${fp.high_text ? `<div class="ct"><span>Homes on floor 20 and up</span><b>${esc(fp.high_text)}</b></div>` : ''}
 ${fp.vastu ? '' : '<p class="vs">Ask us for the vastu details of any home: entrance, kitchen and master bedroom placement are listed per home.</p>'}</div>
 <div class="slot" style="left:484px;top:654px;width:265px;height:232px;border-radius:0 0 0 95px">${imA(fp.photos[1], `${fp.type} photo 2`)}</div>
 <div class="pr"><div class="kick">Price range</div><div class="trk"><i style="width:${fp.avg_pos}%"></i><em style="left:${fp.avg_pos}%"></em></div>
 <div class="pl"><span><b>${esc(fp.pmin)}</b>lowest</span><span class="c"><b>${esc(fp.avg_price)}</b>average</span><span class="r"><b>${esc(fp.pmax)}</b>highest</span></div>
-<div class="cta"><span>Book a free visit to these homes</span><b>${esc(phone)}</b></div></div>
+<div class="cta"><span>${esc(fp.visit_text)}</span><b>${esc(fp.phone_text)}</b></div></div>
 <div class="slot p3">${imA(fp.photos[2], `${fp.type} photo 3`)}</div></section>`; },
   nb(x, o, n) { const px = [55, 421, 55, 421], py = [264, 264, 668, 668];
     return `<section class="page nb" data-key="nb" data-v="a">${deco()}${headA('Similar societies', n)}<div class="ttl"><div class="kick">Also worth a visit</div><div class="title">Similar<br>societies</div></div>
