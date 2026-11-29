@@ -739,7 +739,22 @@ $('sampleBtn').addEventListener('click', async () => { st.files = {}; loadWorkbo
 /* ---------------- downloads ---------------- */
 const dl = (async () => { try { return window.claude ? await window.claude.use('downloads') : null; } catch { return null; } })();
 const say = m => { $('exp').textContent = m; };
+/* inside the Android app (android/): files go to the phone's Downloads through the NBAndroid bridge, in pieces */
+async function saveAndroid(filename, data){
+  const blob = data instanceof Blob ? data : new Blob([data]), mime = filename.endsWith('.pdf') ? 'application/pdf' : filename.endsWith('.html') ? 'text/html'
+    : filename.endsWith('.xlsx') ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : (blob.type || 'application/octet-stream');
+  const id = NBAndroid.begin(filename, mime); if (!id) { say('Could not save on this phone.'); return false; }
+  const STEP = 3 * 1024 * 1024;   /* 3 MB of bytes = 4 MB of base64 per call */
+  for (let i = 0; i < blob.size; i += STEP) {
+    const b = new Uint8Array(await blob.slice(i, i + STEP).arrayBuffer()); let bin = '';
+    for (let j = 0; j < b.length; j += 0x8000) bin += String.fromCharCode.apply(null, b.subarray(j, j + 0x8000));
+    if (!NBAndroid.append(id, btoa(bin))) { say('Could not save on this phone.'); return false; }
+    say(`Saving… ${Math.min(100, Math.round(100 * (i + STEP) / blob.size))}%`);
+  }
+  NBAndroid.finish(id); say(`Saved ${filename} in Downloads`); return true;
+}
 async function save(filename, data){
+  if (window.NBAndroid) return saveAndroid(filename, data);
   const d = await dl;
   if (!d) {   /* normal website (e.g. Vercel): plain browser download */
     const blob = data instanceof Blob ? data : new Blob([data]); const a = document.createElement('a');

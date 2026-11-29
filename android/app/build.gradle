@@ -1,0 +1,31 @@
+plugins { id "com.android.application" }
+
+android {
+    namespace "in.nobroker.brochure"
+    compileSdk 34
+    defaultConfig {
+        applicationId "in.nobroker.brochure"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    buildTypes {
+        release { minifyEnabled false }
+    }
+}
+
+dependencies {
+    implementation "androidx.webkit:webkit:1.11.0"
+}
+
+/* the website (web/) is bundled into the app */
+tasks.register("copyWeb", Copy) {
+    from("../../web") { exclude "*.md" }
+    into("src/main/assets/www")
+}
+preBuild.dependsOn("copyWeb")
