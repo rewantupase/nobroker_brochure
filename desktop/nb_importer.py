@@ -9,7 +9,7 @@ and the brochure download. Settings (search API keys, website address) are saved
   python desktop/nb_importer.py          (development)
   NoBrokerImporter.exe                   (built by .github/workflows/windows-app.yml with PyInstaller)
 """
-import json, os, re, shutil, socket, sys, threading, time, traceback, uuid, webbrowser, zipfile
+import json, os, queue, re, shutil, socket, sys, threading, time, traceback, uuid, webbrowser, zipfile
 from datetime import datetime
 from pathlib import Path
 
@@ -191,6 +191,133 @@ def api_http():
         return bytes(buf), 200, {"Content-Type": "application/octet-stream", "X-Status": str(r.status_code), "X-Type": r.headers.get("Content-Type", ""), "X-Url": r.url}
     except Exception as e:
         return str(e), 502
+
+# ------------------------------------------------------------------ the browser (Microsoft Edge, else Chrome, through Playwright)
+# 1. background: open a page invisibly so its scripts run, for builder sites that are built by scripts
+# 2. visible window the person uses (Google, any site, builder forms); "Send to NoBroker" or Import hands the page/PDF over
+SEND_BUTTON = """(() => { if (window.top !== window) return;
+  const add = () => { if (document.getElementById('__nbsend') || !document.body) return;
+    const b = document.createElement('button'); b.id = '__nbsend'; b.textContent = 'Send to NoBroker';
+    b.style.cssText = 'position:fixed;right:18px;bottom:18px;z-index:2147483647;background:#FD3753;color:#1B1B1B;border:2px solid #1B1B1B;border-radius:999px;padding:14px 22px;font:800 15px/1 system-ui,sans-serif;text-transform:uppercase;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25)';
+    b.onclick = () => { window.nbSend(); b.textContent = 'Sent \u2713 back in the studio'; setTimeout(() => { b.textContent = 'Send to NoBroker'; }, 4000); };
+    document.body.appendChild(b); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add); else add(); })();"""
+
+class Browser:
+    def __init__(self):
+        self.q = queue.Queue(); self.t = None; self.pw = None; self.hb = None; self.ctx = None; self.sent = None; self.dl = None
+    def call(self, fn, *a, timeout=120):
+        if not (self.t and self.t.is_alive()):
+            self.t = threading.Thread(target=self._run, daemon=True); self.t.start()
+        ev, box = threading.Event(), {}
+        self.q.put((fn, a, ev, box))
+        if not ev.wait(timeout): raise RuntimeError("the browser did not answer in time")
+        if "err" in box: raise box["err"]
+        return box["res"]
+    def _run(self):   # Playwright's sync API lives on one thread
+        from playwright.sync_api import sync_playwright
+        self.pw = sync_playwright().start()
+        while True:
+            try: fn, a, ev, box = self.q.get(timeout=0.25)
+            except queue.Empty:
+                self._pump(); continue
+            try: box["res"] = fn(*a)
+            except Exception as e: box["err"] = e
+            ev.set()
+    def _pump(self):   # lets the visible window deliver "Send to NoBroker" clicks and downloads
+        try:
+            pages = [p for p in self.ctx.pages if not p.is_closed()] if self.ctx else []
+            if pages: pages[-1].wait_for_timeout(40)
+        except Exception: self.ctx = None
+    def _launch(self, headless, profile=None):
+        last = None
+        for ch in ("msedge", "chrome", None):
+            try:
+                kw = {"headless": headless, **({"channel": ch} if ch else {})}
+                if profile: return self.pw.chromium.launch_persistent_context(profile, no_viewport=True, accept_downloads=True, **kw)
+                return self.pw.chromium.launch(**kw)
+            except Exception as e: last = e
+        raise RuntimeError("No browser found: this needs Microsoft Edge or Google Chrome. " + str(last)[:200])
+    def _render(self, url):
+        if not self.hb or not self.hb.is_connected(): self.hb = self._launch(True)
+        pg = self.hb.new_page()
+        try:
+            pg.goto(url, wait_until="domcontentloaded", timeout=35000); pg.wait_for_timeout(2500)
+            pg.evaluate("window.scrollTo(0, document.body ? document.body.scrollHeight : 0)"); pg.wait_for_timeout(1500)
+            return pg.content(), pg.url
+        finally: pg.close()
+    def _browse(self, url):
+        if self.ctx:
+            try: self.ctx.pages
+            except Exception: self.ctx = None
+        if not self.ctx:
+            self.ctx = self._launch(os.getenv("NB_BROWSER_HEADLESS") == "1", profile=str(_appdata() / "browser"))   # the env switch is for automated tests only
+            self.ctx.expose_binding("nbSend", lambda source: setattr(self, "sent", source["page"]))
+            self.ctx.add_init_script(SEND_BUTTON)
+            def watch(p): p.on("download", self._on_download)
+            for p in self.ctx.pages: watch(p)
+            self.ctx.on("page", watch)
+        pg = next((p for p in reversed(self.ctx.pages) if not p.is_closed()), None) or self.ctx.new_page()
+        if url: pg.goto(url, wait_until="domcontentloaded", timeout=35000)
+        pg.bring_to_front(); return True
+    def _on_download(self, d):   # a brochure that downloads instead of opening
+        d_dir = _appdata() / "downloads"; d_dir.mkdir(exist_ok=True)
+        path = d_dir / (re.sub(r"[^A-Za-z0-9._-]+", "_", d.suggested_filename or "brochure.pdf"))
+        d.save_as(str(path)); self.dl = (path, d.url); self.sent = "download"
+    def _state(self):
+        try:
+            pages = [p for p in self.ctx.pages if not p.is_closed()] if self.ctx else []
+        except Exception: pages = []
+        if not pages: return {"open": False}
+        p = pages[-1]
+        try: title = p.title()
+        except Exception: title = ""
+        return {"open": True, "url": p.url, "title": title, "sent": bool(self.sent)}
+    def _take(self):
+        if self.sent == "download" and self.dl:
+            path, url = self.dl; self.sent = None; data = Path(path).read_bytes()
+            if not data.startswith(b"%PDF"): raise RuntimeError("The download is not a PDF.")
+            return "pdf", data, url
+        pages = [p for p in self.ctx.pages if not p.is_closed()] if self.ctx else []
+        p = self.sent if self.sent not in (None, "download") and not self.sent.is_closed() else (pages[-1] if pages else None)
+        self.sent = None
+        if not p: raise RuntimeError("The browser window is closed.")
+        url = p.url
+        if re.search(r"\.pdf(\?|#|$)", url, re.I) or "pdf" in (p.evaluate("document.contentType") or ""):
+            r = p.context.request.get(url, timeout=60000)   # with the window's cookies (forms, sign-ins)
+            body = r.body()
+            if body.startswith(b"%PDF"): return "pdf", body, url
+        return "web", p.content().encode("utf-8"), url
+
+BROWSER = Browser()
+
+@app.post("/api/render")
+def api_render():
+    url = str((request.get_json(force=True, silent=True) or {}).get("url", ""))
+    if not re.match(r"^https?://", url): return "only http(s)", 400
+    try:
+        html, final = BROWSER.call(BROWSER._render, url)
+        return html, 200, {"Content-Type": "text/html; charset=utf-8", "X-Url": final}
+    except Exception as e: return str(e), 502
+
+@app.post("/api/browse")
+def api_browse():
+    url = str((request.get_json(force=True, silent=True) or {}).get("url", "") or "https://www.google.com/")
+    if not re.match(r"^https?://", url): return "only http(s)", 400
+    try: BROWSER.call(BROWSER._browse, url); return {"ok": True}
+    except Exception as e: return str(e), 502
+
+@app.get("/api/browse/state")
+def api_browse_state():
+    try: return BROWSER.call(BROWSER._state, timeout=10) if BROWSER.t and BROWSER.t.is_alive() else {"open": False}
+    except Exception: return {"open": False}
+
+@app.post("/api/browse/take")
+def api_browse_take():
+    try:
+        kind, data, url = BROWSER.call(BROWSER._take)
+        return data, 200, {"Content-Type": "application/octet-stream", "X-Kind": kind, "X-Url": url}
+    except Exception as e: return str(e), 502
 
 @app.get("/api/search")
 def api_search():

@@ -16,6 +16,34 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const canSearch = () => !!((root.NBAndroid && root.NBAndroid.http) || root.NBDesktop);   /* Android app, or the Windows app's local server */
 const waiting = {};
 root.__nbHttpDone = (id, status, type, size, url) => { const w = waiting[id]; if (w) { delete waiting[id]; w({status, type, size, url}); } };
+root.__nbRenderDone = (id, ok, url, size) => { const w = waiting[id]; if (w) { delete waiting[id]; w({ok, url, size}); } };
+function readStored(id, size) {   /* bytes the Android app keeps for us, read in base64 pieces */
+  const bytes = new Uint8Array(size), STEP = 3 * 1024 * 1024;
+  for (let o = 0; o < size; o += STEP) { const b = atob(root.NBAndroid.chunk(id, o, Math.min(STEP, size - o))); for (let i = 0; i < b.length; i++) bytes[o + i] = b.charCodeAt(i); }
+  root.NBAndroid.drop(id); return bytes;
+}
+/* background browser: opens a page invisibly so its scripts run, then returns the finished HTML (null when not available) */
+const canRender = () => !!((root.NBAndroid && root.NBAndroid.render) || root.NBDesktop);
+async function renderPage(url) {
+  if (root.NBAndroid && root.NBAndroid.render) {
+    const id = 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), done = new Promise(r => { waiting[id] = r; });
+    root.NBAndroid.render(id, url); const r = await done;
+    return r.ok ? {html: new TextDecoder('utf-8').decode(readStored(id, r.size)), url: r.url || url} : null;
+  }
+  if (root.NBDesktop) {
+    const res = await fetch('/api/render', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({url})});
+    return res.ok ? {html: await res.text(), url: res.headers.get('X-Url') || url} : null;
+  }
+  return null;
+}
+/* the built-in browser, used by the person (search Google, open any site, fill a builder's form) */
+const canBrowse = () => !!((root.NBAndroid && root.NBAndroid.browse) || root.NBDesktop);
+async function browse(url) {
+  if (root.NBAndroid && root.NBAndroid.browse) { root.NBAndroid.browse(url || ''); return 'app'; }
+  if (root.NBDesktop) { const r = await fetch('/api/browse', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({url})}); if (!r.ok) throw new Error(await r.text()); return 'window'; }
+  throw new Error('The built-in browser is in the Android and Windows apps.');
+}
+
 
 /* GET/POST any address. In the Android app this goes through the app (no browser limits); elsewhere plain fetch. */
 async function http(url, {method = 'GET', body = '', type = ''} = {}) {
@@ -30,18 +58,13 @@ async function http(url, {method = 'GET', body = '', type = ''} = {}) {
     root.NBAndroid.http(id, method, url, body, type);
     const r = await done;
     if (r.status < 0) throw new Error(r.type || 'no connection');
-    const bytes = new Uint8Array(r.size); const STEP = 3 * 1024 * 1024;
-    for (let o = 0; o < r.size; o += STEP) {
-      const b = atob(root.NBAndroid.chunk(id, o, Math.min(STEP, r.size - o)));
-      for (let i = 0; i < b.length; i++) bytes[o + i] = b.charCodeAt(i);
-    }
-    root.NBAndroid.drop(id);
-    return {status: r.status, type: r.type || '', url: r.url || url, bytes};
+    return {status: r.status, type: r.type || '', url: r.url || url, bytes: readStored(id, r.size)};
   }
   const res = await fetch(url, {method, body: method === 'POST' ? body : undefined, headers: type ? {'Content-Type': type} : undefined});
   return {status: res.status, type: res.headers.get('content-type') || '', url: res.url || url, bytes: new Uint8Array(await res.arrayBuffer())};
 }
 const text = r => new TextDecoder('utf-8').decode(r.bytes);
+const visibleText = html => { const d = new DOMParser().parseFromString(html, 'text/html'); d.querySelectorAll('script,style,noscript,template').forEach(x => x.remove()); return (d.body ? d.body.textContent : '').replace(/\s+/g, ' ').trim(); };
 
 /* free search: DuckDuckGo (html, then lite). Google's result page is not scraped (it answers with a CAPTCHA). */
 async function searchWeb(query) {
@@ -605,6 +628,13 @@ async function fetchSource(url, name, log) {
     log('Brochure link on the page: ' + u);
     try { const p = await http(u); if (isPdf(p.bytes)) return {kind: 'pdf', bytes: p.bytes, url: p.url}; } catch { /* next */ }
   }
+  /* a page built by scripts arrives nearly empty: open it in the background browser */
+  if (visibleText(html).length < 800 && canRender()) {
+    log('The page is built by scripts: opening it in the background browser…');
+    try { const rr = await renderPage(r.url); if (rr && visibleText(rr.html).length > visibleText(html).length) {
+      for (const u of pdfLinks(rr.html, rr.url, name || 'brochure')) { try { const p = await http(u); if (isPdf(p.bytes)) return {kind: 'pdf', bytes: p.bytes, url: p.url}; } catch { /* next */ } }
+      return {kind: 'web', html: rr.html, url: rr.url, rendered: true}; } } catch (e) { log('Background browser: ' + e.message); }
+  }
   return {kind: 'web', html, url: r.url};
 }
 const SUBPAGE = /amenit|feature|facilit|floor|plan|layout|configur|location|connectiv|neighbo|gallery|specification|overview|about|highlight|price/i;
@@ -614,7 +644,10 @@ async function extractWeb(src, name, only, log) {
   /* read up to 5 more pages of the same site: amenities, floor plans, location, gallery... */
   const links = [...new Set([...first.querySelectorAll('a[href]')].map(a => { try { const u = new URL(a.getAttribute('href'), src.url); u.hash = '';
     return u.host === host && u.href !== src.url && (SUBPAGE.test(u.pathname) || SUBPAGE.test(a.textContent)) && !/\.(pdf|jpe?g|png|zip)(\?|$)/i.test(u.pathname) ? u.href : ''; } catch { return ''; } }).filter(Boolean))].slice(0, 5);
-  for (const u of links) { try { log('Reading ' + u); const r = await http(u); if (/html/i.test(r.type) || /<html/i.test(text(r).slice(0, 3000))) docs.push({doc: new DOMParser().parseFromString(text(r), 'text/html'), url: r.url}); } catch { /* skip */ } }
+  for (const u of links) { try { log('Reading ' + u); const r = await http(u); if (!(/html/i.test(r.type) || /<html/i.test(text(r).slice(0, 3000)))) continue;
+    let h = text(r), at = r.url;
+    if (src.rendered && visibleText(h).length < 800) { const rr = await renderPage(u).catch(() => null); if (rr) { h = rr.html; at = rr.url; } }
+    docs.push({doc: new DOMParser().parseFromString(h, 'text/html'), url: at}); } catch { /* skip */ } }
   const pages = docs.map(d => htmlText(d.doc)), ld = jsonLd(first);
   const title = (ld.name || meta(first, 'og:title') || (first.querySelector('h1') || {}).textContent || first.title || '').replace(/\s*[|–—-]\s*[^|–—-]*$/, '').trim();
   name = name || title;
@@ -717,5 +750,5 @@ async function osmNearby({name, address, locality, city, geo}, log = () => {}) {
   return {rows, point: pt, timed: !!mins};
 }
 
-root.NBImport = {fetchSource, extractWeb, glanceWeb, osmNearby, glance, canSearch, findCandidates, download, extract, images, workbook, tokens, slug};
+root.NBImport = {canRender, renderPage, canBrowse, browse, readStored, fetchSource, extractWeb, glanceWeb, osmNearby, glance, canSearch, findCandidates, download, extract, images, workbook, tokens, slug};
 })(window);

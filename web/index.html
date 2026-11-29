@@ -140,7 +140,8 @@ main{overflow:auto;background:var(--surface);position:relative}
 #modal[hidden]{display:none}
 #impm{position:fixed;inset:0;z-index:21;background:var(--paper);overflow:auto;padding:30px max(24px,env(safe-area-inset-right,0px)) 60px max(24px,env(safe-area-inset-left,0px))}
 #impm[hidden]{display:none}
-#impm .ig{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+#impm .ig{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+#impBrowse .hint{margin-top:10px;color:var(--ink);overflow-wrap:anywhere}
 #impm .card:hover{transform:none}
 #impm h3{margin:0 0 8px;font:800 26px/1 var(--f);text-transform:uppercase}
 #impm label:not(.pill){display:block;font:700 13px/1.2 var(--f);text-transform:uppercase;letter-spacing:.03em;margin:12px 0 6px}
@@ -367,6 +368,8 @@ button,label,summary{touch-action:manipulation;-webkit-tap-highlight-color:trans
       <button class="pill full" id="impGo">Search</button></div></section>
     <section class="card red"><span class="num">B</span><h3>Link</h3><p class="lead">A link to the brochure PDF or to the builder's project page.</p>
       <label for="impUrl">Address</label><input id="impUrl" placeholder="https://builder.com/brochure.pdf"><button class="pill full" id="impUrlGo">Import link</button></section>
+    <section class="card red" id="impBrowse" hidden><span class="num">D</span><h3>Browse yourself</h3><p class="lead">Open the built-in browser: search Google or any site, fill a builder's download form if needed. On the right page or brochure, tap Import this page.</p>
+      <button class="pill full" id="impBrowseGo">Open browser</button><div id="impBrowseState" class="hint"></div></section>
     <section class="card pap"><span class="num">C</span><h3>PDF file</h3><p class="lead">A brochure PDF on this device.</p>
       <label class="pill sec full" for="impFile" tabindex="0">Choose PDF</label><input id="impFile" type="file" accept="application/pdf,.pdf"></section>
   </div>
@@ -775,7 +778,7 @@ const IM = window.NBImport, imLog = m => { const l = $('impLog'); l.hidden = fal
 let imBusy = false;
 function openImport(){
   $('impm').hidden = false; document.body.style.overflow = 'hidden';
-  const s = IM.canSearch(); $('impNoSearch').hidden = s; $('impSearchForm').hidden = !s;
+  const s = IM.canSearch(); $('impNoSearch').hidden = s; $('impSearchForm').hidden = !s; $('impBrowse').hidden = !IM.canBrowse();
   const has = !!st.wb; $('impPlans').disabled = !has; $('impPlans').closest('label').classList.toggle('off', !has);
   if (!has) document.querySelector('input[name=impMode][value=all]').checked = true;
 }
@@ -827,14 +830,49 @@ $('impRes').addEventListener('click', async e => {
   } catch (err) { box.innerHTML = `<p class="imeta bad">${esc(err.message)}</p>`; }
   pv.disabled = false;
 });
+/* D: the built-in browser. Android: a full-screen browser inside the app; Windows: an Edge window */
+$('impBrowseGo').addEventListener('click', async () => {
+  const name = $('impName').value.trim(), city = $('impCity').value.trim();
+  const url = name ? 'https://www.google.com/search?q=' + encodeURIComponent(`${name} ${city} brochure`.trim()) : 'https://www.google.com/';
+  try { const how = await IM.browse(url); if (how === 'window') { $('impBrowseState').textContent = 'An Edge window opened. Search, then press "Send to NoBroker" on the right page, or Import below.'; watchDesktopBrowser(); } }
+  catch (e) { $('impBrowseState').textContent = e.message; }
+});
+/* Android: the app hands over the page (HTML kept in the app) or a PDF address */
+window.__nbBrowsed = (id, url, isPdf, size) => {
+  if (imBusy) return; openImport();
+  const name = $('impName').value.trim();
+  if (isPdf) importFrom({url, name, fill: imFill});
+  else importFrom({src: {kind: 'web', html: new TextDecoder('utf-8').decode(IM.readStored(id, size)), url, rendered: true}, name, fill: imFill});
+};
+/* Windows: follow the Edge window; "Send to NoBroker" on a page, or Import here, takes it */
+let deskTimer = 0;
+function watchDesktopBrowser(){
+  clearInterval(deskTimer);
+  deskTimer = setInterval(async () => {
+    let st2; try { st2 = await (await fetch('/api/browse/state')).json(); } catch { return; }
+    if (!st2.open) { $('impBrowseState').textContent = 'The browser window is closed.'; clearInterval(deskTimer); return; }
+    $('impBrowseState').innerHTML = `On: <b>${esc((st2.title || st2.url || '').slice(0, 80))}</b><br><button class="pill sm" id="deskTake" style="margin-top:8px">Import this page</button>`;
+    if (st2.sent) deskTake();
+  }, 1500);
+}
+async function deskTake(){
+  if (imBusy) return;
+  const r = await fetch('/api/browse/take', {method: 'POST'}); if (!r.ok) { $('impBrowseState').textContent = await r.text(); return; }
+  const kind = r.headers.get('X-Kind'), url = r.headers.get('X-Url') || '', name = $('impName').value.trim(), buf = new Uint8Array(await r.arrayBuffer());
+  openImport();
+  if (kind === 'pdf') importFrom({bytes: buf, name, fill: imFill, file: url.split('/').pop()});
+  else importFrom({src: {kind: 'web', html: new TextDecoder('utf-8').decode(buf), url, rendered: true}, name, fill: imFill});
+}
+$('impBrowseState').addEventListener('click', e => { if (e.target.id === 'deskTake') deskTake(); });
+
 const imSrcCache = new Map();   /* address -> {kind:'pdf', bytes} or {kind:'web', html}: Preview then Import downloads once */
 async function imSource(url, name){ if (!imSrcCache.has(url)) imSrcCache.set(url, await IM.fetchSource(url, name, imLog)); return imSrcCache.get(url); }
 
-async function importFrom({url, bytes, name, file, fill}){
+async function importFrom({url, bytes, name, file, fill, src: given}){
   if (!imStart()) return;
   const mode = fill ? 'fill' : imMode();
   try {
-    let src = bytes ? {kind: 'pdf', bytes} : null;
+    let src = given || (bytes ? {kind: 'pdf', bytes} : null);
     if (!src) { imLog('Opening ' + url);
       try { src = await imSource(url, name); }
       catch (e) { throw new Error(IM.canSearch() ? e.message : `${e.message} Browsers often block other sites: download the PDF and choose it under "PDF file", or use the Android or Windows app.`); } }

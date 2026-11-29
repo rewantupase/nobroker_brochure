@@ -10,7 +10,20 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.util.Base64;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -21,6 +34,8 @@ import android.webkit.WebViewClient;
 import android.widget.Toast;
 
 import androidx.webkit.WebViewAssetLoader;
+
+import org.json.JSONTokener;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -45,6 +60,11 @@ public class MainActivity extends Activity {
     private static final int PICK_FILES = 41;
 
     private WebView web;
+    private FrameLayout root;
+    private LinearLayout browserBox;
+    private WebView browser;
+    private TextView browserUrl;
+    private final Handler ui = new Handler(Looper.getMainLooper());
     private ValueCallback<Uri[]> pending;
     private final Map<String, OutputStream> saving = new HashMap<>();
     private final Map<String, Uri> savingUri = new HashMap<>();
@@ -57,7 +77,10 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         web = new WebView(this);
-        setContentView(web);
+        root = new FrameLayout(this);
+        root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        setContentView(root);
+        CookieManager.getInstance().setAcceptCookie(true);
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -138,8 +161,102 @@ public class MainActivity extends Activity {
         web.saveState(out);
     }
 
+    /* ------------------------------------------------------------ the built-in browser (the person searches and browses;
+       "Import this page" hands the page or PDF to the studio's importer) */
+    private Button pill(String label, int bg, int fg) {
+        Button b = new Button(this); b.setText(label); b.setAllCaps(true); b.setTextColor(fg); b.setTypeface(Typeface.DEFAULT_BOLD);
+        GradientDrawable d = new GradientDrawable(); d.setColor(bg); d.setCornerRadius(200); d.setStroke(4, Color.parseColor("#1B1B1B")); b.setBackground(d);
+        b.setPadding(36, 0, 36, 0); return b;
+    }
+
+    private void buildBrowser() {
+        browserBox = new LinearLayout(this); browserBox.setOrientation(LinearLayout.VERTICAL); browserBox.setBackgroundColor(Color.parseColor("#FFFAF5"));
+        LinearLayout bar = new LinearLayout(this); bar.setGravity(Gravity.CENTER_VERTICAL); bar.setPadding(16, 16, 16, 16);
+        Button back = pill("Back", Color.parseColor("#FFFAF5"), Color.parseColor("#1B1B1B")), close = pill("Close", Color.parseColor("#FFFAF5"), Color.parseColor("#1B1B1B"));
+        browserUrl = new TextView(this); browserUrl.setSingleLine(true); browserUrl.setTextColor(Color.parseColor("#575757")); browserUrl.setPadding(20, 0, 20, 0);
+        bar.addView(back); bar.addView(browserUrl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)); bar.addView(close);
+        browser = new WebView(this);
+        WebSettings bs = browser.getSettings(); bs.setJavaScriptEnabled(true); bs.setDomStorageEnabled(true); bs.setLoadWithOverviewMode(true); bs.setUseWideViewPort(true);
+        bs.setBuiltInZoomControls(true); bs.setDisplayZoomControls(false);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(browser, true);
+        browser.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                String sc = r.getUrl().getScheme(); if ("http".equals(sc) || "https".equals(sc)) return false;
+                try { startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl())); } catch (Exception ignored) { } return true;
+            }
+            @Override public void onPageFinished(WebView v, String url) { browserUrl.setText(url); }
+        });
+        /* a brochure download (PDF) goes straight to the importer */
+        browser.setDownloadListener((url, ua, disposition, mime, length) -> {
+            boolean pdf = (mime != null && mime.contains("pdf")) || url.toLowerCase().contains(".pdf") || (disposition != null && disposition.toLowerCase().contains(".pdf"));
+            if (!pdf) { Toast.makeText(this, "Only brochure PDFs and web pages can be imported", Toast.LENGTH_LONG).show(); return; }
+            hideBrowser();
+            web.evaluateJavascript("window.__nbBrowsed && window.__nbBrowsed('', " + q(url) + ", true, 0)", null);
+        });
+        Button imp = pill("Import this page", Color.parseColor("#FD3753"), Color.parseColor("#1B1B1B"));
+        LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 150); ip.setMargins(24, 12, 24, 24);
+        browserBox.addView(bar); browserBox.addView(browser, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)); browserBox.addView(imp, ip);
+        back.setOnClickListener(v -> { if (browser.canGoBack()) browser.goBack(); else hideBrowser(); });
+        close.setOnClickListener(v -> hideBrowser());
+        imp.setOnClickListener(v -> {
+            final String url = browser.getUrl() == null ? "" : browser.getUrl();
+            if (url.toLowerCase().matches(".*\\.pdf(\\?.*)?$")) { hideBrowser(); web.evaluateJavascript("window.__nbBrowsed && window.__nbBrowsed('', " + q(url) + ", true, 0)", null); return; }
+            browser.evaluateJavascript("(function(){return document.documentElement.outerHTML})()", val -> {
+                String html = decode(val); String id = "b" + System.nanoTime();
+                byte[] data = html.getBytes(StandardCharsets.UTF_8); synchronized (fetched) { fetched.put(id, data); }
+                hideBrowser();
+                web.evaluateJavascript("window.__nbBrowsed && window.__nbBrowsed(" + q(id) + ", " + q(url) + ", false, " + data.length + ")", null);
+            });
+        });
+        browserBox.setVisibility(View.GONE);
+        root.addView(browserBox, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+
+    private void showBrowser(String url) {
+        if (browserBox == null) buildBrowser();
+        browserBox.setVisibility(View.VISIBLE);
+        if (url != null && !url.isEmpty()) browser.loadUrl(url); else if (browser.getUrl() == null) browser.loadUrl("https://www.google.com/");
+    }
+
+    private void hideBrowser() { if (browserBox != null) browserBox.setVisibility(View.GONE); }
+
+    private static String decode(String jsValue) {
+        try { Object o = new JSONTokener(jsValue).nextValue(); return o instanceof String ? (String) o : ""; } catch (Exception e) { return ""; }
+    }
+
+    /* ------------------------------------------------------------ background browser: open a page invisibly, let its scripts
+       run and its pictures load (scrolled to the end), then hand the finished page to the importer */
+    private void renderHidden(final String id, final String url) {
+        final WebView h = new WebView(this);
+        WebSettings hs = h.getSettings(); hs.setJavaScriptEnabled(true); hs.setDomStorageEnabled(true); hs.setLoadsImagesAutomatically(false);
+        final boolean[] done = {false};
+        final Runnable finish = () -> {
+            if (done[0]) return; done[0] = true;
+            h.evaluateJavascript("(function(){return document.documentElement.outerHTML})()", val -> {
+                byte[] data = decode(val).getBytes(StandardCharsets.UTF_8);
+                synchronized (fetched) { fetched.put(id, data); }
+                String fin = h.getUrl() == null ? url : h.getUrl();
+                web.evaluateJavascript("window.__nbRenderDone(" + q(id) + ", " + (data.length > 0) + ", " + q(fin) + ", " + data.length + ")", null);
+                root.removeView(h); h.destroy();
+            });
+        };
+        h.setWebViewClient(new WebViewClient() {
+            boolean scheduled = false;
+            @Override public void onPageFinished(WebView v, String u) {
+                if (scheduled) return; scheduled = true;
+                ui.postDelayed(() -> v.evaluateJavascript("window.scrollTo(0, document.body ? document.body.scrollHeight : 0)", null), 1800);
+                ui.postDelayed(finish, 4200);
+            }
+        });
+        root.addView(h, 0, new FrameLayout.LayoutParams(360, 640));   /* under the studio, never seen */
+        h.setVisibility(View.INVISIBLE);
+        h.loadUrl(url);
+        ui.postDelayed(finish, 25000);   /* a page that never finishes loading */
+    }
+
     @Override
     public void onBackPressed() {
+        if (browserBox != null && browserBox.getVisibility() == View.VISIBLE) { if (browser.canGoBack()) browser.goBack(); else hideBrowser(); return; }
         if (web.canGoBack()) web.goBack(); else super.onBackPressed();
     }
 
@@ -156,6 +273,8 @@ public class MainActivity extends Activity {
                 c.setConnectTimeout(20000); c.setReadTimeout(45000);
                 c.setRequestProperty("User-Agent", isMap(url.getHost()) ? MAP_UA : UA);
                 c.setRequestProperty("Accept", "text/html,application/pdf,*/*");
+                String ck = CookieManager.getInstance().getCookie(url.toString());   /* sign-ins / forms done in the built-in browser */
+                if (ck != null && !isMap(url.getHost())) c.setRequestProperty("Cookie", ck);
                 if ("POST".equals(method)) {
                     c.setRequestMethod("POST"); c.setDoOutput(true);
                     c.setRequestProperty("Content-Type", type == null || type.isEmpty() ? "application/x-www-form-urlencoded" : type);
@@ -204,6 +323,12 @@ public class MainActivity extends Activity {
         public void http(final String id, final String method, final String url, final String body, final String type) {
             new Thread(() -> fetchUrl(id, method, url, body, type)).start();
         }
+
+        @JavascriptInterface
+        public void browse(final String url) { runOnUiThread(() -> showBrowser(url)); }
+
+        @JavascriptInterface
+        public void render(final String id, final String url) { runOnUiThread(() -> renderHidden(id, url)); }
 
         @JavascriptInterface
         public String chunk(String id, int offset, int length) {

@@ -31,12 +31,15 @@ jobs:
         shell: pwsh
         run: |
           $p = Start-Process -FilePath desktop\dist\NoBrokerImporter.exe -ArgumentList "--no-browser" -PassThru
-          Start-Sleep -Seconds 15
+          Start-Sleep -Seconds 20
           $r = Invoke-WebRequest -Uri http://127.0.0.1:8765/ -UseBasicParsing
           Write-Host "home page:" $r.StatusCode
           if ($r.Content -notmatch "NBDesktop") { throw "the Brochure Studio is not served" }
           $j = Invoke-WebRequest -Uri http://127.0.0.1:8765/importer.js -UseBasicParsing
           Write-Host "importer.js:" $j.StatusCode
+          $r2 = Invoke-WebRequest -Uri http://127.0.0.1:8765/api/render -Method POST -ContentType "application/json" -Body '{"url":"https://example.com/"}' -UseBasicParsing -TimeoutSec 120
+          if ($r2.Content -notmatch "Example Domain") { throw "the background browser (Edge) did not render" }
+          Write-Host "background browser: ok"
           Stop-Process -Id $p.Id
       - name: Publish on the release "importer-latest" (download link that always has the newest exe)
         shell: pwsh
