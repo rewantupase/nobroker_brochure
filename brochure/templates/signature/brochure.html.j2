@@ -134,7 +134,12 @@
 <!-- SIMILAR SOCIETIES -->
 {% if nearby %}<section class="page nb">{{ deco() }}{{ head('Similar societies') }}
 <div class="ttl"><div class="kick">Also worth a visit</div><div class="title">Similar<br>societies</div></div>
-{% set px = [55, 421, 55, 421] %}{% set py = [264, 264, 668, 668] %}
+{# 1 card centred, 2 side by side centred, 3 = two on top + one centred below, 4 = 2x2 grid (same rule as the website) #}
+{% set k = nearby[:4]|length %}
+{% if k == 1 %}{% set px = [238] %}{% set py = [466] %}
+{% elif k == 2 %}{% set px = [55, 421] %}{% set py = [466, 466] %}
+{% elif k == 3 %}{% set px = [55, 421, 238] %}{% set py = [264, 264, 668] %}
+{% else %}{% set px = [55, 421, 55, 421] %}{% set py = [264, 264, 668, 668] %}{% endif %}
 {% for n in nearby[:4] %}<div class="card" style="left:{{ px[loop.index0] }}px;top:{{ py[loop.index0] }}px">
 <div class="im">{{ img(n.image, 'society photo') }}</div><h3 class="one" data-fit data-min="13">{{ n.name }}</h3><div class="l one" data-fit data-min="8">{{ n.locality or 'Location' }}</div>
 <div class="pr" style="grid-template-columns:repeat({{ n.rows[:3]|length }},1fr)">{% for r in n.rows[:3] %}<div><b class="one" data-fit data-min="12">{{ r.price | replace(' ', '&nbsp;') | safe }}</b><span>{{ r.bhk }} BHK pricing</span></div>{% endfor %}</div></div>{% endfor %}

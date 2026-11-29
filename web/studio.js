@@ -141,6 +141,17 @@ function place(v, key, parts, o, T) {
   return out;
 }
 
+/* similar societies: 1 card centred, 2 side by side centred, 3 = two on top + one centred below, 4 = the 2x2 grid */
+function nbLayout(T, k) {
+  const [a, b, c] = [T.n0, T.n1, T.n2]; if (!a || !b || !c || k >= 4) return T;
+  const X0 = a[0], X1 = b[0] + b[2], Y0 = a[1], Y1 = c[1] + c[3], w = a[2], h = Math.max(a[3], c[3]);
+  const cx = Math.round((X0 + X1 - w) / 2), cy = Math.round((Y0 + Y1 - h) / 2), R = Object.assign({}, T);
+  if (k === 1) R.n0 = [cx, cy, w, h, a[4]];
+  if (k === 2) { R.n0 = [a[0], cy, a[2], h, a[4]]; R.n1 = [b[0], cy, b[2], h, b[4]]; }
+  if (k === 3) R.n2 = [cx, c[1], w, c[3], c[4]];
+  return R;
+}
+
 const LOGO_DARK_ON = {f:true};
 function chrome(v, key, label, num, o) {
   const white = !!LOGO_DARK_ON[v];
@@ -311,7 +322,8 @@ ${fp.vastu ? '' : '<p class="vs">Ask us for the vastu details of any home: entra
 <div class="pl"><span><b>${esc(fp.pmin)}</b>lowest</span><span class="c"><b>${esc(fp.avg_price)}</b>average</span><span class="r"><b>${esc(fp.pmax)}</b>highest</span></div>
 <div class="cta"><span>${esc(fp.visit_text)}</span><b>${esc(fp.phone_text)}</b></div></div>
 <div class="slot p3">${imA(fp.photos[2], `${fp.type} photo 3`)}</div></section>`; },
-  nb(x, o, n) { const px = [55, 421, 55, 421], py = [264, 264, 668, 668];
+  nb(x, o, n) { const g = nbLayout({n0:[55, 264, 314, 367], n1:[421, 264, 314, 367], n2:[55, 668, 314, 367], n3:[421, 668, 314, 367]}, Math.min(x.nearby.length, 4));
+    const px = [0, 1, 2, 3].map(i => g['n' + i][0]), py = [0, 1, 2, 3].map(i => g['n' + i][1]);
     return `<section class="page nb" data-key="nb" data-v="a">${deco()}${headA('Similar societies', n)}<div class="ttl"><div class="kick">Also worth a visit</div><div class="title">Similar<br>societies</div></div>
 ${x.nearby.slice(0, 4).map((nn, i) => `<div class="card" style="left:${px[i]}px;top:${py[i]}px"><div class="im">${imA(nn.image, 'society photo')}</div><h3 class="one" data-fit data-min="13">${esc(nn.name)}</h3><div class="l one" data-fit data-min="8">${esc(nn.locality || 'Location')}</div>
 <div class="pr" style="grid-template-columns:repeat(${Math.min(nn.rows.length, 3)},1fr)">${nn.rows.slice(0, 3).map(r => `<div><b class="one" data-fit data-min="12">${esc(r.price.replace(/ /g, '\u00a0'))}</b><span>${r.bhk} BHK pricing</span></div>`).join('')}</div></div>`).join('')}</section>`; },
@@ -335,7 +347,7 @@ function pageHTML(x, key, v, o, num, fp) {
   const label = fp ? (key === 'lay' ? fp.type + ' layout' : fp.type + ' details') : LABEL[key];
   const parts = (key === 'lay' || key === 'det') ? PARTS[key](x, o, fp) : PARTS[key](x, o, v);
   const few = key === 'soc' && x.highlights.length <= 4 && L[v].soc4;
-  const T = few ? Object.assign({}, L[v].soc, L[v].soc4) : L[v][key];
+  const T = few ? Object.assign({}, L[v].soc, L[v].soc4) : key === 'nb' ? nbLayout(L[v].nb, Math.min(x.nearby.length, 4)) : L[v][key];
   return wrap(v, key + (few ? ' few' : ''), place(v, key, parts, o, T), o, label, n, !(key === 'cover' || key === 'bk' || key === 'ty'));
 }
 
