@@ -22,9 +22,14 @@ import android.widget.Toast;
 
 import androidx.webkit.WebViewAssetLoader;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -44,6 +49,9 @@ public class MainActivity extends Activity {
     private final Map<String, OutputStream> saving = new HashMap<>();
     private final Map<String, Uri> savingUri = new HashMap<>();
     private final Map<String, String> savingName = new HashMap<>();
+    private final Map<String, byte[]> fetched = new HashMap<>();
+    private static final int MAX_BYTES = 80 * 1024 * 1024;
+    private static final String UA = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36";
 
     @Override
     protected void onCreate(Bundle state) {
@@ -135,8 +143,74 @@ public class MainActivity extends Activity {
         if (web.canGoBack()) web.goBack(); else super.onBackPressed();
     }
 
+    /** Web access for the brochure importer (web/importer.js): the app fetches any address, so builder sites and the
+     *  search page can be read (a web page cannot do this). Result bytes are kept until JS has read them in chunks. */
+    private void fetchUrl(String id, String method, String address, String body, String type) {
+        int status = -1; String ctype = ""; String finalUrl = address; byte[] data = new byte[0];
+        try {
+            URL url = new URL(address);
+            HttpURLConnection c = null;
+            for (int hop = 0; hop < 6; hop++) {
+                c = (HttpURLConnection) url.openConnection();
+                c.setInstanceFollowRedirects(false);
+                c.setConnectTimeout(20000); c.setReadTimeout(45000);
+                c.setRequestProperty("User-Agent", UA);
+                c.setRequestProperty("Accept", "text/html,application/pdf,*/*");
+                if ("POST".equals(method)) {
+                    c.setRequestMethod("POST"); c.setDoOutput(true);
+                    c.setRequestProperty("Content-Type", type == null || type.isEmpty() ? "application/x-www-form-urlencoded" : type);
+                    try (OutputStream o = c.getOutputStream()) { o.write(body.getBytes(StandardCharsets.UTF_8)); }
+                }
+                int code = c.getResponseCode();
+                if (code >= 300 && code < 400 && c.getHeaderField("Location") != null) {
+                    url = new URL(url, c.getHeaderField("Location")); method = "GET"; c.disconnect(); continue;
+                }
+                break;
+            }
+            status = c.getResponseCode(); ctype = c.getContentType() == null ? "" : c.getContentType(); finalUrl = url.toString();
+            InputStream in = status >= 400 ? c.getErrorStream() : c.getInputStream();
+            ByteArrayOutputStream buf = new ByteArrayOutputStream();
+            if (in != null) {
+                byte[] b = new byte[65536]; int n;
+                while ((n = in.read(b)) > 0) { buf.write(b, 0, n); if (buf.size() > MAX_BYTES) throw new Exception("larger than 80 MB"); }
+                in.close();
+            }
+            data = buf.toByteArray(); c.disconnect();
+        } catch (Exception e) {
+            status = -1; ctype = e.getMessage() == null ? e.toString() : e.getMessage();
+        }
+        synchronized (fetched) { fetched.put(id, data); }
+        final String js = "window.__nbHttpDone(" + q(id) + "," + status + "," + q(ctype) + "," + data.length + "," + q(finalUrl) + ")";
+        runOnUiThread(() -> web.evaluateJavascript(js, null));
+    }
+
+    private static String q(String s) {
+        StringBuilder o = new StringBuilder("\"");
+        for (char ch : (s == null ? "" : s).toCharArray()) {
+            if (ch == '"' || ch == '\\') o.append('\\').append(ch);
+            else if (ch < 32 || ch == 0x2028 || ch == 0x2029) o.append(String.format("\\u%04x", (int) ch));
+            else o.append(ch);
+        }
+        return o.append('"').toString();
+    }
+
     /** Saving a file in pieces (a brochure PDF can be tens of MB): begin -> append (base64) ... -> finish. */
     private class Bridge {
+        @JavascriptInterface
+        public void http(final String id, final String method, final String url, final String body, final String type) {
+            new Thread(() -> fetchUrl(id, method, url, body, type)).start();
+        }
+
+        @JavascriptInterface
+        public String chunk(String id, int offset, int length) {
+            byte[] d; synchronized (fetched) { d = fetched.get(id); }
+            if (d == null || offset >= d.length) return "";
+            return Base64.encodeToString(d, offset, Math.min(length, d.length - offset), Base64.NO_WRAP);
+        }
+
+        @JavascriptInterface
+        public void drop(String id) { synchronized (fetched) { fetched.remove(id); } }
+
         @JavascriptInterface
         public String begin(String name, String mime) {
             String id = Long.toHexString(System.nanoTime());

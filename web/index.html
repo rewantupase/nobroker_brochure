@@ -138,6 +138,29 @@ main{overflow:auto;background:var(--surface);position:relative}
 /* compare */
 #modal{position:fixed;inset:0;z-index:20;background:var(--paper);overflow:auto;padding:30px max(24px,env(safe-area-inset-right,0px)) 40px max(24px,env(safe-area-inset-left,0px))}
 #modal[hidden]{display:none}
+#impm{position:fixed;inset:0;z-index:21;background:var(--paper);overflow:auto;padding:30px max(24px,env(safe-area-inset-right,0px)) 60px max(24px,env(safe-area-inset-left,0px))}
+#impm[hidden]{display:none}
+#impm .ig{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+#impm .card:hover{transform:none}
+#impm h3{margin:0 0 8px;font:800 26px/1 var(--f);text-transform:uppercase}
+#impm label:not(.pill){display:block;font:700 13px/1.2 var(--f);text-transform:uppercase;letter-spacing:.03em;margin:12px 0 6px}
+#impm input[type=text],#impm input:not([type]){width:100%;box-sizing:border-box;border:2px solid var(--line);border-radius:12px;padding:11px 12px;font:500 16px/1.3 var(--f);background:var(--paper);color:var(--ink)}
+#impm .full{width:100%;margin-top:14px}
+#impm .inm{display:grid;grid-template-columns:2fr 1fr;gap:14px;margin:0 0 18px}#impm .inm label{margin-top:0}#impFile{display:none}
+#impm .imode{margin:18px 0;border:2px solid var(--line);border-radius:16px;padding:12px 16px;background:var(--paper)}
+#impm .imode label{display:flex;gap:10px;align-items:flex-start;margin:6px 0;font:600 15px/1.35 var(--f);text-transform:none;letter-spacing:0}
+#impm .imode input{width:18px;height:18px;margin-top:2px;accent-color:var(--ink);flex:none}
+#impm .imode label.off{opacity:.45}
+#impLog{white-space:pre-wrap;background:var(--ink);color:var(--paper);border-radius:14px;padding:14px;font:13px/1.45 ui-monospace,Consolas,monospace;max-height:260px;overflow:auto}
+.ires{border:2px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0;background:var(--paper);display:flex;gap:12px;align-items:center}
+.ires div{flex:1;min-width:0}.ires b{display:block;overflow-wrap:anywhere}.ires span{display:block;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.irep{width:100%;border-collapse:collapse;font:500 14px/1.35 var(--f);border:2px solid var(--line);margin:10px 0}
+.irep td,.irep th{padding:7px 10px;border-bottom:1px solid #ddd;text-align:left;vertical-align:top}.irep th{text-transform:uppercase;font-size:12.5px;background:var(--surface)}
+.irep .miss{background:#ffe4e8;font-weight:700}
+.ipics{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:10px 0}
+.ipics figure{margin:0;border:2px solid var(--line);border-radius:12px;padding:6px;background:var(--paper);font:700 12px/1.2 var(--f);text-transform:uppercase}
+.ipics img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;display:block;margin-bottom:5px;background:var(--surface)}
+@media(max-width:768px){#impm{padding:0 12px 40px}#impm .ig,#impm .inm{grid-template-columns:1fr}}
 .mbox{max-width:1240px;margin:0 auto}
 .mtop{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;margin-bottom:10px}
 .mbox h2{margin:0;font:800 clamp(48px,8vw,120px)/.86 var(--f);text-transform:uppercase;letter-spacing:-.03em}
@@ -262,7 +285,7 @@ button,label,summary{touch-action:manipulation;-webkit-tap-highlight-color:trans
 <section class="hero"><div class="wrap">
   <h1 class="disp"><span>Society</span><span>brochures</span><span>automator</span></h1>
   <div class="facts"><span>One Excel per society</span><span>Six designs for every page</span><span>PDF or editable HTML</span></div>
-  <div class="btns"><label class="pill" for="xlsx" tabindex="0">Upload Excel</label><input id="xlsx" type="file" accept=".xlsx,.zip"><button class="pill sec" id="sampleBtn">Try the sample</button><button class="pill sec" id="tplBtn">Blank Excel</button></div>
+  <div class="btns"><label class="pill" for="xlsx" tabindex="0">Upload Excel</label><input id="xlsx" type="file" accept=".xlsx,.zip"><button class="pill sec" id="impBtn">Import builder brochure</button><button class="pill sec" id="sampleBtn">Try the sample</button><button class="pill sec" id="tplBtn">Blank Excel</button></div>
   <div id="sum" class="sum" hidden></div>
   <div id="xerr" class="err" hidden></div>
 </div>
@@ -329,6 +352,26 @@ button,label,summary{touch-action:manipulation;-webkit-tap-highlight-color:trans
 <div class="mbar"><button class="pill" data-pdf>Download PDF</button></div>
 <div id="menu" role="dialog" aria-label="Menu"><a href="#photos">Photos</a><a href="#text">Text</a><a href="#design">Design</a><a href="#download">Download</a><a href="#faq">Questions</a><button id="menuClose">Close</button></div>
 
+<div id="impm" hidden><div class="mbox" role="dialog" aria-label="Import a builder brochure">
+  <div class="mtop"><h2>Import</h2><button class="pill sec sm" id="impClose">Close</button></div>
+  <p>Get a society's details from the builder's brochure: floor plans, carpet areas, masterplan, amenities, connectivity and photos. Builder brochures are the builder's copyrighted material: use them with permission.</p>
+  <div class="inm"><div><label for="impName">Building name</label><input id="impName" placeholder="Raymond Ten X Habitat"></div><div><label for="impCity">City (optional)</label><input id="impCity" placeholder="Thane"></div></div>
+  <div class="ig">
+    <section class="card" id="impSearch"><span class="num">A</span><h3>Search the web</h3>
+      <p class="hint" id="impNoSearch" hidden>Search by name works in the NoBroker Brochure Android app and the Windows importer. In a browser, upload the PDF instead.</p>
+      <div id="impSearchForm"><p class="lead">We look for the builder's brochure PDF with the name above and list what we find.</p>
+      <button class="pill full" id="impGo">Search</button></div></section>
+    <section class="card red"><span class="num">B</span><h3>Link</h3><p class="lead">A link to the brochure PDF or to the builder's project page.</p>
+      <label for="impUrl">Address</label><input id="impUrl" placeholder="https://builder.com/brochure.pdf"><button class="pill full" id="impUrlGo">Import link</button></section>
+    <section class="card pap"><span class="num">C</span><h3>PDF file</h3><p class="lead">A brochure PDF on this device.</p>
+      <label class="pill sec full" for="impFile" tabindex="0">Choose PDF</label><input id="impFile" type="file" accept="application/pdf,.pdf"></section>
+  </div>
+  <div class="imode"><label><input type="radio" name="impMode" value="all" checked> Start a new brochure from it</label>
+    <label><input type="radio" name="impMode" value="plans" id="impPlans"> Only add its floor plans, carpet areas and masterplan to my current brochure (my homes and prices stay)</label></div>
+  <div id="impRes"></div>
+  <pre id="impLog" hidden></pre>
+  <div id="impOut"></div>
+</div></div>
 <div id="modal" hidden><div class="mbox" role="dialog" aria-label="Compare designs">
   <div class="mtop"><h2 id="mTitle">Pick a design</h2><button class="pill sec sm" id="mClose">Close</button></div>
   <p id="mHint"></p><div class="mseg"><div class="seg" role="group" aria-label="Apply design to"><button data-scope="all" class="on">All pages</button><button data-scope="page">This page</button></div></div><div class="cg" id="cg"></div></div></div>
@@ -338,6 +381,7 @@ button,label,summary{touch-action:manipulation;-webkit-tap-highlight-color:trans
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="studio.js"></script>
+<script src="importer.js"></script>
 <script>
 (async function(){
 const $ = id => document.getElementById(id);
@@ -709,7 +753,96 @@ document.addEventListener('click', e => { const s = e.target.closest('[data-scop
   const pg = st.pages[st.cur]; if (pg && !$('modal').hidden) [...$('cg').children].forEach((c, i) => c.classList.toggle('on', (st.scope === 'all' ? allSame() : pg.v) === S.STYLES[i].id)); });
 $('mClose').addEventListener('click', () => $('modal').hidden = true);
 $('modal').addEventListener('click', e => { if (e.target.id === 'modal') $('modal').hidden = true; });
-addEventListener('keydown', e => { if (e.key === 'Escape') $('modal').hidden = true; });
+addEventListener('keydown', e => { if (e.key === 'Escape') { $('modal').hidden = true; if (!$('impm').hidden) closeImport(); } });
+
+/* ---------------- import a builder brochure (web/importer.js) ---------------- */
+const IM = window.NBImport, imLog = m => { const l = $('impLog'); l.hidden = false; l.textContent += m + '\n'; l.scrollTop = l.scrollHeight; };
+let imBusy = false;
+function openImport(){
+  $('impm').hidden = false; document.body.style.overflow = 'hidden';
+  const s = IM.canSearch(); $('impNoSearch').hidden = s; $('impSearchForm').hidden = !s;
+  const has = !!st.wb; $('impPlans').disabled = !has; $('impPlans').closest('label').classList.toggle('off', !has);
+  if (!has) document.querySelector('input[name=impMode][value=all]').checked = true;
+}
+const closeImport = () => { $('impm').hidden = true; document.body.style.overflow = ''; };
+$('impBtn').addEventListener('click', openImport);
+$('impClose').addEventListener('click', closeImport);
+const imMode = () => document.querySelector('input[name=impMode]:checked').value;
+const imStart = () => { if (imBusy) return false; imBusy = true; $('impLog').textContent = ''; $('impOut').innerHTML = ''; return true; };
+
+$('impGo').addEventListener('click', async () => {
+  const name = $('impName').value.trim(), city = $('impCity').value.trim(); if (!name) return $('impName').focus();
+  if (!imStart()) return; $('impRes').innerHTML = '<p class="hint">Searching…</p>';
+  try {
+    const c = await IM.findCandidates(name, city, imLog);
+    $('impRes').innerHTML = c.length ? `<p class="hint">Brochure PDFs found for ${esc(name)}. Pick one:</p>` + c.map((x, i) => `<div class="ires"><div><b>${esc(decodeURIComponent(x.url.split('/').pop().split('?')[0]).slice(0, 80) || x.url)}</b><span>${esc(x.url)}</span></div><button class="pill sec sm" data-imp="${i}">Import</button></div>`).join('')
+      : '<p class="hint">No brochure PDF found. Try another spelling, add the city, or paste a link.</p>';
+    $('impRes').dataset.c = JSON.stringify(c.map(x => x.url));
+  } catch (e) { $('impRes').innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+  imBusy = false;
+});
+$('impRes').addEventListener('click', e => { const b = e.target.closest('[data-imp]'); if (!b) return; const u = JSON.parse($('impRes').dataset.c || '[]')[+b.dataset.imp]; if (u) importFrom({url: u, name: $('impName').value.trim()}); });
+$('impUrlGo').addEventListener('click', () => { const u = $('impUrl').value.trim(); if (!/^https?:\/\//.test(u)) return $('impUrl').focus(); importFrom({url: u, name: $('impName').value.trim()}); });
+$('impFile').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (f) importFrom({bytes: new Uint8Array(await f.arrayBuffer()), name: $('impName').value.trim(), file: f.name}); });
+
+async function importFrom({url, bytes, name, file}){
+  if (!imStart()) return;
+  const mode = imMode();
+  try {
+    if (!bytes) { imLog('Downloading ' + url);
+      try { bytes = (await IM.download(url, name, imLog)).bytes; }
+      catch (e) { throw new Error(IM.canSearch() ? e.message : `${e.message} Browsers often block downloads from other sites: download the PDF and choose it under "PDF file", or use the Android app.`); } }
+    imLog(`PDF: ${(bytes.length / 1048576).toFixed(1)} MB`);
+    const data = await IM.extract(bytes, name || (file || '').replace(/\.pdf$/i, '').replace(/[_-]+/g, ' '), mode, imLog);
+    const {files, links} = await IM.images(data);
+    if (mode === 'plans') mergePlans(data, files, links); else newFromImport(data, files, links);
+    imLog('Done.'); showImport(data, files);
+  } catch (e) { imLog('Did not work: ' + e.message); $('impOut').innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+  imBusy = false;
+}
+let lastImport = null;
+function newFromImport(data, files, links){
+  st.files = {}; for (const [f, b] of Object.entries(files)) st.files[f] = URL.createObjectURL(b);
+  const wb = IM.workbook(data, links); lastImport = {wb, files, name: data.name};
+  loadWorkbook(XLSX.write(wb, {type:'array', bookType:'xlsx'}), (data.name || 'imported') + '.xlsx', '');
+}
+function mergePlans(data, files, links){   /* only floor plans, carpet areas and masterplan go into the current brochure */
+  const fp = sheetRows('floor_plans') || [['floor_plan_type','bhk','carpet_sqft']], h = fp[0];
+  for (const c of ['floor_plan_type','bhk','carpet_sqft']) if (!h.includes(c)) h.push(c);
+  const im = sheetRows('images') || [['slot','what to put','page','link_or_file']], ih = im[0]; for (const c of ['slot','link_or_file']) if (!ih.includes(c)) ih.push(c);
+  const filled = new Set(st.ctx.status.filter(r => r.src).map(r => r.slot)), I = c => h.indexOf(c);
+  const setImg = (slot, file) => { if (filled.has(slot)) { imLog(`kept your picture for ${slot}`); return; }
+    const key = 'imp_' + file; st.files[key] = URL.createObjectURL(files[file]);
+    let r = im.find((r, i) => i && r[ih.indexOf('slot')] === slot); if (!r) { r = []; r[ih.indexOf('slot')] = slot; im.push(r); } r[ih.indexOf('link_or_file')] = 'images/' + key; imLog(`${slot}: picture added`); };
+  for (const p of data.plans) {
+    const targets = st.ctx.plans.filter(t => Math.abs(t.bhk - p.bhk) < 0.01).map(t => t.type); if (!targets.length) targets.push(p.type);
+    for (const t of targets) {
+      let r = fp.find((r, i) => i && String(r[I('floor_plan_type')]) === t); if (!r) { r = []; r[I('floor_plan_type')] = t; r[I('bhk')] = p.bhk; fp.push(r); imLog(`added layout ${t}`); }
+      if (p.carpet && (r[I('carpet_sqft')] === null || r[I('carpet_sqft')] === undefined || r[I('carpet_sqft')] === '')) { r[I('carpet_sqft')] = p.carpet; imLog(`${t}: carpet ${p.carpet} sq ft`); }
+      const f = (links[`${IM.slug(p.type)}_layout`] || '').replace('images/', ''); if (f) setImg(`${IM.slug(t)}_layout`, f);
+    }
+  }
+  if (links.masterplan) setImg('masterplan', links.masterplan.replace('images/', ''));
+  putSheet('floor_plans', fp); putSheet('images', im); st.txDrawn = false; render();
+}
+function showImport(data, files){
+  const miss = r => /NOT FOUND|CHECK|hand/.test(r[1] + ' ' + r[2]);
+  const pics = Object.entries(files).map(([f, b]) => `<figure><img src="${URL.createObjectURL(b)}" alt="">${esc(f.replace(/\.\w+$/, '').replace(/_/g, ' '))}</figure>`).join('');
+  $('impOut').innerHTML = `<h3 style="margin-top:22px">What we found</h3>
+<div class="btns" style="margin:10px 0">${imMode() === 'all' ? '<button class="pill" id="impZip">Save import (.zip)</button>' : ''}<button class="pill sec" id="impSee">See the brochure</button></div>
+<p class="hint">Fill in what is marked under Text, and check every picture. ${imMode() === 'all' ? 'Save the .zip to open this import again later with Upload Excel.' : ''}</p>
+<table class="irep"><tr><th>Item</th><th>Value</th><th>Where</th></tr>${data.report.map(r => `<tr class="${miss(r) ? 'miss' : ''}"><td>${esc(r[0])}</td><td>${esc(String(r[1]))}</td><td>${esc(String(r[2]))}</td></tr>`).join('')}</table>
+${pics ? `<h3>Pictures</h3><div class="ipics">${pics}</div>` : ''}`;
+}
+$('impOut').addEventListener('click', async e => {
+  if (e.target.id === 'impSee') { closeImport(); $('main').scrollIntoView({behavior:'smooth'}); }
+  if (e.target.id === 'impZip' && lastImport && window.JSZip) {
+    const z = new JSZip(), stem = (lastImport.name || 'society').replace(/[^A-Za-z0-9]+/g, '_');
+    z.file(stem + '.xlsx', XLSX.write(lastImport.wb, {type:'array', bookType:'xlsx'}));
+    for (const [f, b] of Object.entries(lastImport.files)) z.file('images/' + f, b);
+    await save(stem + '_import.zip', await z.generateAsync({type:'blob'}));
+  }
+});
 
 /* ---------------- data in ---------------- */
 async function b64buf(u){ const t = (await (await fetch(u)).text()).trim(); const bin = atob(t); const a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; }
