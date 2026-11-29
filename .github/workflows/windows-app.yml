@@ -8,6 +8,9 @@ on:
       - "brochure/import_builder.py"
       - ".github/workflows/windows-app.yml"
 
+permissions:
+  contents: write   # to publish the exe on the "importer-latest" release
+
 jobs:
   build:
     runs-on: windows-latest
@@ -23,7 +26,7 @@ jobs:
       - name: Build the exe
         working-directory: desktop
         run: pyinstaller --noconfirm NoBrokerImporter.spec
-      - name: Smoke test the exe (import a PDF, no browser)
+      - name: Smoke test the exe (starts and serves its home page)
         shell: pwsh
         run: |
           $p = Start-Process -FilePath desktop\dist\NoBrokerImporter.exe -ArgumentList "--no-browser" -PassThru
@@ -31,7 +34,19 @@ jobs:
           $r = Invoke-WebRequest -Uri http://127.0.0.1:8765/ -UseBasicParsing
           Write-Host "home page:" $r.StatusCode
           Stop-Process -Id $p.Id
+      - name: Publish on the release "importer-latest" (download link that always has the newest exe)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $notes = "NoBroker Brochure Importer for Windows. Built from $env:GITHUB_SHA on $env:GITHUB_REF_NAME. Download NoBrokerImporter.exe and double-click it."
+          gh release view importer-latest 2>$null
+          if ($LASTEXITCODE -ne 0) { gh release create importer-latest --prerelease --title "NoBroker Brochure Importer (Windows)" --notes $notes --target $env:GITHUB_SHA }
+          else { gh release edit importer-latest --notes $notes }
+          gh release upload importer-latest desktop/dist/NoBrokerImporter.exe --clobber
       - uses: actions/upload-artifact@v4
+        continue-on-error: true   # Actions storage can be full; the release above is the main download
         with:
           name: NoBrokerImporter-windows
           path: desktop/dist/NoBrokerImporter.exe
+          retention-days: 7

@@ -16,8 +16,9 @@ Free by default: DuckDuckGo, no key. Optional, used first when filled in: Serper
 (`GOOGLE_API_KEY` + `GOOGLE_CX`), Brave Search (`BRAVE_API_KEY`), your own SearXNG server (`SEARXNG_URL`).
 
 ## Getting the .exe
-GitHub builds it on a Windows machine: Actions tab > "Windows app (NoBroker Brochure Importer)" > latest run > Artifacts >
-`NoBrokerImporter-windows`. It runs on every push that changes `desktop/` or `brochure/import_builder.py`, or by "Run workflow".
+GitHub builds it on a Windows machine and puts it on the release **importer-latest**:
+https://github.com/rewantupase/nobroker_brochure/releases/tag/importer-latest (download `NoBrokerImporter.exe`).
+It is rebuilt on every push that changes `desktop/` or `brochure/import_builder.py`, or from the Actions tab > "Windows app" > "Run workflow".
 
 Build it yourself on Windows (Python 3.12):
 ```
