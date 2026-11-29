@@ -1,0 +1,309 @@
+"""NoBroker Brochure Importer: the Windows app.
+
+Finds a builder brochure PDF on the web (or takes a link or a PDF file), reads it, and gives back ONE .zip with
+the brochure Excel + pictures. Upload that .zip on the brochure website (Vercel) to finish and download the PDF.
+
+Runs as a small local server and opens in the default browser. Nothing leaves the computer except the web search
+and the brochure download. Settings (search API keys, website address) are saved per user.
+
+  python desktop/nb_importer.py          (development)
+  NoBrokerImporter.exe                   (built by .github/workflows/windows-app.yml with PyInstaller)
+"""
+import json, os, re, shutil, socket, sys, threading, time, traceback, uuid, webbrowser, zipfile
+from datetime import datetime
+from pathlib import Path
+
+if getattr(sys, "frozen", False):
+    BASE = Path(sys._MEIPASS)                      # files bundled into the exe
+else:
+    BASE = Path(__file__).resolve().parent
+    sys.path.insert(0, str(BASE.parent / "brochure"))
+STATIC = BASE / "static"
+
+from flask import Flask, request, redirect, url_for, send_file, abort, render_template_string  # noqa: E402
+import import_builder as IB                                                                      # noqa: E402
+
+APP_NAME = "NoBroker Brochure Importer"
+VERSION = "1.0.0"
+
+# ------------------------------------------------------------------ where things are saved
+def _appdata():
+    root = os.getenv("APPDATA") or str(Path.home() / ".config")
+    d = Path(root) / APP_NAME; d.mkdir(parents=True, exist_ok=True); return d
+
+def _documents():
+    d = Path.home() / "Documents"
+    d = (d if d.exists() else Path.home()) / "NoBroker Imports"; d.mkdir(parents=True, exist_ok=True); return d
+
+SETTINGS_FILE = _appdata() / "settings.json"
+OUT = _documents()
+os.environ.setdefault("NB_IMPORT_CACHE", str(_appdata() / "cache"))
+
+KEYS = [  # (setting, label, help, secret)
+    ("website_url", "Brochure website", "Where the team finishes brochures, e.g. your Vercel address.", False),
+    ("SERPER_API_KEY", "Serper API key", "Optional. Google results through serper.dev (2,500 free searches).", True),
+    ("GOOGLE_API_KEY", "Google API key", "Optional. Google Programmable Search; needs the search engine ID below.", True),
+    ("GOOGLE_CX", "Google search engine ID", "Optional. The cx value of your Programmable Search Engine.", False),
+    ("BRAVE_API_KEY", "Brave Search API key", "Optional. brave.com/search/api.", True),
+    ("SEARXNG_URL", "SearXNG address", "Optional. Your own free search server, e.g. http://localhost:8888.", False),
+]
+DEFAULTS = {"website_url": "https://nobroker-brochure.vercel.app"}
+
+def load_settings():
+    try: s = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
+    except Exception: s = {}
+    return {**DEFAULTS, **s}
+
+def apply_settings(s):
+    for k, *_ in KEYS:
+        if k.isupper():
+            if s.get(k): os.environ[k] = s[k]
+            else: os.environ.pop(k, None)
+
+def save_settings(s):
+    SETTINGS_FILE.write_text(json.dumps(s, indent=1), encoding="utf-8"); apply_settings(s)
+
+# ------------------------------------------------------------------ jobs
+JOBS = {}   # id -> {"state", "log", "dir", "zip", "name", "error"}
+
+def slugify(t): return re.sub(r"[^A-Za-z0-9]+", "-", t).strip("-")[:50] or "society"
+
+def make_zip(out_dir, xlsx):
+    z = out_dir / (Path(xlsx).stem + "_import.zip")
+    with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED) as f:
+        f.write(xlsx, Path(xlsx).name)
+        img = out_dir / "images"
+        if img.is_dir():
+            for p in sorted(img.iterdir()):
+                if p.is_file(): f.write(p, "images/" + p.name)
+        if (out_dir / "import_report.txt").exists(): f.write(out_dir / "import_report.txt", "import_report.txt")
+    return z
+
+def run_job(jid, kw):
+    J = JOBS[jid]; J["log"] = []
+    log = lambda m: J["log"].append(str(m))
+    try:
+        apply_settings(load_settings())
+        xlsx, data, out_dir = IB.run(log=log, **kw)
+        J.update(state="done", dir=str(out_dir), xlsx=str(xlsx), zip=str(make_zip(out_dir, xlsx)), report=data["report"],
+                 name=data["society"].get("name") or kw.get("name") or "Imported society")
+    except Exception as e:
+        J.update(state="error", error=str(e)); log(traceback.format_exc(limit=2))
+
+def start_job(kw, label):
+    jid = uuid.uuid4().hex[:10]
+    out = OUT / f"{datetime.now():%Y-%m-%d %H%M} {slugify(label)}"
+    kw = {**kw, "out": str(out)}
+    JOBS[jid] = {"state": "running", "log": [], "label": label, "started": time.time()}
+    threading.Thread(target=run_job, args=(jid, kw), daemon=True).start()
+    return jid
+
+# ------------------------------------------------------------------ pages
+app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 300 * 1024 * 1024
+UPLOADS = _appdata() / "uploads"; UPLOADS.mkdir(exist_ok=True)
+
+CSS = """
+@font-face{font-family:B;src:url(/static/Bricolage-var.woff2) format("woff2");font-weight:200 800}
+@font-face{font-family:S;src:url(/static/SourceSans3-var.woff2) format("woff2");font-weight:200 900}
+:root{--paper:#FFFAF5;--ink:#1B1B1B;--red:#FD3753;--grey:#F2F2F2;--teal:#009587;--muted:#575757}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:500 17px/1.5 B,system-ui,sans-serif}
+nav{display:flex;align-items:center;gap:18px;padding:16px 32px;border-bottom:2px solid var(--ink)}
+nav img{height:26px}nav b{font:800 15px/1 B;text-transform:uppercase;letter-spacing:.02em}nav .sp{flex:1}
+nav a{font:800 14px/1 B;text-transform:uppercase;color:var(--ink);text-decoration:none;border:2px solid var(--ink);border-radius:999px;padding:9px 16px}
+nav a.on,nav a:hover{background:var(--ink);color:var(--paper)}
+.hero{background:var(--red);border-bottom:2px solid var(--ink);padding:36px 32px 30px}
+.hero h1{margin:0;font:800 clamp(34px,5vw,58px)/.95 B;text-transform:uppercase;letter-spacing:-.02em}
+.hero p{margin:12px 0 0;max-width:760px;font-size:18px}
+main{max-width:1060px;margin:0 auto;padding:28px 32px 60px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.card{border:2px solid var(--ink);border-radius:20px;padding:22px;background:var(--grey)}
+.card.red{background:var(--red)}.card.pap{background:var(--paper)}
+.num{font:800 18px/1 B;display:inline-block;border:2px solid var(--ink);border-radius:999px;padding:5px 12px;margin-bottom:12px}
+h2{margin:0 0 8px;font:800 28px/1 B;text-transform:uppercase;letter-spacing:-.01em}
+h3{margin:26px 0 10px;font:800 20px/1 B;text-transform:uppercase}
+.lead{margin:0 0 14px;color:var(--muted);font-size:15.5px}.card.red .lead{color:var(--ink)}
+label{display:block;font:700 13px/1.2 B;text-transform:uppercase;letter-spacing:.03em;margin:12px 0 6px}
+input[type=text],input[type=password],input[type=url]{width:100%;border:2px solid var(--ink);border-radius:12px;padding:11px 12px;font:500 16px/1.3 B;background:var(--paper)}
+input[type=file]{width:100%;font:500 14px B}
+.pill{display:inline-flex;align-items:center;justify-content:center;border:2px solid var(--ink);border-radius:999px;padding:14px 24px;font:800 15px/1 B;text-transform:uppercase;background:var(--ink);color:var(--paper);cursor:pointer;text-decoration:none}
+.pill:hover{background:var(--red);color:var(--ink)}.pill.sec{background:transparent;color:var(--ink)}.pill.sec:hover{background:var(--ink);color:var(--paper)}
+.full{width:100%;margin-top:16px}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.opt{display:flex;gap:10px;align-items:flex-start;margin:10px 0;font-size:15px;text-transform:none;letter-spacing:0;font-weight:600}
+.opt input{margin-top:4px;width:18px;height:18px;accent-color:var(--ink)}
+.note{margin-top:22px;border:2px solid var(--ink);border-radius:16px;padding:14px 18px;font-size:14.5px;background:var(--paper)}
+table{width:100%;border-collapse:collapse;font:500 14.5px/1.35 S,sans-serif;background:var(--paper);border:2px solid var(--ink);border-radius:14px;overflow:hidden}
+td,th{padding:8px 12px;border-bottom:1px solid #ddd;text-align:left;vertical-align:top}th{font:800 13px B;text-transform:uppercase;background:var(--grey)}
+td.miss{color:#b0001c;font-weight:700}td.ok{color:#006e63;font-weight:700}
+.pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.pic{border:2px solid var(--ink);border-radius:14px;background:var(--paper);padding:8px;font:700 12.5px/1.2 B;text-transform:uppercase}
+.pic img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;border:2px solid var(--ink);display:block;margin-bottom:6px;background:var(--grey)}
+.res{border:2px solid var(--ink);border-radius:14px;padding:12px 14px;margin:10px 0;background:var(--paper);display:flex;gap:14px;align-items:center}
+.res div{flex:1;min-width:0}.res b{display:block}.res span{display:block;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+pre{white-space:pre-wrap;background:var(--ink);color:var(--paper);border-radius:14px;padding:14px;font:13px/1.45 ui-monospace,Consolas,monospace;max-height:340px;overflow:auto}
+.state{display:inline-block;border:2px solid var(--ink);border-radius:999px;padding:4px 12px;font:800 13px B;text-transform:uppercase}
+.state.done{background:var(--teal)}.state.error{background:var(--ink);color:var(--paper)}.state.running{background:var(--red)}
+.recent a{color:var(--ink)}
+@media(max-width:900px){.grid{grid-template-columns:1fr}nav{flex-wrap:wrap}}
+"""
+
+PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ title }} · NoBroker Brochure Importer</title><link rel="icon" href="/static/nobroker-icon.svg"><style>{{ css|safe }}</style>{{ head|safe }}</head><body>
+<nav><img src="/static/nobroker-logo.svg" alt="NoBroker"><b>Brochure Importer</b><span class="sp"></span>
+<a href="/" class="{{ 'on' if tab == 'import' }}">Import</a><a href="/settings" class="{{ 'on' if tab == 'settings' }}">Settings</a>
+<a href="{{ site }}" target="_blank" rel="noopener">Open website</a></nav>{{ body|safe }}</body></html>"""
+
+def page(title, body, tab="", head="", **kw):
+    return render_template_string(PAGE, title=title, css=CSS, head=head, tab=tab, site=load_settings().get("website_url") or "#",
+                                  body=render_template_string(body, **kw))
+
+@app.get("/")
+def home():
+    recent = sorted([p for p in OUT.iterdir() if p.is_dir()], key=lambda p: p.stat().st_mtime, reverse=True)[:8] if OUT.exists() else []
+    s = load_settings(); keyed = [l for k, l, *_ in KEYS if k.isupper() and s.get(k)]
+    return page("Import", """
+<section class="hero"><h1>Builder brochure<br>to NoBroker brochure</h1>
+<p>Find the builder's brochure, read it, and get one .zip with the Excel and pictures. Upload that .zip on the brochure website to finish it.</p></section>
+<main>
+<div class="grid">
+<form class="card" method="post" action="/search"><span class="num">01</span><h2>Search the web</h2>
+<p class="lead">Type the building name. We look for its brochure PDF and show what we find.</p>
+<label for="n1">Building name</label><input type="text" id="n1" name="name" required placeholder="Raymond Ten X Habitat">
+<label for="c1">City (optional)</label><input type="text" id="c1" name="city" placeholder="Thane">
+<button class="pill full">Search</button></form>
+
+<form class="card red" method="post" action="/import" enctype="multipart/form-data"><span class="num">02</span><h2>Use a PDF</h2>
+<p class="lead">Upload the brochure PDF, or paste a link to the PDF or to the builder's project page.</p>
+<label for="n2">Building name</label><input type="text" id="n2" name="name" placeholder="Raymond Ten X Habitat">
+<label for="f2">Brochure PDF</label><input type="file" id="f2" name="pdf" accept=".pdf">
+<label for="u2">Or a link</label><input type="url" id="u2" name="url" placeholder="https://builder.com/brochure.pdf">
+<button class="pill full">Import</button></form>
+
+<form class="card pap" method="post" action="/import" enctype="multipart/form-data"><span class="num">03</span><h2>Only floor plans</h2>
+<p class="lead">Take floor plans, carpet areas and the masterplan from the builder, keep your own Excel with your homes and prices.</p>
+<label for="x3">Your Excel</label><input type="file" id="x3" name="into" accept=".xlsx" required>
+<label for="f3">Builder PDF</label><input type="file" id="f3" name="pdf" accept=".pdf">
+<label for="u3">Or a link</label><input type="url" id="u3" name="url" placeholder="https://builder.com/brochure.pdf">
+<input type="hidden" name="only" value="plans"><button class="pill full">Add floor plans</button></form>
+</div>
+<div class="note"><b>Search:</b> {{ 'using ' ~ keyed|join(', ') ~ ', then DuckDuckGo' if keyed else 'DuckDuckGo, free and without a key. Add API keys in Settings for steadier results' }}.
+Builder brochures are the builder's copyrighted material: use them with permission.</div>
+{% if recent %}<h3>Recent imports</h3><div class="card pap recent">{% for p in recent %}<div><a href="/folder/{{ p.name|urlencode }}">{{ p.name }}</a></div>{% endfor %}</div>{% endif %}
+</main>""", tab="import", recent=recent, keyed=keyed)
+
+@app.post("/search")
+def search():
+    name = request.form.get("name", "").strip(); city = request.form.get("city", "").strip()
+    if not name: return redirect("/")
+    apply_settings(load_settings()); log = []
+    try: found = IB.find_candidates(name, city, limit=8, log=log.append); err = ""
+    except Exception as e: found, err = [], str(e)
+    return page("Search", """<main><h2>Brochures for {{ name }}</h2><p class="lead">{{ log|join(' ') }}</p>
+{% if err %}<div class="note"><b>Search did not work.</b> {{ err }}</div>{% endif %}
+{% if found %}<form method="post" action="/import"><input type="hidden" name="name" value="{{ name }}"><input type="hidden" name="city" value="{{ city }}">
+<button class="pill">Import the best match</button></form>
+{% for u in found %}<div class="res"><div><b>{{ u.split('/')[-1].split('?')[0][:80] or u }}</b><span>{{ u }}</span></div>
+<form method="post" action="/import"><input type="hidden" name="name" value="{{ name }}"><input type="hidden" name="url" value="{{ u }}"><button class="pill sec">Import this</button></form></div>{% endfor %}
+{% elif not err %}<div class="note">No brochure PDF found. Try another spelling, add the city, or paste a link on the Import page.</div>{% endif %}
+<p><a class="pill sec" href="/">Back</a></p></main>""", tab="import", name=name, city=city, found=found, err=err, log=log)
+
+@app.post("/import")
+def do_import():
+    name = request.form.get("name", "").strip(); url = request.form.get("url", "").strip() or None
+    city = request.form.get("city", "").strip(); only = request.form.get("only", "all")
+    tmp = UPLOADS / uuid.uuid4().hex[:8]; tmp.mkdir(); pdf = into = None
+    f = request.files.get("pdf")
+    if f and f.filename: pdf = tmp / "brochure.pdf"; f.save(pdf)
+    x = request.files.get("into")
+    if x and x.filename: into = tmp / Path(x.filename).name; x.save(into)
+    if not (name or url or pdf): return redirect("/")
+    if into and not (url or pdf or name): return page("Import", "<main><div class='note'>Add the builder PDF or a link too.</div><a class='pill sec' href='/'>Back</a></main>")
+    label = name or (Path(f.filename).stem if pdf else "import")
+    jid = start_job({"name": name, "city": city, "pdf": str(pdf) if pdf else None, "url": url, "only": "plans" if into else only,
+                     "into": str(into) if into else None}, label)
+    return redirect(url_for("job", jid=jid))
+
+@app.get("/job/<jid>")
+def job(jid):
+    J = JOBS.get(jid) or abort(404)
+    pics = sorted(p.name for p in (Path(J["dir"]) / "images").iterdir()) if J["state"] == "done" and (Path(J["dir"]) / "images").is_dir() else []
+    return page("Import", """<main>
+<p><span class="state {{ J.state }}">{{ {'running': 'Working…', 'done': 'Done', 'error': 'Did not work'}[J.state] }}</span></p>
+<h2>{{ J.get('name') or J.label }}</h2>
+{% if J.state == 'running' %}<p class="lead">Searching, downloading and reading the brochure. This takes up to a minute.</p>{% endif %}
+{% if J.state == 'error' %}<div class="note"><b>{{ J.error }}</b></div>{% endif %}
+{% if J.state == 'done' %}
+<div class="row" style="margin:16px 0 6px"><a class="pill" href="/job/{{ jid }}/zip">Download .zip for the website</a>
+<a class="pill sec" href="{{ site }}" target="_blank" rel="noopener">Open the website</a>
+<form method="post" action="/job/{{ jid }}/open"><button class="pill sec">Open folder</button></form></div>
+<p class="lead">On the website: Upload Excel, choose this .zip. The text and pictures land in the brochure; fill in what is missing there.</p>
+<h3>What we found</h3><table><tr><th>Item</th><th>Value</th><th>Where</th></tr>
+{% for a, b, c in J.report %}<tr><td>{{ a }}</td><td class="{{ 'miss' if 'NOT FOUND' in b|string else '' }}">{{ b }}</td><td class="{{ 'miss' if 'NOT FOUND' in c|string or 'hand' in c|string else '' }}">{{ c }}</td></tr>{% endfor %}</table>
+{% if pics %}<h3>Pictures</h3><div class="pics">{% for p in pics %}<div class="pic"><img src="/job/{{ jid }}/img/{{ p }}" alt="">{{ p.rsplit('.', 1)[0].replace('_', ' ') }}</div>{% endfor %}</div>{% endif %}
+{% endif %}
+<h3>Log</h3><pre>{{ J.log|join('\\n') }}</pre><p><a class="pill sec" href="/">New import</a></p></main>""",
+        tab="import", head='<meta http-equiv="refresh" content="2">' if J["state"] == "running" else "", J=J, jid=jid, pics=pics, site=load_settings().get("website_url"))
+
+@app.get("/job/<jid>/zip")
+def job_zip(jid):
+    J = JOBS.get(jid) or abort(404)
+    if J["state"] != "done": abort(404)
+    return send_file(J["zip"], as_attachment=True)
+
+@app.get("/job/<jid>/img/<name>")
+def job_img(jid, name):
+    J = JOBS.get(jid) or abort(404)
+    if not re.fullmatch(r"[a-z0-9_]+\.(jpg|png)", name): abort(404)
+    return send_file(Path(J["dir"]) / "images" / name)
+
+def open_path(p):
+    if sys.platform.startswith("win"): os.startfile(p)  # noqa
+    elif sys.platform == "darwin": os.system(f'open "{p}"')
+    else: os.system(f'xdg-open "{p}" >/dev/null 2>&1 &')
+
+@app.post("/job/<jid>/open")
+def job_open(jid):
+    J = JOBS.get(jid) or abort(404); open_path(J["dir"]); return redirect(url_for("job", jid=jid))
+
+@app.get("/folder/<path:name>")
+def folder(name):
+    d = (OUT / name).resolve()
+    if d.parent != OUT.resolve() or not d.is_dir(): abort(404)
+    open_path(str(d)); return redirect("/")
+
+@app.route("/settings", methods=["GET", "POST"])
+def settings():
+    s = load_settings(); saved = False
+    if request.method == "POST":
+        for k, *_ in KEYS: s[k] = request.form.get(k, "").strip()
+        save_settings(s); saved = True
+    return page("Settings", """<main><h2>Settings</h2><p class="lead">Saved on this computer only ({{ path }}).</p>
+{% if saved %}<div class="note"><b>Saved.</b></div>{% endif %}
+<form class="card pap" method="post">{% for k, l, h, sec in keys %}<label for="{{ k }}">{{ l }}</label>
+<input type="{{ 'password' if sec else 'text' }}" id="{{ k }}" name="{{ k }}" value="{{ s.get(k, '') }}" autocomplete="off"><div class="lead" style="margin:4px 0 0">{{ h }}</div>{% endfor %}
+<button class="pill full">Save settings</button></form>
+<div class="note">Search order: Serper, Google, Brave, SearXNG (each only if filled in), then DuckDuckGo (free, no key).
+Version {{ version }}. Imports are saved in {{ out }}.</div></main>""", tab="settings", s=s, keys=KEYS, saved=saved, path=SETTINGS_FILE, version=VERSION, out=OUT)
+
+@app.get("/static/<path:name>")
+def static_file(name):
+    p = (STATIC / name).resolve()
+    if p.parent != STATIC.resolve() or not p.is_file(): abort(404)
+    return send_file(p)
+
+# ------------------------------------------------------------------ start
+def free_port(start=8765):
+    for port in range(start, start + 40):
+        with socket.socket() as s:
+            if s.connect_ex(("127.0.0.1", port)) != 0: return port
+    return 0
+
+def main():
+    apply_settings(load_settings())
+    port = free_port(); url = f"http://127.0.0.1:{port}/"
+    if "--no-browser" not in sys.argv: threading.Timer(1.2, lambda: webbrowser.open(url)).start()
+    print(f"{APP_NAME} is running at {url}  (close this window to stop)")
+    app.run(host="127.0.0.1", port=port, debug=False, use_reloader=False, threaded=True)
+
+if __name__ == "__main__":
+    main()

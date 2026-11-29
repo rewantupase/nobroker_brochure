@@ -1,0 +1,31 @@
+# NoBroker Brochure Importer (Windows app)
+
+One file, `NoBrokerImporter.exe`. Double-click it: a small window opens (keep it open while you work) and the app opens in your browser.
+
+1. **Search the web**: type the building name (and city). Pick a brochure PDF from the list, or import the best match.
+2. **Use a PDF**: upload the builder's brochure PDF, or paste a link to the PDF or to the builder's project page.
+3. **Only floor plans**: upload your own Excel plus the builder's PDF: the floor plans, carpet areas and masterplan are added, your homes and prices stay.
+
+Every import gives one **.zip** (brochure Excel + pictures + a report of what was found). On the brochure website (Vercel), click
+**Upload Excel** and choose that .zip: the text and pictures land in the brochure. Fill in what is missing there and download the PDF.
+
+Imports are saved in `Documents\NoBroker Imports`. Settings (website address, search API keys) are saved in `%APPDATA%\NoBroker Brochure Importer`.
+
+## Search APIs (Settings page)
+Free by default: DuckDuckGo, no key. Optional, used first when filled in: Serper (`SERPER_API_KEY`), Google Programmable Search
+(`GOOGLE_API_KEY` + `GOOGLE_CX`), Brave Search (`BRAVE_API_KEY`), your own SearXNG server (`SEARXNG_URL`).
+
+## Getting the .exe
+GitHub builds it on a Windows machine: Actions tab > "Windows app (NoBroker Brochure Importer)" > latest run > Artifacts >
+`NoBrokerImporter-windows`. It runs on every push that changes `desktop/` or `brochure/import_builder.py`, or by "Run workflow".
+
+Build it yourself on Windows (Python 3.12):
+```
+pip install -r desktop\requirements.txt
+cd desktop
+pyinstaller --noconfirm NoBrokerImporter.spec
+```
+The result is `desktop\dist\NoBrokerImporter.exe`. Windows SmartScreen may warn the first time because the exe is not code-signed:
+"More info" > "Run anyway" (signing needs a code-signing certificate).
+
+Builder brochures are the builder's copyrighted material: use them with permission.

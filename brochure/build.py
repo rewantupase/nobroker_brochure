@@ -297,6 +297,11 @@ def load(xlsx, uploads=None):
             cnt = n.get(f"count_{b}bhk"); frm = num(n.get(f"from_{b}bhk_lac")); med = num(n.get(f"median_{b}bhk_lac"))
             start = frm if frm else (med * 0.75 if med else None)  # 25% below median when only the median is given
             if cnt or start: rs.append(dict(bhk=b, count=int(cnt or 0), price=price(start) if start else "–"))
+        # which BHK prices the card shows: column show_bhk (e.g. "2,3,4"), else 2 and 3 BHK (max 3 per card)
+        want = [int(x) for x in re.findall(r"\d", str(n.get("show_bhk") or ""))] or [2, 3]
+        pick = [r for r in rs if r["bhk"] in want][:3]
+        if n.get("show_bhk"): pick = [next((r for r in rs if r["bhk"] == b), dict(bhk=b, count=0, price="–")) for b in sorted(set(want))][:3]
+        rs = pick or rs[:3]
         nearby.append(dict(name=n["name"], locality=n.get("locality", ""), rows=rs,
                            image=img.get(f"nearby_{i}", n.get("image"), f"Similar society {i} photo", "Similar societies")))
 

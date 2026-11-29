@@ -157,7 +157,7 @@ def relevance(pdf_path, name):
     return sum(1 for t in tk if t in txt) / len(tk)
 
 def fetch_best_pdf(name, city="", url=None, cache=None, log=say):
-    cache = Path(cache or (ROOT / "output" / ".import_cache"))
+    cache = Path(cache or os.getenv("NB_IMPORT_CACHE") or (ROOT / "output" / ".import_cache"))
     if url and not url.lower().split("?")[0].endswith(".pdf"):
         cands = [url] + pdf_links_from_page(url, name or "brochure", max_links=6)   # a project page: use the PDF links on it
         url_is_page = True
@@ -204,13 +204,20 @@ class Pdf:
         self.path = str(path); self.dpi = dpi; self.pl = pdfplumber.open(self.path); self.n = len(self.pl.pages)
         self.text = [_norm_ws(p.extract_text() or "") for p in self.pl.pages]
         self._render = {}; self._tmp = tempfile.mkdtemp(prefix="bimp_")
-    def close(self): self.pl.close(); shutil.rmtree(self._tmp, ignore_errors=True)
+    def close(self):
+        self.pl.close(); shutil.rmtree(self._tmp, ignore_errors=True)
+        if hasattr(self, "_pdfium"): self._pdfium.close()
     def render(self, i):
         from PIL import Image
         if i not in self._render:
-            base = Path(self._tmp) / f"p{i}"
-            subprocess.run(["pdftoppm", "-r", str(self.dpi), "-f", str(i + 1), "-l", str(i + 1), "-png", "-singlefile", self.path, str(base)], check=True, capture_output=True)
-            self._render[i] = Image.open(str(base) + ".png").convert("RGB")
+            try:   # pypdfium2 ships with pdfplumber and needs nothing installed (works in the Windows app)
+                import pypdfium2 as pdfium
+                if not hasattr(self, "_pdfium"): self._pdfium = pdfium.PdfDocument(self.path)
+                self._render[i] = self._pdfium[i].render(scale=self.dpi / 72).to_pil().convert("RGB")
+            except ImportError:
+                base = Path(self._tmp) / f"p{i}"
+                subprocess.run(["pdftoppm", "-r", str(self.dpi), "-f", str(i + 1), "-l", str(i + 1), "-png", "-singlefile", self.path, str(base)], check=True, capture_output=True)
+                self._render[i] = Image.open(str(base) + ".png").convert("RGB")
         return self._render[i]
     def pictures(self, i):
         """[(area share of the page, PIL image)] for embedded pictures on page i, largest first."""

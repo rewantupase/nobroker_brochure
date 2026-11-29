@@ -62,8 +62,8 @@ def main():
     sheet(wb, "amenities", ["name", "category"], [32, 18], notes="category examples: Sports, Wellness, Community")
     sheet(wb, "location", ["category", "name", "time"], [14, 44, 10], notes="category: Metro, Malls, Schools, Hospitals, Highways")
     sheet(wb, "highlights", ["value", "label"], [12, 44], notes="max 7")
-    sheet(wb, "nearby", ["name", "locality", "count_2bhk", "from_2bhk_lac", "count_3bhk", "from_3bhk_lac", "count_4bhk", "from_4bhk_lac"],
-          [28, 18, 11, 13, 11, 13, 11, 13], notes="max 4; prices in lakh")
+    sheet(wb, "nearby", ["name", "locality", "count_2bhk", "from_2bhk_lac", "count_3bhk", "from_3bhk_lac", "count_4bhk", "from_4bhk_lac", "show_bhk"],
+          [28, 18, 11, 13, 11, 13, 11, 13, 12], notes="max 4; prices in lakh; show_bhk e.g. 2,3,4 (default 2,3; max 3; add from_1bhk_lac / from_5bhk_lac columns for other sizes)")
 
     slots = [("cover", "Cover photo (shown red-tinted)", "Cover"), ("society", "Society photo", "The society"),
              ("masterplan", "Masterplan or map with connectivity", "Masterplan & connectivity"),

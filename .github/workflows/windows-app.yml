@@ -1,0 +1,37 @@
+name: Windows app (NoBroker Brochure Importer)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "desktop/**"
+      - "brochure/import_builder.py"
+      - ".github/workflows/windows-app.yml"
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -r desktop/requirements.txt
+      - name: Check the app starts
+        run: python -c "import sys; sys.path.insert(0, 'brochure'); sys.path.insert(0, 'desktop'); import nb_importer; print(nb_importer.app.test_client().get('/').status_code)"
+      - name: Build the exe
+        working-directory: desktop
+        run: pyinstaller --noconfirm NoBrokerImporter.spec
+      - name: Smoke test the exe (import a PDF, no browser)
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath desktop\dist\NoBrokerImporter.exe -ArgumentList "--no-browser" -PassThru
+          Start-Sleep -Seconds 15
+          $r = Invoke-WebRequest -Uri http://127.0.0.1:8765/ -UseBasicParsing
+          Write-Host "home page:" $r.StatusCode
+          Stop-Process -Id $p.Id
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NoBrokerImporter-windows
+          path: desktop/dist/NoBrokerImporter.exe

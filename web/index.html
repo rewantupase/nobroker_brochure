@@ -71,6 +71,9 @@ input[type=file]{display:none}
 .tx .two input{margin:0}
 .tx .ed{border-color:var(--teal);box-shadow:inset 6px 0 0 var(--teal)}
 .tx .reset{margin-top:14px}
+.tx .bk{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0 4px}.tx .bk span{font:700 13px/1 var(--f);text-transform:uppercase;margin-right:4px}
+.tx .bk .lnk{padding:7px 11px;font-size:13px;background:var(--paper);cursor:pointer}.tx .bk .lnk.on{background:var(--ink);color:var(--paper)}.tx .bk .lnk:disabled{opacity:.35;cursor:not-allowed}
+.tx .bl{align-self:center;font:700 13px/1.2 var(--f);text-transform:uppercase}
 .card.pap{background:var(--paper)}
 .num{font:800 22px/1 var(--f);display:inline-block;border:2px solid var(--line);border-radius:999px;padding:6px 14px;margin-bottom:14px}
 .card h2{margin:0 0 8px;font:800 40px/.95 var(--f);text-transform:uppercase;letter-spacing:-.02em}
@@ -259,7 +262,7 @@ button,label,summary{touch-action:manipulation;-webkit-tap-highlight-color:trans
 <section class="hero"><div class="wrap">
   <h1 class="disp"><span>Society</span><span>brochures</span><span>automator</span></h1>
   <div class="facts"><span>One Excel per society</span><span>Six designs for every page</span><span>PDF or editable HTML</span></div>
-  <div class="btns"><label class="pill" for="xlsx" tabindex="0">Upload Excel</label><input id="xlsx" type="file" accept=".xlsx"><button class="pill sec" id="sampleBtn">Try the sample</button><button class="pill sec" id="tplBtn">Blank Excel</button></div>
+  <div class="btns"><label class="pill" for="xlsx" tabindex="0">Upload Excel</label><input id="xlsx" type="file" accept=".xlsx,.zip"><button class="pill sec" id="sampleBtn">Try the sample</button><button class="pill sec" id="tplBtn">Blank Excel</button></div>
   <div id="sum" class="sum" hidden></div>
   <div id="xerr" class="err" hidden></div>
 </div>
@@ -333,6 +336,7 @@ button,label,summary{touch-action:manipulation;-webkit-tap-highlight-color:trans
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="studio.js"></script>
 <script>
 (async function(){
@@ -454,9 +458,14 @@ function buildCtx(wb){
   const nearby = [];
   rows(wb,'nearby').forEach(n => { if (blank(n.name)) return; const rs = [];
     for (let b = 1; b <= 5; b++){ const cnt = n[`count_${b}bhk`], frm = num(n[`from_${b}bhk_lac`]), med = num(n[`median_${b}bhk_lac`]); const start = frm || (med ? med * 0.75 : null); if (!blank(cnt) || start) rs.push({bhk:b, price: start ? price(start) : '–'}); }
-    nearby.push({name:n.name, locality:n.locality || '', rows:rs, image: img.get(`nearby_${nearby.length+1}`, n.image, `Similar society ${nearby.length+1} photo`, 'Similar societies')}); });
-  if (E.nb) E.nb.forEach((e, i) => { const n = nearby[i] || (nearby[i] = {name:'', locality:'', rows:[], image: img.get(`nearby_${i+1}`, null, `Similar society ${i+1} photo`, 'Similar societies')});
-    n.name = e.name; n.locality = e.locality; n.rows = e.rows.filter(r => String(r.price).trim()).map(r => ({bhk: String(r.bhk).replace(/\s*bhk\s*/i, '').trim(), price: r.price})); });
+    const all = Object.fromEntries(rs.map(r => [r.bhk, r.price])), want = (String(n.show_bhk ?? '').match(/\d/g) || []).map(Number);
+    const on = want.length ? [...new Set(want)].sort((a, b) => a - b).slice(0, 3) : [2, 3].filter(b => all[b]);
+    on.forEach(b => { if (!all[b]) all[b] = '–'; });
+    nearby.push({name:n.name, locality:n.locality || '', all, rows: on.length ? on.map(b => ({bhk:b, price:all[b]})) : rs.slice(0, 3), image: img.get(`nearby_${nearby.length+1}`, n.image, `Similar society ${nearby.length+1} photo`, 'Similar societies')}); });
+  if (E.nb) E.nb.forEach((e, i) => { const n = nearby[i] || (nearby[i] = {name:'', locality:'', rows:[], all:{}, image: img.get(`nearby_${i+1}`, null, `Similar society ${i+1} photo`, 'Similar societies')});
+    n.name = e.name; n.locality = e.locality;
+    if (e.on) n.rows = [...e.on].sort((a, b) => a - b).slice(0, 3).map(b => ({bhk:b, price: String(e.prices[b] || '').trim() || '–'}));
+    else if (e.rows) n.rows = e.rows.filter(r => String(r.price).trim()).map(r => ({bhk: String(r.bhk).replace(/\s*bhk\s*/i, '').trim(), price: r.price})); });
   for (let i = nearby.length - 1; i >= 0; i--) if (!String(nearby[i].name || '').trim()) nearby.splice(i, 1);
   X.back_image = img.get('thankyou', s.back_image, 'Thank-you photo', 'Thank you');
   const allp = units.map(u => u.price_lac).filter(Boolean), bhks = [...new Set([...units.map(u => Math.round(num(u.bhk) || 0)), ...plans.map(p => Math.round(p.bhk))].filter(Boolean))].sort((a,b)=>a-b), flat = [...amen.values()].flat();
@@ -480,8 +489,10 @@ function drawText(open){
   const hl = st.edits.hl || x.highlights.map(h => [...h]); while (hl.length < 7) hl.push(['','']); st._hl = hl;
   const cb = st.edits.cb || x.close_by.map(c => ({...c})); while (cb.length < 6) cb.push({name:'', time:''}); st._cb = cb;
   const am = st.edits.am || x.amenities.map(([c, v]) => ({cat:c, items:v.join('\n')})); while (am.length < 4) am.push({cat:'', items:''}); st._am = am;
-  const nb = st.edits.nb || x.nearby.map(n => ({name:n.name, locality:n.locality, rows:n.rows.slice(0, 3).map(r => ({bhk:String(r.bhk), price:r.price}))}));
-  while (nb.length < 4) nb.push({name:'', locality:'', rows:[]}); nb.forEach(n => { while (n.rows.length < 3) n.rows.push({bhk:'', price:''}); }); st._nb = nb;
+  if (!st.edits.nb || !st.edits.nb.every(n => n.on)) st.edits.nb = x.nearby.map(n => ({name:n.name, locality:n.locality, on:n.rows.map(r => +r.bhk).filter(Boolean),
+    prices:{...(n.all || {}), ...Object.fromEntries(n.rows.map(r => [r.bhk, r.price]))}}));
+  const nb = st.edits.nb; while (nb.length < 4) nb.push({name:'', locality:'', on:[2, 3], prices:{}}); st._nb = nb;
+  const BHKS = [1, 2, 3, 4, 5];
   const op = k => open === k ? ' open' : '';
   $('tx').innerHTML = `<details${op('soc') || (open ? '' : ' open')}><summary>The society</summary>${TX_SOC.map(([k, l, a]) => field('s.' + k, l, x.s[k], a)).join('')}</details>
 <details><summary>Key numbers</summary><div class="hint">Big numbers on the society page, like 14 / acres of land. Leave a row empty to drop it.</div>
@@ -490,9 +501,12 @@ ${hl.map((h, i) => `<div class="two"><input aria-label="Number ${i+1}" data-hl="
 ${am.map((g, i) => `<label for="am${i}">Group ${i+1}</label><input id="am${i}" data-am="${i}" data-c="cat" value="${esc(g.cat)}" placeholder="Sports"><textarea aria-label="Group ${i+1} amenities" data-am="${i}" data-c="items" placeholder="Tennis courts&#10;Swimming pool">${esc(g.items)}</textarea>`).join('')}</details>
 <details><summary>Connectivity</summary><div class="hint">Time and place, like 5 min / Viviana Mall.</div>
 ${cb.map((c, i) => `<div class="two"><input aria-label="Time ${i+1}" data-cb="${i}" data-c="time" value="${esc(c.time)}" placeholder="5 min"><input aria-label="Place ${i+1}" data-cb="${i}" data-c="name" value="${esc(c.name)}" placeholder="Viviana Mall"></div>`).join('')}</details>
-<details${op('nb')}><summary>Similar societies</summary><div class="hint">Up to 4 societies. Per society up to 3 prices: BHK and starting price. Leave the name empty to drop a card.</div>
-${nb.map((n, i) => `<label for="nb${i}">Society ${i+1}</label><input id="nb${i}" data-nb="${i}" data-c="name" value="${esc(n.name)}" placeholder="Society name"><div class="two"><input aria-label="Society ${i+1} area" data-nb="${i}" data-c="locality" value="${esc(n.locality)}" placeholder="Area" style="grid-column:1/3"></div>
-${n.rows.map((r, j) => `<div class="two"><input aria-label="Society ${i+1} price ${j+1} BHK" data-nb="${i}" data-r="${j}" data-c="bhk" value="${esc(r.bhk)}" placeholder="2 (BHK)"><input aria-label="Society ${i+1} price ${j+1}" data-nb="${i}" data-r="${j}" data-c="price" value="${esc(r.price)}" placeholder="₹1.12 Cr"></div>`).join('')}`).join('')}</details>
+<details${op('nb')}><summary>Similar societies</summary><div class="hint">Every card shows 2 and 3 BHK. Tap a BHK to add or remove it (up to 3 per card). Leave the name empty to drop a card.</div>
+<div class="bk"><span>All cards:</span>${BHKS.map(b => `<button class="lnk${nb.filter(n => n.name).every(n => n.on.includes(b)) ? ' on' : ''}" data-nball="${b}">${b} BHK</button>`).join('')}</div>
+${nb.map((n, i) => `<label for="nb${i}">Society ${i+1}</label><input id="nb${i}" data-nb="${i}" data-c="name" value="${esc(n.name)}" placeholder="Society name">
+<input aria-label="Society ${i+1} area" data-nb="${i}" data-c="locality" value="${esc(n.locality)}" placeholder="Area" style="margin-top:8px">
+<div class="bk">${BHKS.map(b => `<button class="lnk${n.on.includes(b) ? ' on' : ''}" data-nbt="${i}" data-b="${b}" aria-pressed="${n.on.includes(b)}"${!n.on.includes(b) && n.on.length >= 3 ? ' disabled title="3 prices fit on a card: remove one first"' : ''}>${b} BHK</button>`).join('')}</div>
+${[...n.on].sort((a, b) => a - b).map(b => `<div class="two"><span class="bl">${b} BHK from</span><input aria-label="Society ${i+1} ${b} BHK price" data-nb="${i}" data-pb="${b}" value="${esc(n.prices[b] || '')}" placeholder="₹1.12 Cr"></div>`).join('')}`).join('')}</details>
 ${x.plans.map(p => `<details${op('p:' + p.type)}><summary>${esc(p.type)} pages</summary><div class="hint">Everything on the ${esc(p.type)} layout and details pages.</div>
 ${PLAN_FIELDS.map(([f, l, a]) => field(`p.${p.type}.${f}`, l, f === 'why' ? p.why.join('\n') : p[f], a)).join('')}
 <button class="lnk reset" data-del="${esc(p.type)}">Remove the ${esc(p.type)} pages</button></details>`).join('')}
@@ -508,7 +522,7 @@ $('tx').addEventListener('input', e => {
   else if (t.dataset.hl) { st._hl[+t.dataset.hl][+t.dataset.c] = t.value; st.edits.hl = st._hl; }
   else if (t.dataset.cb) { st._cb[+t.dataset.cb][t.dataset.c] = t.value; st.edits.cb = st._cb; }
   else if (t.dataset.am) { st._am[+t.dataset.am][t.dataset.c] = t.value; st.edits.am = st._am; }
-  else if (t.dataset.nb) { const n = st._nb[+t.dataset.nb]; if (t.dataset.r !== undefined) n.rows[+t.dataset.r][t.dataset.c] = t.value; else n[t.dataset.c] = t.value; st.edits.nb = st._nb; }
+  else if (t.dataset.nb) { const n = st._nb[+t.dataset.nb]; if (t.dataset.pb) n.prices[t.dataset.pb] = t.value; else n[t.dataset.c] = t.value; st.edits.nb = st._nb; }
   else return;
   clearTimeout(timer); timer = setTimeout(render, 350);
 });
@@ -519,6 +533,12 @@ $('tx').addEventListener('click', e => {
   else if (t.id === 'addBtn') { const n = $('addName').value.trim().replace(/\s+/g, ' '); if (!n) return $('addName').focus();
     E.hide = (E.hide || []).filter(x => x !== n); if (!st.ctx.plans.some(p => p.type.toLowerCase() === n.toLowerCase())) E.extra = [...(E.extra || []), n]; redraw('p:' + n); }
   else if (t.dataset.del) { const n = t.dataset.del; if ((E.extra || []).includes(n)) E.extra = E.extra.filter(x => x !== n); else E.hide = [...(E.hide || []), n]; redraw('add'); }
+  else if (t.dataset.nbt) { const n = st._nb[+t.dataset.nbt], b = +t.dataset.b;
+    if (n.on.includes(b)) n.on = n.on.filter(x => x !== b); else if (n.on.length < 3) n.on = [...n.on, b]; else return;
+    st.edits.nb = st._nb; redraw('nb'); }
+  else if (t.dataset.nball) { const b = +t.dataset.nball, cards = st._nb.filter(n => n.name), all = cards.every(n => n.on.includes(b));
+    cards.forEach(n => { if (all) n.on = n.on.filter(x => x !== b); else if (!n.on.includes(b)) n.on = n.on.length < 3 ? [...n.on, b] : [...n.on.slice(1), b]; });
+    st.edits.nb = st._nb; redraw('nb'); }
   else if (t.dataset.undel) { E.hide = E.hide.filter(x => x !== t.dataset.undel); redraw('p:' + t.dataset.undel); }
 });
 
@@ -540,6 +560,15 @@ function editedWorkbook(){
       let r = fp.find((r, i) => i && String(r[h.indexOf('floor_plan_type')]) === p.type); if (!r) { r = []; r[h.indexOf('floor_plan_type')] = p.type; fp.push(r); }
       for (const [f, col] of [['carpet','carpet_sqft'],['builtup','builtup_sqft'],['vastu','vastu'],['why','why_buy']]) { const v = E[`p.${p.type}.${f}`]; if (v !== undefined) r[h.indexOf(col)] = f === 'why' ? v.split('\n').map(t => t.trim()).filter(Boolean).join('; ') : v; } }
     putSheet('floor_plans', fp);
+    if (E.nb) {   /* similar societies back into the nearby sheet, so the Python tool shows the same cards */
+      const nr = sheetRows('nearby') || [['name','locality']], hd = nr[0], col = c => { if (!hd.includes(c)) hd.push(c); return hd.indexOf(c); };
+      const lac = v => { const m = String(v).replace(/,/g, '').match(/([\d.]+)\s*(cr|l)/i); return m ? +(+m[1] * (m[2].toLowerCase() === 'cr' ? 100 : 1)).toFixed(2) : null; };
+      const out = [hd];
+      E.nb.filter(n => String(n.name).trim()).forEach(n => { const r = nr.slice(1).find(r => r[hd.indexOf('name')] === n.name) || [];
+        r[col('name')] = n.name; r[col('locality')] = n.locality; r[col('show_bhk')] = [...n.on].sort().join(',');
+        for (const b of [1,2,3,4,5]) { const v = lac(n.prices[b] || ''); if (v !== null) r[col(`from_${b}bhk_lac`)] = v; } out.push(r); });
+      putSheet('nearby', out);
+    }
     /* every website edit, so the same brochure comes back when this Excel is uploaded again */
     const js = JSON.stringify(E), parts = []; for (let i = 0; i < js.length; i += 30000) parts.push([js.slice(i, i + 30000)]);
     putSheet('website_text', [['edits (made on the website; delete this sheet to start over)'], ...parts]);
@@ -691,7 +720,20 @@ async function loadWorkbook(buf, name, base){
   const wt = st.wb.Sheets.website_text; if (wt) try { st.edits = JSON.parse(XLSX.utils.sheet_to_json(wt, {header:1}).slice(1).map(r => r[0] || '').join('')); } catch { st.edits = {}; }
   render();
 }
-$('xlsx').addEventListener('change', async e => { const f = e.target.files[0]; if (f) { st.files = {}; loadWorkbook(await f.arrayBuffer(), f.name, ''); } e.target.value = ''; });
+/* a .zip from the NoBroker Brochure Importer (Windows app): the Excel plus its images folder */
+async function loadZip(f){
+  if (!window.JSZip) { showErr('Could not open the .zip here. Unzip it and upload the Excel, then drop the images under Photos.'); return; }
+  let z; try { z = await JSZip.loadAsync(await f.arrayBuffer()); } catch { showErr('That .zip could not be opened.'); return; }
+  const all = Object.values(z.files).filter(x => !x.dir && !/(^|\/)(__MACOSX|\.)/.test(x.name));
+  const xl = all.find(x => /\.xlsx$/i.test(x.name)); if (!xl) { showErr('There is no Excel (.xlsx) inside this .zip.'); return; }
+  st.files = {};
+  for (const x of all) if (/\.(jpe?g|png|webp|gif|svg)$/i.test(x.name)) {
+    const ext = x.name.split('.').pop().toLowerCase(), type = {jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png', webp:'image/webp', gif:'image/gif', svg:'image/svg+xml'}[ext];
+    st.files[baseName(x.name)] = URL.createObjectURL(new Blob([await x.async('arraybuffer')], {type}));
+  }
+  loadWorkbook(await xl.async('arraybuffer'), xl.name.split('/').pop(), '');
+}
+$('xlsx').addEventListener('change', async e => { const f = e.target.files[0]; if (f) { if (/\.zip$/i.test(f.name)) loadZip(f); else { st.files = {}; loadWorkbook(await f.arrayBuffer(), f.name, ''); } } e.target.value = ''; });
 $('sampleBtn').addEventListener('click', async () => { st.files = {}; loadWorkbook((await b64buf('sample/raymond.xlsx.txt')).buffer, 'Sample', 'sample/'); });
 
 /* ---------------- downloads ---------------- */
