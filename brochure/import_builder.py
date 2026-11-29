@@ -53,7 +53,7 @@ def _ddg(s, endpoint, query, n):
 
 def search_web(query, n=10):
     """Returns ([{title,url}], provider_name).
-    FREE by default: DuckDuckGo (no key, no sign up), then DuckDuckGo Lite, plus your own SearXNG if SEARXNG_URL is set.
+    FREE by default: DuckDuckGo, Bing (RSS feed), Mojeek, DuckDuckGo Lite (no key, no sign up), plus your own SearXNG if SEARXNG_URL is set.
     Optional keys (free tiers) are used only if you set them: SERPER_API_KEY, GOOGLE_API_KEY + GOOGLE_CX, BRAVE_API_KEY."""
     s = _http(); errs = []
     if os.getenv("SERPER_API_KEY"):
@@ -81,13 +81,36 @@ def search_web(query, n=10):
             if out: return out[:n], "searxng"
             errs.append("searxng: no results")
         except Exception as e: errs.append(f"searxng: {e}")
-    for ep, nm in (("https://html.duckduckgo.com/html/", "duckduckgo"), ("https://lite.duckduckgo.com/lite/", "duckduckgo_lite")):
-        try:
-            out = _ddg(s, ep, query, n)
-            if out: return out, nm
-            errs.append(f"{nm}: no results (busy, try again in a minute)")
-        except Exception as e: errs.append(f"{nm}: {e}")
-    raise RuntimeError("web search failed. " + " | ".join(errs) + "  Try again in a minute, or paste the brochure link / builder project page with --url, or upload the PDF with --pdf.")
+    # free engines, no key, tried in turn (a busy or blocked one is skipped), then once more after a pause
+    import time
+    from bs4 import BeautifulSoup
+    def ddg(lite):
+        out = _ddg(s, "https://lite.duckduckgo.com/lite/" if lite else "https://html.duckduckgo.com/html/", query, n); return out
+    def bing():
+        import xml.etree.ElementTree as ET
+        r = s.get("https://www.bing.com/search", params={"format": "rss", "count": 20, "q": query}, timeout=20); r.raise_for_status()
+        root = ET.fromstring(r.content); out = []
+        for it in root.iter("item"):
+            u = (it.findtext("link") or "").strip()
+            if u.startswith("http"): out.append({"title": (it.findtext("title") or "").strip(), "url": u})
+        return out[:n]
+    def mojeek():
+        r = s.get("https://www.mojeek.com/search", params={"q": query}, timeout=20); r.raise_for_status()
+        out = []
+        for a in BeautifulSoup(r.text, "html.parser").select("ul.results-standard a.title, a.ob, h2 a.title"):
+            u = a.get("href", "")
+            if u.startswith("http") and "mojeek.com" not in u: out.append({"title": a.get_text(" ", strip=True), "url": u})
+        return out[:n]
+    engines = [("duckduckgo", lambda: ddg(False)), ("bing", bing), ("mojeek", mojeek), ("duckduckgo_lite", lambda: ddg(True))]
+    for rnd in range(2):
+        for nm, fn in engines:
+            try:
+                out = fn()
+                if out: return out, nm
+                errs.append(f"{nm}: no results (busy?)")
+            except Exception as e: errs.append(f"{nm}: {e}")
+        if rnd == 0: time.sleep(2.5)
+    raise RuntimeError("web search failed (the free search engines may be busy). " + " | ".join(dict.fromkeys(errs)) + "  Try again in a minute, or paste the brochure link / builder project page with --url, or upload the PDF with --pdf.")
 
 def _score(r, name):
     u, t = r["url"].lower(), r.get("title", "").lower(); sc = 0

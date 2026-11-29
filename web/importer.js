@@ -49,22 +49,35 @@ async function searchWeb(query) {
     const r = await fetch('/api/search?q=' + encodeURIComponent(query)); const j = await r.json();
     if (!r.ok) throw new Error(j.error || 'Web search did not work.'); return j;
   }
-  const errs = [];
-  for (const [ep, name] of [['https://html.duckduckgo.com/html/', 'DuckDuckGo'], ['https://lite.duckduckgo.com/lite/', 'DuckDuckGo Lite']]) {
-    try {
-      const r = await http(ep, {method: 'POST', body: 'q=' + encodeURIComponent(query), type: 'application/x-www-form-urlencoded'});
-      const doc = new DOMParser().parseFromString(text(r), 'text/html'), out = [];
-      doc.querySelectorAll('a.result__a, a.result-link').forEach(a => {
-        let u = a.getAttribute('href') || '';
-        const m = u.match(/[?&]uddg=([^&]+)/); if (m) u = decodeURIComponent(m[1]);
-        if (u.startsWith('//')) u = 'https:' + u;
-        if (/^https?:/.test(u) && !/duckduckgo\.com/.test(u)) out.push({title: a.textContent.trim(), url: u});
-      });
-      if (out.length) return {results: out, provider: name};
-      errs.push(name + ': no results');
-    } catch (e) { errs.push(name + ': ' + e.message); }
+  /* free engines, no key: each is tried in turn; a busy or blocked engine is skipped */
+  const errs = [], q = encodeURIComponent(query);
+  const cleanUrl = u => { const m = u.match(/[?&]uddg=([^&]+)/); if (m) u = decodeURIComponent(m[1]); if (u.startsWith('//')) u = 'https:' + u; return u; };
+  const html = (r, sel, skip) => { const doc = new DOMParser().parseFromString(text(r), 'text/html'), out = [];
+    doc.querySelectorAll(sel).forEach(a => { const u = cleanUrl(a.getAttribute('href') || ''); if (/^https?:/.test(u) && !skip.test(u)) out.push({title: a.textContent.trim(), url: u}); }); return out; };
+  const ENGINES = [
+    ['DuckDuckGo', () => http('https://html.duckduckgo.com/html/', {method: 'POST', body: 'q=' + q, type: 'application/x-www-form-urlencoded'}), r => html(r, 'a.result__a', /duckduckgo\.com/)],
+    ['Bing', () => http('https://www.bing.com/search?format=rss&count=20&q=' + q), r => {   /* Bing's RSS results feed */
+      const x = new DOMParser().parseFromString(text(r), 'text/xml'), out = [];
+      x.querySelectorAll('item').forEach(it => { const u = (it.querySelector('link') || {}).textContent || ''; if (/^https?:/.test(u.trim())) out.push({title: ((it.querySelector('title') || {}).textContent || '').trim(), url: u.trim()}); });
+      return out; }],
+    ['Mojeek', () => http('https://www.mojeek.com/search?q=' + q), r => html(r, 'ul.results-standard a.title, a.ob, h2 a.title', /mojeek\.com/)],
+    ['DuckDuckGo Lite', () => http('https://lite.duckduckgo.com/lite/', {method: 'POST', body: 'q=' + q, type: 'application/x-www-form-urlencoded'}), r => html(r, 'a.result-link', /duckduckgo\.com/)],
+  ];
+  for (let round = 0; round < 2; round++) {
+    for (const [name, get, parse] of ENGINES) {
+      if (round && errs.some(e => e.startsWith(name + ': no connection'))) continue;
+      try {
+        const r = await get(), out = r.status >= 400 ? [] : parse(r);
+        if (out.length) return {results: out, provider: name};
+        const t = text(r).slice(0, 4000).toLowerCase();
+        errs.push(name + (r.status === 429 || r.status === 202 || /captcha|anomaly|unusual traffic|are you a robot|blocked/.test(t) ? ': busy' : ': no results'));
+      } catch (e) { errs.push(name + ': ' + e.message); }
+    }
+    if (round === 0) await sleep(2500);   /* one more try after a short pause */
   }
-  throw new Error('Web search did not work (' + errs.join('; ') + '). Try again in a minute, or paste a link.');
+  const busy = errs.filter(e => /busy/.test(e)).length;
+  throw new Error((busy ? 'The search engines are busy right now (they limit searches from one phone or network). ' : 'Web search found nothing. ')
+    + 'Try again in a minute, or paste the brochure link under Link. Details: ' + [...new Set(errs)].join('; '));
 }
 const score = (r, name) => { const u = r.url.toLowerCase(), t = (r.title || '').toLowerCase(); let s = 0;
   if (u.split('?')[0].endsWith('.pdf')) s += 6; if (u.includes('brochure') || t.includes('brochure')) s += 3;
@@ -87,9 +100,10 @@ function pdfLinks(html, base, name, max = 6) {
 /* search -> candidate PDF links (direct PDFs, or PDFs linked from result pages) */
 async function findCandidates(name, city, log) {
   const seen = new Map(); let provider = '';
-  for (const q of [`${name} ${city} brochure pdf`.trim(), `${name} ${city} floor plan master plan brochure filetype:pdf`.trim()]) {
+  for (const q of [`${name} ${city} brochure pdf`.trim(), `${name} ${city} floor plan brochure filetype:pdf`.trim()]) {
     try { const r = await searchWeb(q); provider = r.provider; r.results.forEach(x => { if (!seen.has(x.url)) seen.set(x.url, x); }); }
     catch (e) { if (!seen.size) throw e; break; }
+    if ([...seen.values()].filter(x => /\.pdf(\?|$)/i.test(x.url)).length >= 3) break;   /* enough brochures: skip the second search */
   }
   const ranked = [...seen.values()].sort((a, b) => score(b, name) - score(a, name));
   log(`Search (${provider}): ${ranked.length} results`);
