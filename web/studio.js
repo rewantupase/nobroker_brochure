@@ -288,17 +288,31 @@ ${fpBox(x.s.site_plan_image, [40, 240, 714, 826], o, 'masterplan', 'masterplan /
 <div class="chip" style="left:487px;width:135px;background:#F2F4F7"><b class="one" data-fit data-min="12">${esc(fp.area_label)}</b><span>sqft</span></div>
 <div class="chip" style="left:637px;width:112px;background:var(--red);color:#fff;text-align:right"><b class="one" data-fit data-min="12">${esc(fp.pmin.replace('\u20b9', ''))}</b><span>starting price</span></div>
 ${fpBox(fp.plan_image, [40, 226, 714, 840], o, fp.slug + '_layout', fp.type + ' floor plan', 'fpa')}</section>`; },
-  det(x, o, n, fp) { const bu = fp.builtup ? fp.builtup + ' sq ft' : '\u2013';
-    const kh = [['building', 'Configuration', fp.type], ['stack-2', 'Carpet Area', fp.carpet + ' sq ft'], ['stack', 'Builtup Area', bu], ['compass', 'Facing', fp.top_facing], ['building-skyscraper', 'Floors', x.s.floors || fp.floors], ['parking', 'Parking', fp.parking ? 'Available' : '\u2013']];
-    return `<section class="page det" data-key="det" data-v="a">${deco()}${headA(fp.type + ' details', n)}
-<div class="ttl"><div class="kick one" data-fit data-min="7">${esc(fp.type)} \u00b7 what you get</div><div class="title">Lifestyle &amp;<br>amenities</div></div>
-<div class="chips"><div class="r"><b class="one" data-fit data-min="13">${esc(fp.type)}</b><span>Configuration</span></div><div><b class="one" data-fit data-min="13">${esc(fp.avg_price)}</b><span>Request Price</span></div>
-<div><b class="one" data-fit data-min="13">${esc(fp.carpet)} sq ft</b><span>Carpet Area</span></div><div class="k"><b class="one" data-fit data-min="13">${esc(bu)}</b><span>Builtup Area</span></div></div>
-<div class="panel"><div class="h" style="left:18px;top:22px">Lifestyle &amp; Amenities</div>
-<div class="tiles">${x.amen_icons.map(([nm, svg]) => `<div class="tile">${svg}<span class="tn" data-fit data-min="8">${esc(nm)}</span></div>`).join('')}</div>
-<div class="div"></div><div class="h" style="left:478px;top:22px">Key Highlights</div>
-<div class="kh">${kh.map(([i, l, v]) => `<div>${o.icon(i, '#FD3753')}<span>${l}</span><span>:</span><b class="one" data-fit data-min="9">${esc(v)}</b></div>`).join('')}</div></div>
-${fp.photos.map((p, i) => `<div class="ph3" style="left:${[40, 286, 532][i]}px">${imA(p, `${fp.type} photo ${i + 1}`)}</div>`).join('')}</section>`; },
+  det(x, o, n, fp) { const s = x.s, d = v => (v === undefined || v === null || v === '' ? '–' : v), has = v => v && v !== '–';
+    const st2 = [[fp.units || '–', 'homes listed'], [fp.avg_price, 'average price'], [fp.carpet, 'sq ft carpet'], [fp.emi, 'EMI per month']];
+    const ph = String(o.C.phone || ''), phone = /^\+91\d{10}$/.test(ph) ? `${ph.slice(0, 3)} ${ph.slice(3, 8)} ${ph.slice(8)}` : ph;
+    const facing = fp.facing && fp.facing.length ? fp.facing.slice(0, 3).map(([f, pc]) => `${f} ${pc}%`).join(' · ') : '–';
+    return `<section class="page d2 v3" data-key="det" data-v="a">${deco()}${headA(fp.type + ' details', n)}
+<div class="kick one sk" data-fit data-min="7">${esc(fp.type)} · what you get</div><div class="title sn" data-fit data-min="18">${esc(fp.type)}<br>homes</div>
+<div class="rule"></div><div class="about why3" data-fit data-min="10"><div class="kick">Why buy this home</div>${fp.why.map(w => `<p>${esc(w)}</p>`).join('')}</div>
+${st2.map(([v, l], i) => `<div class="st${i ? ' dv' : ''}" style="left:${44 + 177 * i}px"><b class="one" data-fit data-min="18">${esc(d(v))}</b><span class="one" data-fit data-min="10">${l}</span></div>`).join('')}
+<div class="row" style="left:50px;top:392px;width:699px;height:232px;border-radius:0 8px 8px 0"></div>
+<div class="slot" style="left:50px;top:392px;width:262px;height:232px;border-radius:0 0 95px 0">${imA(fp.photos[0], `${fp.type} photo 1`)}</div>
+<div class="list" style="left:336px;top:404px;width:390px;height:208px" data-fit data-min="9" data-trim=".ct"><h3>The home</h3>
+<div class="ct"><span>Configuration</span><b>${esc(fp.type)}</b></div><div class="ct"><span>Carpet area</span><b>${esc(d(fp.carpet))} sq ft</b></div>
+${fp.builtup ? `<div class="ct"><span>Built-up area</span><b>${esc(fp.builtup)} sq ft</b></div>` : ''}
+<div class="ct"><span>Facing</span><b>${esc(facing)}</b></div><div class="ct"><span>Floors</span><b>${esc(d(s.floors || fp.floors))}</b></div>
+<div class="ct"><span>Parking</span><b>${esc(fp.parking ? fp.parking_label : '–')}</b></div></div>
+<div class="row" style="left:51px;top:654px;width:698px;height:232px;border-radius:8px 0 0 8px"></div>
+<div class="list" style="left:76px;top:666px;width:392px;height:208px" data-fit data-min="9"><h3>Vastu &amp; layout</h3>
+${fp.vastu ? `<p class="vs">${esc(fp.vastu)}</p>` : ''}<div class="ct"><span>Most homes face</span><b>${esc(fp.top_facing)}</b></div>
+${fp.units ? `<div class="ct"><span>Homes on floor 20 and up</span><b>${fp.high_floor} of ${fp.units}</b></div>` : ''}
+${fp.vastu ? '' : '<p class="vs">Ask us for the vastu details of any home: entrance, kitchen and master bedroom placement are listed per home.</p>'}</div>
+<div class="slot" style="left:484px;top:654px;width:265px;height:232px;border-radius:0 0 0 95px">${imA(fp.photos[1], `${fp.type} photo 2`)}</div>
+<div class="pr"><div class="kick">Price range</div><div class="trk"><i style="width:${fp.avg_pos}%"></i><em style="left:${fp.avg_pos}%"></em></div>
+<div class="pl"><span><b>${esc(fp.pmin)}</b>lowest</span><span class="c"><b>${esc(fp.avg_price)}</b>average</span><span class="r"><b>${esc(fp.pmax)}</b>highest</span></div>
+<div class="cta"><span>Book a free visit to these homes</span><b>${esc(phone)}</b></div></div>
+<div class="slot p3">${imA(fp.photos[2], `${fp.type} photo 3`)}</div></section>`; },
   nb(x, o, n) { const px = [55, 421, 55, 421], py = [264, 264, 668, 668];
     return `<section class="page nb" data-key="nb" data-v="a">${deco()}${headA('Similar societies', n)}<div class="ttl"><div class="kick">Also worth a visit</div><div class="title">Similar<br>societies</div></div>
 ${x.nearby.slice(0, 4).map((nn, i) => `<div class="card" style="left:${px[i]}px;top:${py[i]}px"><div class="im">${imA(nn.image, 'society photo')}</div><h3 class="one" data-fit data-min="13">${esc(nn.name)}</h3><div class="l one" data-fit data-min="8">${esc(nn.locality || 'Location')}</div>

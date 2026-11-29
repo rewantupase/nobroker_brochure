@@ -93,3 +93,7 @@ Designs b..f (web/studio.js layout tables + web/studio.css) now show everything 
 
 ## Vercel (2026-11-27)
 vercel.json: framework null, no build, outputDirectory `web` (static studio). .vercelignore drops the Python parts. Downloads fall back to a normal browser download when not inside claude.ai. Flask app is not deployable on Vercel (Chromium/pdftoppm, no persistent disk).
+
+## BHK details page Option 2 + website text editing (2026-11-29)
+User approved Option 2 for the BHK details page: "Why buy this home" (3 points: floor_plans column `why_buy`, separated with `;`, else auto from facing/high floors/vastu/sizes/parking), 4 stats (homes, avg price, carpet, EMI), red rows "The home" and "Vastu & layout", price range bar, black "Book a free visit" bar with c.phone. No brokerage-saved line, no summary paragraph. Default in Python (det_v2 = Option 1, det_old = first version) and website Signature (studio.js A_PAGES.det, CSS `.d2` in brochure.css). Designs b-f still use their own older details layout.
+Website rail card 02 "Text": edit society name/locality/city/developer/tagline/about, key numbers, connectivity, per BHK why-buy/carpet/built-up/vastu; live preview; "Excel with my text" downloads the workbook with the edits written back.

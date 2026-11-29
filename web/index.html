@@ -59,6 +59,18 @@ input[type=file]{display:none}
 .card{border:2px solid var(--line);border-radius:20px;padding:22px;background:var(--surface);transition:transform .2s}
 .card:hover{transform:translateY(-6px)}
 .card.red{background:var(--accent);color:var(--on-accent)}
+#text.card:hover{transform:none}
+.tx details{border-top:2px solid var(--line);padding:6px 0}.tx details:first-child{border-top:0}
+.tx summary{cursor:pointer;font:800 16px/1.2 var(--f);text-transform:uppercase;padding:10px 0;list-style:none;display:flex;justify-content:space-between;align-items:center}
+.tx summary::-webkit-details-marker{display:none}.tx summary::after{content:"+";font-size:22px}.tx details[open] summary::after{content:"–"}
+.tx label{display:block;font:700 14px/1.2 var(--f);text-transform:uppercase;letter-spacing:.03em;margin:12px 0 6px;color:var(--muted)}
+.tx input,.tx textarea{width:100%;box-sizing:border-box;border:2px solid var(--line);border-radius:12px;padding:10px 12px;font:500 16px/1.35 var(--f);background:var(--paper);color:var(--ink)}
+.tx textarea{min-height:96px;resize:vertical}
+.tx input:focus,.tx textarea:focus{outline:3px solid var(--accent);outline-offset:1px}
+.tx .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px;margin-top:8px}
+.tx .two input{margin:0}
+.tx .ed{border-color:var(--teal);box-shadow:inset 6px 0 0 var(--teal)}
+.tx .reset{margin-top:14px}
 .card.pap{background:var(--paper)}
 .num{font:800 22px/1 var(--f);display:inline-block;border:2px solid var(--line);border-radius:999px;padding:6px 14px;margin-bottom:14px}
 .card h2{margin:0 0 8px;font:800 40px/.95 var(--f);text-transform:uppercase;letter-spacing:-.02em}
@@ -239,7 +251,7 @@ button,label,summary{touch-action:manipulation;-webkit-tap-highlight-color:trans
 
 <header class="nav"><div class="wrap">
   <div class="mark"><img src="assets/nobroker-logo.svg" alt="NoBroker"><span>Studio</span></div>
-  <nav class="links"><a href="#photos">Photos</a><a href="#design">Design</a><a href="#download">Download</a><a href="#faq">Questions</a></nav>
+  <nav class="links"><a href="#photos">Photos</a><a href="#text">Text</a><a href="#design">Design</a><a href="#download">Download</a><a href="#faq">Questions</a></nav>
   <button class="pill navpill" data-pdf>Download PDF</button>
   <button class="pill sec sm menuBtn" id="menuBtn" aria-expanded="false">Menu</button>
 </div></header>
@@ -265,18 +277,27 @@ button,label,summary{touch-action:manipulation;-webkit-tap-highlight-color:trans
     <input id="one" type="file" accept="image/*">
   </section>
 
+  <section class="card" id="text">
+    <span class="num">02</span><h2>Text</h2>
+    <p class="lead">Change any wording in the brochure. The preview updates as you type.</p>
+    <div id="txHint" class="hint">Upload an Excel or try the sample first.</div>
+    <div id="tx" class="tx"></div>
+  </section>
+
   <section class="card red" id="design">
-    <span class="num">02</span><h2>Design</h2>
+    <span class="num">03</span><h2>Design</h2>
     <p class="lead">Pick one design for the whole brochure. To change a single page, switch the bar above the preview to "This page".</p>
     <div id="styles" class="styles"></div>
   </section>
 
   <section class="card pap" id="download">
-    <span class="num">03</span><h2>Download</h2>
+    <span class="num">04</span><h2>Download</h2>
     <p class="lead">The PDF is ready to share. The HTML is one file you can edit.</p>
     <button class="pill full" id="pdfBtn">Download PDF</button>
     <div style="height:12px"></div>
     <button class="pill sec full" id="htmlBtn">Download HTML</button>
+    <div style="height:12px"></div>
+    <button class="pill sec full" id="xlsBtn">Excel with my text</button>
     <div id="exp" role="status"></div>
   </section>
 </aside>
@@ -303,7 +324,7 @@ button,label,summary{touch-action:manipulation;-webkit-tap-highlight-color:trans
 </div></footer>
 
 <div class="mbar"><button class="pill" data-pdf>Download PDF</button></div>
-<div id="menu" role="dialog" aria-label="Menu"><a href="#photos">Photos</a><a href="#design">Design</a><a href="#download">Download</a><a href="#faq">Questions</a><button id="menuClose">Close</button></div>
+<div id="menu" role="dialog" aria-label="Menu"><a href="#photos">Photos</a><a href="#text">Text</a><a href="#design">Design</a><a href="#download">Download</a><a href="#faq">Questions</a><button id="menuClose">Close</button></div>
 
 <div id="modal" hidden><div class="mbox" role="dialog" aria-label="Compare designs">
   <div class="mtop"><h2 id="mTitle">Pick a design</h2><button class="pill sec sm" id="mClose">Close</button></div>
@@ -319,7 +340,7 @@ const $ = id => document.getElementById(id);
 const BASE = new URL('.', document.baseURI).href;
 const [C, ICONS, CSS_A, CSS_S, FIT] = await Promise.all(['content.json','icons.json'].map(f => fetch(f).then(r => r.json())).concat(['brochure.css','studio.css','autofit.js'].map(f => fetch(f).then(r => r.text()))));
 const S = window.Studio;
-const st = { scope:'all', wb:null, fileName:'', base:'', uploads:{}, files:{}, rot:{}, dims:{}, picks:{}, ctx:null, pages:[], cur:0 };
+const st = { scope:'all', wb:null, fileName:'', base:'', uploads:{}, files:{}, rot:{}, dims:{}, picks:{}, ctx:null, pages:[], cur:0, edits:{}, txDrawn:false };
 S.PAGE_KEYS.forEach(k => st.picks[k] = 'a');
 
 /* ---------------- helpers ---------------- */
@@ -337,6 +358,21 @@ const RULES = [["fire","fire-extinguisher"],["safety","fire-extinguisher"],["chi
 const amenityIcon = n => { n = String(n).toLowerCase(); for (const [k,i] of RULES) if (n.includes(k)) return icon(i); return icon('star'); };
 function qr(text){ const d = document.createElement('div'); new QRCode(d, {text, width:300, height:300, correctLevel: QRCode.CorrectLevel.M}); const cv = d.querySelector('canvas'); return cv ? cv.toDataURL('image/png') : ''; }
 const baseName = p => String(p).split(/[\\/]/).pop().toLowerCase();
+
+function emi(avgLac){ const e = C.emi || {}, r = (e.rate || 8.5) / 1200, n = (e.years || 20) * 12, loan = avgLac * 1e5 * (e.ltv ?? 0.8), m = loan * r * (1 + r) ** n / ((1 + r) ** n - 1);
+  return m < 1e5 ? `₹${Math.round(m / 1000)}K` : `₹${(m / 1e5).toFixed(2)} L`; }
+/* three reasons to buy a layout (same rules as build.py why_buy; floor_plans column why_buy, separated with ;, wins) */
+function whyBuy(p){
+  const own = String(p._m.why_buy || '').split(';').map(t => t.trim()).filter(Boolean); if (own.length) return own.slice(0, 3);
+  const out = [], f = p.top_facing || '–';
+  if (f !== '–') out.push(`Mostly ${f} facing` + (['east','north east'].includes(f.toLowerCase().replace('-', ' ')) ? ', bright with morning sun' : ', good light and cross ventilation'));
+  if (p.high_floor) out.push(`${p.high_floor} homes on floor 20 and up, with open views`);
+  if (p.vastu) out.push('Vastu-friendly entrance and room placement');
+  if (p.area_label && p.area_label.includes('–')) out.push(`Sizes from ${p.area_label} sq ft, pick what fits your family`);
+  if (p.parking && p.parking_label !== '–') out.push(`Parking with the home (${p.parking_label})`);
+  out.push('Verified owners and legal checks by NoBroker');
+  return out.slice(0, 3);
+}
 
 /* ---------------- photo slots ---------------- */
 function makeImg(links){
@@ -361,6 +397,7 @@ function makeImg(links){
 function buildCtx(wb){
   const s = {}; rows(wb,'society').forEach(r => { if (!blank(r.key)) s[String(r.key).trim()] = r.value; });
   for (const k of ['tagline','about_society','developer','address','locality','city','name','floors']) if (blank(s[k])) s[k] = '';
+  const E = st.edits; for (const k of TX_SOC.map(x => x[0])) if (E['s.' + k] !== undefined) s[k] = E['s.' + k];
   const links = {}; rows(wb,'images').forEach(r => { if (!blank(r.slot)) links[String(r.slot).trim()] = r.link_or_file; });
   const img = makeImg(links);
   const units = rows(wb,'units').filter(u => String(u.status ?? 'available').toLowerCase() === 'available').map(u => ({...u,
@@ -377,9 +414,15 @@ function buildCtx(wb){
     const top = Object.entries(fc).sort((a,b) => b[1]-a[1])[0], avg = pr.length ? pr.reduce((a,b)=>a+b,0)/pr.length : 0;
     plans.push({type:t, slug:k, bhk:Math.round(num(m.bhk) || num(us[0].bhk) || 0), plan_image: img.get(`${k}_layout`, m.plan_image, `${t} floor plan`, `${t} layout`), photos:[],
       carpet:String(m.carpet_sqft || rng(ar)), builtup: m.builtup_sqft ? String(m.builtup_sqft) : '', area_label:rng(ar), floors:rng(fl),
-      avg_price: pr.length ? price(avg) : '–', pmin: pr.length ? price(Math.min(...pr)) : '–', top_facing: top ? top[0] : '–', parking: us.some(u => u.parking), _m:m});
+      avg_price: pr.length ? price(avg) : '–', pmin: pr.length ? price(Math.min(...pr)) : '–', top_facing: top ? top[0] : '–', parking: us.some(u => u.parking), _m:m,
+      units: us.length, pmax: pr.length ? price(Math.max(...pr)) : '–', emi: avg ? emi(avg) : '–',
+      avg_pos: pr.length && Math.max(...pr) !== Math.min(...pr) ? Math.round(100 * (avg - Math.min(...pr)) / (Math.max(...pr) - Math.min(...pr))) : 50,
+      high_floor: fl.filter(f => f >= 20).length, facing: Object.entries(fc).sort((a,b) => b[1]-a[1]).map(([f, v]) => [f, Math.round(100 * v / Object.values(fc).reduce((a, b) => a + b, 0))]),
+      parking_label: (Object.entries(us.reduce((a, u) => (u.parking && (a[u.parking] = (a[u.parking]||0) + 1), a), {})).sort((a,b) => b[1]-a[1])[0] || ['–'])[0]});
   }
   plans.sort((a,b) => a.bhk - b.bhk || a.type.localeCompare(b.type));
+  plans.forEach(p => { for (const [f] of TX_PLAN) { const v = E[`p.${p.type}.${f}`]; if (v !== undefined) p[f] = v; }
+    p.vastu = E[`p.${p.type}.vastu`] ?? String(p._m.vastu || ''); const w = E[`p.${p.type}.why`]; p.why = w !== undefined ? w.split('\n').map(t => t.trim()).filter(Boolean).slice(0, 3) : whyBuy(p); });
   plans.forEach((p, idx) => { for (let i = 1; i <= 3; i++){ const fb = gal.length ? gal[(idx + i - 1) % gal.length].image : null;
     p.photos.push(img.get(`${p.slug}_photo_${i}`, p._m[`photo_${i}`] || fb, `${p.type} home photo ${i}`, `${p.type} details`)); } });
   const X = {...s};
@@ -391,9 +434,11 @@ function buildCtx(wb){
   const amen_slots = [1,2,3].map(i => { const v = photos[i-1]; return {name: v ? v.name : '', image: img.get(`amenity_${i}`, v ? v.value : null, `Amenity photo ${i}`, 'Lifestyle & amenities')}; });
   X.connectivity_image = img.get('connectivity', s.connectivity_image || (photos[3] ? photos[3].value : null), 'Connectivity photo', 'Lifestyle & amenities');
   const loc = new Map(); rows(wb,'location').forEach(r => { if (blank(r.name)) return; const c = r.category || 'Nearby'; if (!loc.has(c)) loc.set(c, []); loc.get(c).push({name:r.name, time:r.time ?? ''}); });
-  const close_by = [...loc.values()].map(v => v.reduce((a,b) => mins(b.time) < mins(a.time) ? b : a)).slice(0,5);
+  let close_by = [...loc.values()].map(v => v.reduce((a,b) => mins(b.time) < mins(a.time) ? b : a)).slice(0,5);
+  if (E.cb) close_by = E.cb.filter(x => x.name.trim());
   let highlights = rows(wb,'highlights').filter(r => !blank(r.value)).map(r => [String(r.value), r.label || '']);
   if (!highlights.length) for (const [k,suf,l] of [['project_size_acres','','acres'],['towers','','towers'],['total_apartments','','apartments'],['open_space_pct','%','open space']]) if (!blank(s[k])) highlights.push([`${s[k]}${suf}`, l]);
+  if (E.hl) highlights = E.hl.filter(x => String(x[0]).trim());
   const nearby = [];
   rows(wb,'nearby').forEach(n => { if (blank(n.name)) return; const rs = [];
     for (let b = 1; b <= 5; b++){ const cnt = n[`count_${b}bhk`], frm = num(n[`from_${b}bhk_lac`]), med = num(n[`median_${b}bhk_lac`]); const start = frm || (med ? med * 0.75 : null); if (!blank(cnt) || start) rs.push({bhk:b, price: start ? price(start) : '–'}); }
@@ -404,6 +449,58 @@ function buildCtx(wb){
     cover_bhk: bhks.length ? (bhks.length <= 2 ? bhks.join(' & ') : `${bhks[0]}–${bhks[bhks.length-1]}`) + ' BHK' : '', from_price: allp.length ? price(Math.min(...allp)) : '',
     units: units.length, qr: qr(s.qr_url || C.qr_url || 'https://www.nobroker.in/'), status: img.status};
 }
+
+/* ---------------- text editing ---------------- */
+const TX_SOC = [['name','Society name'],['locality','Locality'],['city','City'],['developer','Developer'],['tagline','Line on the society photo'],['about_society','About the society',1]];
+const TX_PLAN = [['carpet','Carpet area (sq ft)'],['builtup','Built-up area (sq ft)']];
+function field(key, label, val, area){
+  const ed = st.edits[key] !== undefined ? ' ed' : '';
+  return `<label for="tx_${esc(key)}">${esc(label)}</label>` + (area ? `<textarea id="tx_${esc(key)}" class="${ed}" data-k="${esc(key)}">${esc(val ?? '')}</textarea>` : `<input id="tx_${esc(key)}" class="${ed}" data-k="${esc(key)}" value="${esc(val ?? '')}">`);
+}
+function drawText(){
+  const x = st.ctx; $('txHint').hidden = true;
+  const hl = st.edits.hl || x.highlights.map(h => [...h]); while (hl.length < 7) hl.push(['','']); st._hl = hl;
+  const cb = st.edits.cb || x.close_by.map(c => ({...c})); while (cb.length < 5) cb.push({name:'', time:''}); st._cb = cb;
+  $('tx').innerHTML = `<details open><summary>The society</summary>${TX_SOC.map(([k, l, a]) => field('s.' + k, l, x.s[k], a)).join('')}</details>
+<details><summary>Key numbers</summary><div class="hint">Big numbers on the society page, like 14 / acres of land. Leave a row empty to drop it.</div>
+${hl.map((h, i) => `<div class="two"><input aria-label="Number ${i+1}" data-hl="${i}" data-c="0" value="${esc(h[0])}" placeholder="14"><input aria-label="Label ${i+1}" data-hl="${i}" data-c="1" value="${esc(h[1])}" placeholder="acres of land"></div>`).join('')}</details>
+<details><summary>Connectivity</summary><div class="hint">Place and time, like Viviana Mall / 5 min.</div>
+${cb.map((c, i) => `<div class="two"><input aria-label="Time ${i+1}" data-cb="${i}" data-c="time" value="${esc(c.time)}" placeholder="5 min"><input aria-label="Place ${i+1}" data-cb="${i}" data-c="name" value="${esc(c.name)}" placeholder="Viviana Mall"></div>`).join('')}</details>
+${x.plans.map(p => `<details><summary>${esc(p.type)}</summary>${field(`p.${p.type}.why`, 'Why buy this home (one point per line, up to 3)', p.why.join('\n'), 1)}${TX_PLAN.map(([f, l, a]) => field(`p.${p.type}.${f}`, l, p[f], a)).join('')}${field(`p.${p.type}.vastu`, 'Vastu & layout notes', p.vastu, 1)}</details>`).join('')}
+<button class="lnk reset" id="txReset">Undo all text changes</button>`;
+  st.txDrawn = true;
+}
+$('tx').addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.k) { st.edits[t.dataset.k] = t.value; t.classList.add('ed'); }
+  else if (t.dataset.hl) { st._hl[+t.dataset.hl][+t.dataset.c] = t.value; st.edits.hl = st._hl; }
+  else if (t.dataset.cb) { st._cb[+t.dataset.cb][t.dataset.c] = t.value; st.edits.cb = st._cb; }
+  else return;
+  clearTimeout(timer); timer = setTimeout(render, 350);
+});
+$('tx').addEventListener('click', e => { if (e.target.id === 'txReset') { st.edits = {}; st.txDrawn = false; render(); } });
+
+/* Excel with the edited text, so the changes are kept for next time */
+function sheetRows(name){ const ws = st.wb.Sheets[name]; return ws ? XLSX.utils.sheet_to_json(ws, {header:1, defval:null}) : null; }
+function putSheet(name, aoa){ const ws = XLSX.utils.aoa_to_sheet(aoa); if (st.wb.Sheets[name]) st.wb.Sheets[name] = ws; else XLSX.utils.book_append_sheet(st.wb, ws, name); }
+function editedWorkbook(){
+  const wb = XLSX.read(XLSX.write(st.wb, {type:'array', bookType:'xlsx'}), {type:'array'}), keep = st.wb; st.wb = wb; const E = st.edits;
+  try {
+    const so = sheetRows('society') || [['key','value']], ki = so[0].indexOf('key'), vi = so[0].indexOf('value');
+    for (const [k] of TX_SOC) if (E['s.' + k] !== undefined) { const r = so.find((r, i) => i && r[ki] === k); if (r) r[vi] = E['s.' + k]; else { const n = []; n[ki] = k; n[vi] = E['s.' + k]; so.push(n); } }
+    putSheet('society', so);
+    if (E.hl) putSheet('highlights', [['value','label'], ...E.hl.filter(h => String(h[0]).trim())]);
+    if (E.cb) { const lo = sheetRows('location') || [['category','name','time']]; const head = lo[0];
+      putSheet('location', [head, ...E.cb.filter(c => c.name.trim()).map(c => { const r = []; r[head.indexOf('category')] = 'Nearby'; r[head.indexOf('name')] = c.name; r[head.indexOf('time')] = c.time; return r; })]); }
+    const fp = sheetRows('floor_plans') || [['floor_plan_type','bhk','carpet_sqft','builtup_sqft','vastu']]; const h = fp[0];
+    for (const c of ['carpet_sqft','builtup_sqft','vastu','why_buy']) if (!h.includes(c)) h.push(c);
+    for (const p of st.ctx.plans) { let r = fp.find((r, i) => i && String(r[h.indexOf('floor_plan_type')]) === p.type); if (!r) { r = []; r[h.indexOf('floor_plan_type')] = p.type; fp.push(r); }
+      for (const [f, col] of [['carpet','carpet_sqft'],['builtup','builtup_sqft'],['vastu','vastu'],['why','why_buy']]) { const v = E[`p.${p.type}.${f}`]; if (v !== undefined) r[h.indexOf(col)] = f === 'why' ? v.split('\n').map(t => t.trim()).filter(Boolean).join('; ') : v; } }
+    putSheet('floor_plans', fp);
+    return XLSX.write(wb, {type:'array', bookType:'xlsx'});
+  } finally { st.wb = keep; }
+}
+$('xlsBtn').addEventListener('click', async () => { if (!st.wb) return say('Upload an Excel or try the sample first.'); await save(`${fileStem()}_brochure_input.xlsx`, new Blob([editedWorkbook()])); });
 
 /* ---------------- documents ---------------- */
 const opts = () => ({C, icon, dims:st.dims, rot:st.rot, siteName:st.ctx.s.name, web:C.web});
@@ -438,7 +535,7 @@ function render(){
       frame.srcdoc = docHTML(st.pages.map(p => p.html).join('\n'), {extraHead:'<script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"><\/script>'});
     });
     st.cur = Math.min(st.cur, st.pages.length - 1);
-    drawSummary(); drawSlots(); drawStyles(); updateBar();
+    drawSummary(); drawSlots(); drawStyles(); updateBar(); if (!st.txDrawn) drawText();
   })();
 }
 let timer = 0; const schedule = () => { clearTimeout(timer); timer = setTimeout(render, 120); };
@@ -544,7 +641,7 @@ async function b64buf(u){ const t = (await (await fetch(u)).text()).trim(); cons
 async function loadWorkbook(buf, name, base){
   try { st.wb = XLSX.read(buf, {type:'array'}); } catch (e) { showErr('That file is not a readable .xlsx workbook.'); return; }
   if (!st.wb.Sheets.society || !st.wb.Sheets.units) { showErr('The workbook needs the "society" and "units" sheets. Start from the blank Excel.'); return; }
-  showErr(''); st.fileName = name; st.base = base; st.uploads = {}; st.rot = {}; render();
+  showErr(''); st.fileName = name; st.base = base; st.uploads = {}; st.rot = {}; st.edits = {}; st.txDrawn = false; render();
 }
 $('xlsx').addEventListener('change', async e => { const f = e.target.files[0]; if (f) { st.files = {}; loadWorkbook(await f.arrayBuffer(), f.name, ''); } e.target.value = ''; });
 $('sampleBtn').addEventListener('click', async () => { st.files = {}; loadWorkbook((await b64buf('sample/raymond.xlsx.txt')).buffer, 'Sample', 'sample/'); });
