@@ -830,6 +830,8 @@ $('impRes').addEventListener('click', async e => {
   } catch (err) { box.innerHTML = `<p class="imeta bad">${esc(err.message)}</p>`; }
   pv.disabled = false;
 });
+$('impUrlGo').addEventListener('click', () => { const u = $('impUrl').value.trim(); if (!/^https?:\/\//.test(u)) return $('impUrl').focus(); importFrom({url: u, name: $('impName').value.trim(), fill: imFill}); });
+$('impFile').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (f) importFrom({bytes: new Uint8Array(await f.arrayBuffer()), name: $('impName').value.trim(), file: f.name}); });
 /* D: the built-in browser. Android: a full-screen browser inside the app; Windows: an Edge window */
 $('impBrowseGo').addEventListener('click', async () => {
   const name = $('impName').value.trim(), city = $('impCity').value.trim();
