@@ -1,0 +1,14 @@
+# Cloudflare Pages headers for the Brochure Studio
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/*
+  Cache-Control: public, max-age=604800
+
+/sample/*
+  Cache-Control: public, max-age=604800

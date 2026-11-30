@@ -50,7 +50,7 @@ KEYS = [  # (setting, label, help, secret)
     ("BRAVE_API_KEY", "Brave Search API key", "Optional. brave.com/search/api.", True),
     ("SEARXNG_URL", "SearXNG address", "Optional. Your own free search server, e.g. http://localhost:8888.", False),
 ]
-DEFAULTS = {"website_url": "https://nobroker-brochure.vercel.app"}
+DEFAULTS = {"website_url": "https://nobroker-brochure.pages.dev"}
 
 def load_settings():
     try: s = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))

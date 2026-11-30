@@ -1,0 +1,48 @@
+name: Website (Cloudflare Pages)
+
+# Publishes web/ (the Brochure Studio) to Cloudflare Pages: https://nobroker-brochure.pages.dev
+# Needs two repository secrets (Settings > Secrets and variables > Actions):
+#   CLOUDFLARE_API_TOKEN   a Cloudflare API token with the "Cloudflare Pages: Edit" permission
+#   CLOUDFLARE_ACCOUNT_ID  your Cloudflare account ID
+# Without them the job only checks the site and skips publishing.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "web/**"
+      - ".github/workflows/website.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      HAS_CF: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the site files
+        run: |
+          test -f web/index.html && test -f web/studio.js && test -f web/importer.js
+          echo "files: $(find web -type f | wc -l), size: $(du -sh web | cut -f1)"
+          find web -type f -size +24M | grep . && { echo "a file is over Cloudflare's 25 MB limit"; exit 1; } || true
+      - name: Create the Pages project (first time only)
+        if: env.HAS_CF == 'true'
+        uses: cloudflare/wrangler-action@v3
+        continue-on-error: true
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages project create nobroker-brochure --production-branch=main
+      - name: Publish to Cloudflare Pages
+        if: env.HAS_CF == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy web --project-name=nobroker-brochure --branch=main --commit-dirty=true
+      - name: Not published
+        if: env.HAS_CF != 'true'
+        run: echo "::notice::Add the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets to publish to https://nobroker-brochure.pages.dev"

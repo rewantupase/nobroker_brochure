@@ -104,3 +104,18 @@ Also in the local app (`python3 brochure/app.py`, "Or start from a builder broch
 ## Deploying the website (Vercel, free)
 `vercel.json` serves the `web/` folder as a static site (no build step). The whole studio runs in the browser: Excel upload, photos, six designs, PDF download.
 The Python tools (`brochure/app.py`, `build.py`, `import_builder.py`) are NOT deployed there: they need Chromium and poppler, which Vercel's serverless functions cannot run. Run them on a computer or a server with Docker.
+
+## Website hosting (Cloudflare Pages, free)
+The Brochure Studio (`web/`) is a static site: no build step, no server. Free on Cloudflare Pages (commercial use allowed,
+unlimited bandwidth). Address: https://nobroker-brochure.pages.dev (after the first publish).
+
+Option A, automatic from GitHub (recommended): add two repository secrets (Settings > Secrets and variables > Actions):
+`CLOUDFLARE_API_TOKEN` (Cloudflare dashboard > My Profile > API Tokens > Create token > "Edit Cloudflare Workers" template,
+or a custom token with Account > Cloudflare Pages > Edit) and `CLOUDFLARE_ACCOUNT_ID` (Workers & Pages overview, right side).
+Then Actions > "Website (Cloudflare Pages)" > Run workflow. Every later change to `web/` publishes by itself.
+
+Option B, no secrets: Cloudflare dashboard > Workers & Pages > Create > Pages > Connect to Git > this repository;
+production branch `claude/sharp-knuth-h6u7qb` (or `main`), framework preset None, build command empty, build output
+directory `web`.
+
+Vercel also works (`vercel.json` serves `web/`), but Vercel's free Hobby plan is for non-commercial use only.
