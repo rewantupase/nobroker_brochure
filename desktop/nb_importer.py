@@ -9,7 +9,7 @@ and the brochure download. Settings (search API keys, website address) are saved
   python desktop/nb_importer.py          (development)
   NoBrokerImporter.exe                   (built by .github/workflows/windows-app.yml with PyInstaller)
 """
-import json, os, queue, re, shutil, socket, sys, threading, time, traceback, uuid, webbrowser, zipfile
+import urllib.parse, json, os, queue, re, shutil, socket, sys, threading, time, traceback, uuid, webbrowser, zipfile
 from datetime import datetime
 from pathlib import Path
 
@@ -311,22 +311,146 @@ def api_render():
         return html, 200, {"Content-Type": "text/html; charset=utf-8", "X-Url": final}
     except Exception as e: return str(e), 502
 
+# ------------------------------------------------------------------ the browser inside the app window (pywebview, same engine as the app)
+BAR_JS = r"""(function(){
+  if (document.getElementById('nbbar')) return;
+  var api = function(){ return window.pywebview && window.pywebview.api; };
+  var bar = document.createElement('div'); bar.id = 'nbbar';
+  bar.style.cssText = 'position:fixed;top:0;left:0;right:0;height:46px;z-index:2147483647;background:#1B1B1B;display:flex;gap:6px;align-items:center;padding:0 8px;font:700 13px system-ui,Segoe UI,sans-serif;box-sizing:border-box;box-shadow:0 2px 8px rgba(0,0,0,.35)';
+  function btn(t, fn, red){ var b = document.createElement('button'); b.textContent = t; b.type = 'button';
+    b.style.cssText = 'border:0;border-radius:999px;padding:8px 13px;cursor:pointer;font:800 12px system-ui,Segoe UI,sans-serif;text-transform:uppercase;background:' + (red ? '#FD3753' : '#F2F2F2') + ';color:#1B1B1B;white-space:nowrap';
+    b.addEventListener('click', function(){ var a = api(); if (a) fn(a); }); return b; }
+  var inp = document.createElement('input'); inp.type = 'text'; inp.value = location.href; inp.spellcheck = false;
+  inp.style.cssText = 'flex:1;min-width:80px;border:0;border-radius:999px;padding:8px 14px;font:600 13px system-ui,Segoe UI,sans-serif;background:#FFFAF5;color:#1B1B1B;outline:none';
+  inp.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ var a = api(); if (a) a.go(inp.value); } });
+  inp.addEventListener('focus', function(){ inp.select(); });
+  bar.appendChild(btn('←', function(a){ a.back(); })); bar.appendChild(btn('→', function(a){ a.forward(); }));
+  bar.appendChild(btn('↻', function(a){ a.reload(); })); bar.appendChild(btn('Google', function(a){ a.go('https://www.google.com/'); }));
+  bar.appendChild(inp);
+  bar.appendChild(btn('Use this page', function(a){ a.use_page(); }, true));
+  bar.appendChild(btn('Close', function(a){ a.close_browser(); }));
+  var host = document.documentElement; host.appendChild(bar);
+  try { host.style.marginTop = '46px'; } catch (e) {}
+  window.__nbToast = function(t){ var d = document.createElement('div'); d.textContent = t;
+    d.style.cssText = 'position:fixed;top:58px;left:50%;transform:translateX(-50%);z-index:2147483647;background:#009587;color:#fff;border-radius:999px;padding:10px 18px;font:800 14px system-ui,Segoe UI,sans-serif';
+    host.appendChild(d); setTimeout(function(){ d.remove(); }, 4000); };
+})();"""
+
+class AppBrowser:
+    """A browser window inside the app (a second pywebview window: the same engine as the app, so it uses Windows' own
+    certificates and looks like a normal browser to Google). 'Use this page' gives the studio the PDF (read through the
+    page itself, so cookies / forms / logins count) or the page's HTML."""
+    def __init__(self): self.win = None; self.sent = False; self.taken = None; self.closed = True; self.lock = threading.Lock()
+    class Api:   # the only things the toolbar can call
+        def __init__(self, owner): self._o = owner
+        def back(self): self._o._do(lambda w: w.evaluate_js("history.back()"))
+        def forward(self): self._o._do(lambda w: w.evaluate_js("history.forward()"))
+        def reload(self): self._o._do(lambda w: w.evaluate_js("location.reload()"))
+        def go(self, text):
+            t = (text or "").strip()
+            if not t: return
+            if not re.match(r"^https?://", t):
+                t = ("https://" + t) if re.match(r"^[\w-]+(\.[\w-]+)+(/\S*)?$", t) else "https://www.google.com/search?q=" + urllib.parse.quote_plus(t)
+            self._o._do(lambda w: w.load_url(t))
+        def use_page(self): threading.Thread(target=self._o.use_page, daemon=True).start()
+        def close_browser(self): self._o._do(lambda w: w.destroy())
+    def _do(self, fn):
+        try:
+            if self.win is not None: fn(self.win)
+        except Exception as e: print("browser action failed:", e)
+    def open(self, url):
+        import webview
+        with self.lock:
+            if self.win is not None and not self.closed:
+                self.win.load_url(url)
+                try: self.win.restore(); self.win.show()
+                except Exception: pass
+                return
+            self.sent = False; self.taken = None
+            w = webview.create_window("NoBroker browser", url, width=1180, height=860, min_size=(760, 520), js_api=AppBrowser.Api(self), text_select=True, zoomable=True)
+            self.win = w; self.closed = False
+            w.events.loaded += lambda: self._inject()
+            w.events.closed += lambda: setattr(self, "closed", True)
+    def _inject(self):
+        try: self.win.evaluate_js(BAR_JS)
+        except Exception as e: print("toolbar not injected:", e)
+    def state(self):
+        if self.win is None or self.closed: return {"open": False}
+        try: url = self.win.get_current_url() or ""
+        except Exception: url = ""
+        try: title = self.win.evaluate_js("document.title") or ""
+        except Exception: title = ""
+        return {"open": True, "url": url, "title": title, "sent": bool(self.sent)}
+    def _js_bytes(self):
+        """The current page's own bytes (a PDF), pulled through the page so its cookies / sign-in are used."""
+        w = self.win
+        w.evaluate_js("""(function(){window.__nbp=null;fetch(location.href,{credentials:'include'}).then(function(r){return r.arrayBuffer()}).then(function(b){
+            var u=new Uint8Array(b),s='';for(var i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));window.__nbp=btoa(s);}).catch(function(){window.__nbp='ERR'});return 1})()""")
+        n = 0
+        for _ in range(240):   # up to 2 minutes
+            n = w.evaluate_js("window.__nbp===null?0:(window.__nbp==='ERR'?-1:window.__nbp.length)")
+            if n: break
+            time.sleep(0.5)
+        if not n or n < 0: return b""
+        import base64
+        parts = [w.evaluate_js(f"window.__nbp.slice({i},{i + 1_000_000})") for i in range(0, n, 1_000_000)]
+        w.evaluate_js("window.__nbp=null")
+        return base64.b64decode("".join(parts))
+    def use_page(self):
+        w = self.win
+        try:
+            url = w.get_current_url() or ""
+            try: ctype = w.evaluate_js("document.contentType") or ""
+            except Exception: ctype = ""
+            is_pdf = bool(re.search(r"\.pdf(\?|#|$)", url, re.I)) or "pdf" in ctype.lower()
+            if is_pdf:
+                data = b""
+                try:
+                    r = IB._http().get(url, timeout=60, headers={"Referer": url}); data = r.content if r.content.startswith(b"%PDF") else b""
+                except Exception: data = b""
+                if not data: data = self._js_bytes()
+                if not data.startswith(b"%PDF"): raise RuntimeError("could not read the PDF from this page")
+                self.taken = ("pdf", data, url)
+            else:
+                html = w.evaluate_js("document.documentElement.outerHTML") or ""
+                html = re.sub(r'<div id="nbbar".*?</div>', "", html, count=1, flags=re.S)
+                self.taken = ("web", html.encode("utf-8"), url)
+            self.sent = True
+            w.evaluate_js("window.__nbToast && window.__nbToast('Sent to NoBroker. You can go back to the app.')")
+            try: WINDOW.restore(); WINDOW.show()
+            except Exception: pass
+        except Exception as e:
+            print("use page failed:", e)
+            try: w.evaluate_js("window.__nbToast && window.__nbToast(%s)" % json.dumps("Could not take this page: " + str(e)))
+            except Exception: pass
+    def take(self):
+        if not self.taken and self.win is not None and not self.closed: self.use_page()   # "Import this page" in the studio = "Use this page"
+        if not self.taken: raise RuntimeError("Nothing was sent yet. Open the brochure or page and press Use this page.")
+        t, self.taken, self.sent = self.taken, None, False
+        return t
+
+APPB = AppBrowser()
+
 @app.post("/api/browse")
 def api_browse():
     url = str((request.get_json(force=True, silent=True) or {}).get("url", "") or "https://www.google.com/")
     if not re.match(r"^https?://", url): return "only http(s)", 400
-    try: BROWSER.call(BROWSER._browse, url); return {"ok": True}
+    try:
+        if WINDOW is not None: APPB.open(url); return {"ok": True, "how": "app"}   # the app's own browser window
+        BROWSER.call(BROWSER._browse, url); return {"ok": True}
     except Exception as e: return str(e), 502
 
 @app.get("/api/browse/state")
 def api_browse_state():
+    if WINDOW is not None: return APPB.state()
     try: return BROWSER.call(BROWSER._state, timeout=10) if BROWSER.t and BROWSER.t.is_alive() else {"open": False}
     except Exception: return {"open": False}
 
 @app.post("/api/browse/take")
 def api_browse_take():
     try:
-        kind, data, url = BROWSER.call(BROWSER._take)
+        if WINDOW is not None: kind, data, url = APPB.take()
+        else: kind, data, url = BROWSER.call(BROWSER._take)
         return data, 200, {"Content-Type": "application/octet-stream", "X-Kind": kind, "X-Url": url}
     except Exception as e: return str(e), 502
 

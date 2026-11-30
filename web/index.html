@@ -371,7 +371,7 @@ button,label,summary{touch-action:manipulation;-webkit-tap-highlight-color:trans
       <button class="pill full" id="impGo">Search</button></div></section>
     <section class="card red"><span class="num">B</span><h3>Link</h3><p class="lead">A link to the brochure PDF or to the builder's project page.</p>
       <label for="impUrl">Address</label><input id="impUrl" placeholder="https://builder.com/brochure.pdf"><button class="pill full" id="impUrlGo">Import link</button></section>
-    <section class="card red" id="impBrowse" hidden><span class="num">D</span><h3>Browse yourself</h3><p class="lead">Open the built-in browser: search Google or any site, fill a builder's download form if needed. On the right page or brochure, tap Import this page.</p>
+    <section class="card red" id="impBrowse" hidden><span class="num">D</span><h3>Search in the app's browser</h3><p class="lead">Opens a browser inside the app (Google or any site, forms and sign-ins work). When you are on the brochure PDF or the builder's page, press the red <b>Use this page</b> button in its top bar.</p>
       <button class="pill full" id="impBrowseGo">Open browser</button><div id="impBrowseState" class="hint"></div></section>
     <section class="card pap"><span class="num">C</span><h3>PDF file</h3><p class="lead">A brochure PDF on this device.</p>
       <label class="pill sec full" for="impFile" tabindex="0">Choose PDF</label><input id="impFile" type="file" accept="application/pdf,.pdf"></section>
@@ -798,9 +798,12 @@ $('impGo').addEventListener('click', async () => {
     const c = await IM.findCandidates(name, city, imLog);
     showCands(c, name, false);
 
-  } catch (e) { $('impRes').innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+  } catch (e) { $('impRes').innerHTML = `<p class="err">${esc(e.message.length > 260 ? 'The free search engines did not answer on this network.' : e.message)}</p>` + browserOffer(); }
   imBusy = false;
 });
+/* when the search finds nothing: search yourself in the built-in browser and send the page over */
+const browserOffer = () => IM.canBrowse() ? '<p class="hint">Search yourself instead: it opens a browser inside the app (Google), and you press <b>Use this page</b> on the brochure.</p><button class="pill" id="impBrowseAlt">Search in the app\'s browser</button>' : '';
+$('impRes').addEventListener('click', e => { if (e.target.id === 'impBrowseAlt') $('impBrowseGo').click(); });
 const safeDecode = t => { try { return decodeURIComponent(t); } catch { return t; } };
 let imFill = false;   /* true: the list is "another website" for the current brochure: fill only what is missing */
 const imHosts = new Set();
@@ -809,7 +812,7 @@ function showCands(c, name, fill){
   const row = (x, i) => `<div class="ires" data-row="${i}"><div><b>${x.web ? '<i class="itag">Web page</i> ' : ''}${esc(x.web ? (x.title || x.url).slice(0, 90) : safeDecode(x.url.split('/').pop().split('?')[0]).slice(0, 80) || x.url)}</b><span>${esc(x.url)}</span></div>
 <span class="iact"><button class="pill sec sm" data-prev="${i}">Preview</button><button class="pill sm" data-imp="${i}">${x.web ? 'Read' : 'Import'}</button></span><div class="iprev" hidden></div></div>`;
   $('impRes').innerHTML = c.length ? `<p class="hint">${fill ? `Other websites about ${esc(name)}. Reading one fills in only what your brochure is still missing.` : `Found for ${esc(name)}: brochure PDFs first, then web pages. Tap Preview to have a look, then Import or Read.`}</p>` + c.map(row).join('')
-    : `<p class="hint">${fill ? 'No other websites found. Try another spelling of the name, or paste a link.' : 'No brochure found. Try another spelling, add the city, or paste a link.'}</p>`;
+    : `<p class="hint">${fill ? 'No other websites found. Try another spelling of the name, or paste a link.' : 'No brochure found. Try another spelling, add the city, or paste a link.'}</p>` + browserOffer();
   $('impRes').dataset.c = JSON.stringify(c);
 }
 function glanceHTML(g, withName){
@@ -839,7 +842,7 @@ $('impFile').addEventListener('change', async e => { const f = e.target.files[0]
 $('impBrowseGo').addEventListener('click', async () => {
   const name = $('impName').value.trim(), city = $('impCity').value.trim();
   const url = name ? 'https://www.google.com/search?q=' + encodeURIComponent(`${name} ${city} brochure`.trim()) : 'https://www.google.com/';
-  try { const how = await IM.browse(url); if (how === 'window') { $('impBrowseState').textContent = 'An Edge window opened. Search, then press "Send to NoBroker" on the right page, or Import below.'; watchDesktopBrowser(); } }
+  try { const how = await IM.browse(url); if (how === 'window') { $('impBrowseState').textContent = 'The browser opened in its own window. Find the brochure PDF or the builder\'s page and press the red "Use this page" button at its top.'; watchDesktopBrowser(); } }
   catch (e) { $('impBrowseState').textContent = e.message; }
 });
 /* Android: the app hands over the page (HTML kept in the app) or a PDF address */
