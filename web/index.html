@@ -809,7 +809,7 @@ let imFill = false;   /* true: the list is "another website" for the current bro
 const imHosts = new Set();
 function showCands(c, name, fill){
   imFill = fill;
-  const row = (x, i) => `<div class="ires" data-row="${i}"><div><b>${x.web ? '<i class="itag">Web page</i> ' : ''}${esc(x.web ? (x.title || x.url).slice(0, 90) : safeDecode(x.url.split('/').pop().split('?')[0]).slice(0, 80) || x.url)}</b><span>${esc(x.url)}</span></div>
+  const row = (x, i) => `<div class="ires" data-row="${i}"><div><b>${x.maybe ? '<i class="itag">Closest match</i> ' : ''}${x.web ? '<i class="itag">Web page</i> ' : ''}${esc(x.web ? (x.title || x.url).slice(0, 90) : safeDecode(x.url.split('/').pop().split('?')[0]).slice(0, 80) || x.url)}</b><span>${esc(x.url)}</span></div>
 <span class="iact"><button class="pill sec sm" data-prev="${i}">Preview</button><button class="pill sm" data-imp="${i}">${x.web ? 'Read' : 'Import'}</button></span><div class="iprev" hidden></div></div>`;
   $('impRes').innerHTML = c.length ? `<p class="hint">${fill ? `Other websites about ${esc(name)}. Reading one fills in only what your brochure is still missing.` : `Found for ${esc(name)}: brochure PDFs first, then web pages. Tap Preview to have a look, then Import or Read.`}</p>` + c.map(row).join('')
     : `<p class="hint">${fill ? 'No other websites found. Try another spelling of the name, or paste a link.' : 'No brochure found. Try another spelling, add the city, or paste a link.'}</p>` + browserOffer();

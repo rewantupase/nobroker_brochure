@@ -507,6 +507,23 @@ def api_search():
     except Exception as e:
         return {"error": str(e)}, 502
 
+import semantic as SEM     # noqa: E402  (hybrid keyword + fuzzy + semantic ranking of search results)
+SEM.EMB.data_dir = _appdata()
+
+@app.post("/api/rank")
+def api_rank():
+    """Ranks search results for a building: BM25 + fuzzy name match + sentence embeddings, fused (see semantic.py)."""
+    j = request.get_json(force=True, silent=True) or {}
+    res = [{"url": str(r.get("url", "")), "title": str(r.get("title", "")), "snippet": str(r.get("snippet", ""))} for r in (j.get("results") or [])[:60] if r.get("url")]
+    try: return SEM.rank_results(str(j.get("name", "")), str(j.get("city", "")), res, "web" if j.get("mode") == "web" else "pdf")
+    except Exception as e:
+        traceback.print_exc(); return {"error": str(e)}, 500
+
+@app.get("/api/rank/status")
+def api_rank_status():
+    ok = SEM.EMB.ready()
+    return {"semantic": ok, "note": SEM.EMB.err, "downloading": SEM.EMB.downloading}
+
 @app.get("/<path:name>")
 def studio_file(name):
     p = (WEB / name).resolve()
@@ -744,6 +761,8 @@ def selftest(path):
     for name, fn in [("webview", lambda: __import__("webview").__version__ if hasattr(__import__("webview"), "__version__") else "ok"),
                      ("pymupdf", lambda: str(__import__("pdf_extractor.pymupdf_text", fromlist=["x"]).fitz.version)),
                      ("pdf_extractor", lambda: __import__("pdf_extractor").__version__),
+                     ("semantic", lambda: (lambda o: ("ok" if o["semantic"] else "FAILED: no semantic model (" + o["note"] + ")") + " top=" + o["ranked"][0]["title"])(
+                         SEM.rank_results("Lodha Crown", "Thane", [{"url": "https://a.com/x", "title": "WhatsApp Web Content Not Found"}, {"url": "https://b.com/crown-lodha", "title": "Crown by Lodha Group Thane brochure"}]))),
                      ("vendor", lambda: sorted(p.name for p in (WEB / "vendor").glob("*.js")))]:
         try: out[name] = fn()
         except Exception as e: out[name] = "FAILED: " + repr(e)

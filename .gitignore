@@ -1,3 +1,5 @@
 output/
 __pycache__/
 brochure/templates/*/_*.html
+
+desktop/models/

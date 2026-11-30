@@ -33,6 +33,13 @@ jobs:
         run: |
           python -m pip install --upgrade pip setuptools wheel
           pip install -r desktop/requirements.txt
+      - name: Download the search model (all-MiniLM-L6-v2, ONNX) to bundle into the app
+        run: |
+          curl -fsSL -o minilm.tar.gz https://chroma-onnx-models.s3.amazonaws.com/all-MiniLM-L6-v2/onnx.tar.gz
+          echo "913d7300ceae3b2dbc2c50d1de4baacab4be7b9380491c27fab7418616a16ec3  minilm.tar.gz" | shasum -a 256 -c -
+          mkdir -p desktop/models/minilm
+          tar -xzf minilm.tar.gz -C desktop/models/minilm --strip-components=1 onnx/model.onnx onnx/tokenizer.json
+          ls -la desktop/models/minilm
       - name: Build the app
         working-directory: desktop
         run: pyinstaller --noconfirm NoBrokerImporter.spec

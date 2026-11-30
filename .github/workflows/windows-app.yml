@@ -25,6 +25,14 @@ jobs:
         run: |
           python -m pip install --upgrade pip setuptools wheel
           pip install -r desktop/requirements.txt
+      - name: Download the search model (all-MiniLM-L6-v2, ONNX) to bundle into the exe
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri https://chroma-onnx-models.s3.amazonaws.com/all-MiniLM-L6-v2/onnx.tar.gz -OutFile minilm.tar.gz
+          if ((Get-FileHash minilm.tar.gz -Algorithm SHA256).Hash.ToLower() -ne "913d7300ceae3b2dbc2c50d1de4baacab4be7b9380491c27fab7418616a16ec3") { throw "model checksum mismatch" }
+          New-Item -ItemType Directory -Force desktop\models\minilm | Out-Null
+          tar -xzf minilm.tar.gz -C desktop\models\minilm --strip-components=1 onnx/model.onnx onnx/tokenizer.json
+          Get-ChildItem desktop\models\minilm
       - name: Check the app starts
         run: python -c "import sys; sys.path.insert(0, 'brochure'); sys.path.insert(0, 'desktop'); import nb_importer; print(nb_importer.app.test_client().get('/').status_code)"
       - name: Build the exe

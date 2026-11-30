@@ -45,20 +45,28 @@ HTML_FETCH = None   # set by the desktop app: url -> page HTML read through the 
 
 def _parse_ddg(html, n):
     from bs4 import BeautifulSoup
-    out = []
-    for a in BeautifulSoup(html, "html.parser").select("a.result__a, a.result-link"):
+    out = []; soup = BeautifulSoup(html, "html.parser")
+    for a in soup.select("a.result__a, a.result-link"):
         u = a.get("href", "")
         if "uddg=" in u: u = urllib.parse.unquote(urllib.parse.parse_qs(urllib.parse.urlparse(u).query).get("uddg", [u])[0])
         if u.startswith("//"): u = "https:" + u
-        if u.startswith("http") and "duckduckgo.com" not in u: out.append({"title": a.get_text(" ", strip=True), "url": u})
+        if not (u.startswith("http") and "duckduckgo.com" not in u): continue
+        box = a.find_parent(class_=re.compile(r"\bresult\b")); sn = box.select_one(".result__snippet") if box else None
+        if sn is None:   # lite: the snippet is in the next table row
+            tr = a.find_parent("tr"); nxt = tr.find_next_sibling("tr") if tr else None; sn = nxt.select_one("td.result-snippet") if nxt else None
+        out.append({"title": a.get_text(" ", strip=True), "url": u, "snippet": sn.get_text(" ", strip=True) if sn else ""})
     return out[:n]
 
 def _parse_bing_html(html, n):
     from bs4 import BeautifulSoup
     out = []
-    for a in BeautifulSoup(html, "html.parser").select("li.b_algo h2 a, .b_algo h2 a"):
+    for li in BeautifulSoup(html, "html.parser").select("li.b_algo, .b_algo"):
+        a = li.select_one("h2 a")
+        if a is None: continue
         u = _real_url(a.get("href", ""))
-        if u.startswith("http") and "bing.com" not in u and "microsoft.com/en-us/bing" not in u: out.append({"title": a.get_text(" ", strip=True), "url": u})
+        if u.startswith("http") and "bing.com" not in u and "microsoft.com/en-us/bing" not in u:
+            sn = li.select_one(".b_caption p, .b_lineclamp2, .b_lineclamp3, p")
+            out.append({"title": a.get_text(" ", strip=True), "url": u, "snippet": sn.get_text(" ", strip=True) if sn else ""})
     return out[:n]
 
 def _ddg(s, endpoint, query, n):
@@ -143,7 +151,7 @@ def search_web(query, n=10, skip=()):
         root = ET.fromstring(r.content); out = []
         for it in root.iter("item"):
             u = _real_url((it.findtext("link") or "").strip())
-            if u.startswith("http") and "bing.com" not in u: out.append({"title": (it.findtext("title") or "").strip(), "url": u})
+            if u.startswith("http") and "bing.com" not in u: out.append({"title": (it.findtext("title") or "").strip(), "url": u, "snippet": re.sub(r"<[^>]+>", " ", it.findtext("description") or "").strip()})
         return out[:n]
     def mojeek():
         h = page_html("https://www.mojeek.com/search", {"q": query})
@@ -151,8 +159,8 @@ def search_web(query, n=10, skip=()):
             r = s.get("https://www.mojeek.com/search", params={"q": query}, timeout=20); r.raise_for_status(); h = r.text
         out = []
         for a in BeautifulSoup(h, "html.parser").select("ul.results-standard a.title, a.ob, h2 a.title"):
-            u = a.get("href", "")
-            if u.startswith("http") and "mojeek.com" not in u: out.append({"title": a.get_text(" ", strip=True), "url": u})
+            u = a.get("href", ""); li = a.find_parent("li"); sn = li.select_one("p.s") if li else None
+            if u.startswith("http") and "mojeek.com" not in u: out.append({"title": a.get_text(" ", strip=True), "url": u, "snippet": sn.get_text(" ", strip=True) if sn else ""})
         return out[:n]
     def yahoo():
         h = page_html("https://search.yahoo.com/search", {"p": query, "n": 20})
@@ -161,7 +169,8 @@ def search_web(query, n=10, skip=()):
         out = []
         for a in BeautifulSoup(h, "html.parser").select("div.algo h3 a, h3.title a, .compTitle a"):
             u = _real_url(a.get("href", ""))
-            if u.startswith("http") and "yahoo.com" not in u and "bing.com" not in u: out.append({"title": a.get_text(" ", strip=True), "url": u})
+            box = a.find_parent("div", class_=re.compile("algo|dd")); sn = box.select_one(".compText p, p") if box else None
+            if u.startswith("http") and "yahoo.com" not in u and "bing.com" not in u: out.append({"title": a.get_text(" ", strip=True), "url": u, "snippet": sn.get_text(" ", strip=True) if sn else ""})
         return out[:n]
     engines = [(k, f) for k, f in (("duckduckgo", lambda: ddg(False)), ("bing", bing), ("mojeek", mojeek), ("duckduckgo_lite", lambda: ddg(True)), ("yahoo", yahoo)) if k not in skip]
     if not engines: raise RuntimeError("No more search engines to try.")

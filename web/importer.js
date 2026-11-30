@@ -143,30 +143,43 @@ function pdfLinks(html, base, name, max = 6) {
 /* search -> candidate PDF links (direct PDFs, or PDFs linked from result pages) */
 /* brochure PDFs first, then web pages about the building (read when there is no PDF).
    opts.exclude: hosts already read (for "Read another website"); opts.web: look for web pages only */
+/* Windows / Mac app: hybrid ranking (BM25 + fuzzy name + sentence embeddings, desktop/semantic.py) instead of exact word matching */
+async function rankDesktop(name, city, results, web) {
+  if (!root.NBDesktop || !results.length) return null;
+  try {
+    const r = await fetch('/api/rank', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name, city, mode: web ? 'web' : 'pdf', results: results.map(x => ({url: x.url, title: x.title || '', snippet: x.snippet || ''}))})});
+    if (!r.ok) return null; const j = await r.json(); return j.ranked ? j : null;
+  } catch { return null; }
+}
 async function findCandidates(name, city, log, opts = {}) {
-  const skipHosts = new Set(opts.exclude || []), tried = new Set();
+  const skipHosts = new Set(opts.exclude || []), tried = new Set(), pool = new Map();
   const queries = opts.web ? [`${name} ${city}`.trim(), `${name} ${city} amenities floor plan`.trim()] : [`${name} ${city} brochure pdf`.trim(), `${name} ${city} floor plan brochure filetype:pdf`.trim()];
   const about = r => aboutName(decodeURIComponent(r.url).replace(/[-_/.+=%]+/g, ' ') + ' ' + (r.title || ''), name);
   const SOCIAL = /\b(youtube|youtu\.be|facebook|instagram|twitter|x\.com|linkedin|pinterest|wikipedia|quora|reddit|whatsapp|telegram|google|bing|yahoo|duckduckgo|amazon|flipkart)\.|:\d{2,5}\//i;
-  let lastErr = null;
-  /* one engine at a time: when its results are not about the building, the next engine is asked */
+  const isPdf = u => /\.pdf(\?|$)/i.test(u);
+  let lastErr = null, lastRk = null;
+  /* one engine at a time; the results of every engine tried are pooled and ranked together */
   for (let attempt = 0; attempt < 5; attempt++) {
     const seen = new Map(); let provider = '';
     try {
       for (const q of queries) {
         const r = await searchWeb(q, tried); provider = r.provider;
-        r.results.forEach(x => { let h = ''; try { h = new URL(x.url).host; } catch { return; } if (!skipHosts.has(h) && !seen.has(x.url)) seen.set(x.url, x); });
-        if ([...seen.values()].filter(x => about(x) && (opts.web || /\.pdf(\?|$)/i.test(x.url))).length >= (opts.web ? 6 : 3)) break;   /* enough: skip the second search */
+        r.results.forEach(x => { let h = ''; try { h = new URL(x.url).host; } catch { return; } if (!skipHosts.has(h) && !seen.has(x.url) && !SOCIAL.test(x.url)) seen.set(x.url, x); });
+        if ([...seen.values()].filter(x => about(x) && (opts.web || isPdf(x.url))).length >= (opts.web ? 6 : 3)) break;   /* enough: skip the second search */
       }
     } catch (e) { lastErr = e; break; }
     tried.add(provider);
-    const all = [...seen.values()], relevant = all.filter(r => about(r) || /\.pdf(\?|$)/i.test(r.url));
-    log(`Search (${provider}): ${all.length} results, ${relevant.length} about ${name}`);
-    const ranked = relevant.sort((a, b) => score(b, name) - score(a, name)), cands = [], pages = [];
+    seen.forEach((x, u) => { if (!pool.has(u)) pool.set(u, x); });
+    const rk = await rankDesktop(name, city, [...pool.values()], opts.web); if (rk) lastRk = rk;
+    const info = rk ? new Map(rk.ranked.map((x, i) => [x.url, {...x, i}])) : null;
+    const isAbout = r => info ? !!(info.get(r.url) || {}).about : about(r);
+    const all = [...(rk ? pool : seen).values()], relevant = all.filter(r => isAbout(r) || (!rk && isPdf(r.url)));
+    log(`Search (${provider}): ${seen.size} results${rk ? ', ' + pool.size + ' ranked' + (rk.semantic ? ' (keyword + fuzzy + meaning)' : ' (keyword + fuzzy)') : ''}, ${relevant.length} about ${name}`);
+    const ranked = relevant.sort((a, b) => info ? info.get(a.url).i - info.get(b.url).i : score(b, name) - score(a, name)), cands = [], pages = [];
     for (const r of ranked.slice(0, 10)) {
-      if (r.url.toLowerCase().split('?')[0].endsWith('.pdf')) { if (!opts.web) cands.push({url: r.url, title: r.title}); continue; }
+      if (isPdf(r.url.toLowerCase().split('?')[0] + '')) { if (!opts.web) cands.push({url: r.url, title: r.title}); continue; }
       if (SOCIAL.test(r.url)) continue;
-      if (about(r)) pages.push({url: r.url, title: r.title, web: true});
+      if (isAbout(r)) pages.push({url: r.url, title: r.title, web: true});
       if (!opts.web && cands.length < 8) {
         try { const p = await http(r.url); if (/html/i.test(p.type)) pdfLinks(text(p), p.url, name, 3).forEach(u => cands.push({url: u, title: r.title})); } catch { /* skip */ }
       }
@@ -176,8 +189,11 @@ async function findCandidates(name, city, log, opts = {}) {
     const pdfs = [...uniq.values()].sort((a, b) => score(b, name) - score(a, name)).slice(0, 8);
     const out = [...pdfs, ...pages.filter(p => !uniq.has(p.url)).slice(0, opts.web ? 8 : 4)];
     if (out.length) return out;
-    log(`${provider} had nothing about ${name}: asking another search engine…`);
+    log(`${provider} had nothing sure about ${name}: asking another search engine…`);
   }
+  /* nothing was sure: show the closest few instead of an empty list (marked "Closest match") */
+  if (lastRk) { const maybe = lastRk.ranked.filter(x => x.maybe || x.about).slice(0, 4).map(x => ({url: x.url, title: x.title, web: !isPdf(x.url), maybe: true}));
+    if (maybe.length) { log('Not sure about any result: showing the closest matches.'); return maybe; } }
   if (lastErr && !/No more search engines/.test(lastErr.message)) throw lastErr;
   return [];
 }
