@@ -41,6 +41,26 @@ def _http():
     import requests
     s = requests.Session(); s.headers["User-Agent"] = UA; return s
 
+HTML_FETCH = None   # set by the desktop app: url -> page HTML read through the real Edge/Chrome (search engines block plain Python requests)
+
+def _parse_ddg(html, n):
+    from bs4 import BeautifulSoup
+    out = []
+    for a in BeautifulSoup(html, "html.parser").select("a.result__a, a.result-link"):
+        u = a.get("href", "")
+        if "uddg=" in u: u = urllib.parse.unquote(urllib.parse.parse_qs(urllib.parse.urlparse(u).query).get("uddg", [u])[0])
+        if u.startswith("//"): u = "https:" + u
+        if u.startswith("http") and "duckduckgo.com" not in u: out.append({"title": a.get_text(" ", strip=True), "url": u})
+    return out[:n]
+
+def _parse_bing_html(html, n):
+    from bs4 import BeautifulSoup
+    out = []
+    for a in BeautifulSoup(html, "html.parser").select("li.b_algo h2 a, .b_algo h2 a"):
+        u = _real_url(a.get("href", ""))
+        if u.startswith("http") and "bing.com" not in u and "microsoft.com/en-us/bing" not in u: out.append({"title": a.get_text(" ", strip=True), "url": u})
+    return out[:n]
+
 def _ddg(s, endpoint, query, n):
     from bs4 import BeautifulSoup
     r = s.post(endpoint, data={"q": query}, timeout=20); r.raise_for_status(); out = []
@@ -100,10 +120,25 @@ def search_web(query, n=10, skip=()):
     # free engines, no key, tried in turn (a busy or blocked one is skipped), then once more after a pause
     import time
     from bs4 import BeautifulSoup
+    def page_html(url, params):
+        """The page through the real browser when the app has one (Edge sends a genuine browser fingerprint), else plain requests."""
+        full = url + "?" + urllib.parse.urlencode(params)
+        if HTML_FETCH:
+            try:
+                h = HTML_FETCH(full)
+                if h and len(h) > 800 and not re.search(r"unusual traffic|captcha|are you a (?:human|robot)|verify you are", h[:6000], re.I): return h
+            except Exception as e: errs.append(f"browser fetch: {e}")
+        return None
     def ddg(lite):
-        out = _ddg(s, "https://lite.duckduckgo.com/lite/" if lite else "https://html.duckduckgo.com/html/", query, n); return out
+        base = "https://lite.duckduckgo.com/lite/" if lite else "https://html.duckduckgo.com/html/"
+        h = page_html(base, {"q": query, "kl": "in-en"})
+        out = _parse_ddg(h, n) if h else []
+        return out or _ddg(s, base, query, n)
     def bing():
         import xml.etree.ElementTree as ET
+        h = page_html("https://www.bing.com/search", {"q": query, "count": 20, "setlang": "en", "cc": "IN", "mkt": "en-IN"})
+        out = _parse_bing_html(h, n) if h else []
+        if out: return out
         r = s.get("https://www.bing.com/search", params={"format": "rss", "count": 20, "q": query}, timeout=20); r.raise_for_status()
         root = ET.fromstring(r.content); out = []
         for it in root.iter("item"):
@@ -111,16 +146,20 @@ def search_web(query, n=10, skip=()):
             if u.startswith("http") and "bing.com" not in u: out.append({"title": (it.findtext("title") or "").strip(), "url": u})
         return out[:n]
     def mojeek():
-        r = s.get("https://www.mojeek.com/search", params={"q": query}, timeout=20); r.raise_for_status()
+        h = page_html("https://www.mojeek.com/search", {"q": query})
+        if h is None:
+            r = s.get("https://www.mojeek.com/search", params={"q": query}, timeout=20); r.raise_for_status(); h = r.text
         out = []
-        for a in BeautifulSoup(r.text, "html.parser").select("ul.results-standard a.title, a.ob, h2 a.title"):
+        for a in BeautifulSoup(h, "html.parser").select("ul.results-standard a.title, a.ob, h2 a.title"):
             u = a.get("href", "")
             if u.startswith("http") and "mojeek.com" not in u: out.append({"title": a.get_text(" ", strip=True), "url": u})
         return out[:n]
     def yahoo():
-        r = s.get("https://search.yahoo.com/search", params={"p": query, "n": 20}, timeout=20); r.raise_for_status()
+        h = page_html("https://search.yahoo.com/search", {"p": query, "n": 20})
+        if h is None:
+            r = s.get("https://search.yahoo.com/search", params={"p": query, "n": 20}, timeout=20); r.raise_for_status(); h = r.text
         out = []
-        for a in BeautifulSoup(r.text, "html.parser").select("div.algo h3 a, h3.title a, .compTitle a"):
+        for a in BeautifulSoup(h, "html.parser").select("div.algo h3 a, h3.title a, .compTitle a"):
             u = _real_url(a.get("href", ""))
             if u.startswith("http") and "yahoo.com" not in u and "bing.com" not in u: out.append({"title": a.get_text(" ", strip=True), "url": u})
         return out[:n]

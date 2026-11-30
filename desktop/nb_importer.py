@@ -245,12 +245,12 @@ class Browser:
                 return self.pw.chromium.launch(**kw)
             except Exception as e: last = e
         raise RuntimeError("No browser found: install Google Chrome or Microsoft Edge (on a Mac, Safari cannot be used for this). " + str(last)[:200])
-    def _render(self, url):
+    def _render(self, url, fast=False):
         if not self.hb or not self.hb.is_connected(): self.hb = self._launch(True)
         pg = self.hb.new_page()
         try:
-            pg.goto(url, wait_until="domcontentloaded", timeout=35000); pg.wait_for_timeout(2500)
-            pg.evaluate("window.scrollTo(0, document.body ? document.body.scrollHeight : 0)"); pg.wait_for_timeout(1500)
+            pg.goto(url, wait_until="domcontentloaded", timeout=35000); pg.wait_for_timeout(900 if fast else 2500)
+            if not fast: pg.evaluate("window.scrollTo(0, document.body ? document.body.scrollHeight : 0)"); pg.wait_for_timeout(1500)
             return pg.content(), pg.url
         finally: pg.close()
     def _browse(self, url):
@@ -297,6 +297,10 @@ class Browser:
         return "web", p.content().encode("utf-8"), url
 
 BROWSER = Browser()
+def _browser_html(url):
+    """Search pages are read through the real Edge/Chrome: Bing, DuckDuckGo, Mojeek and Yahoo refuse plain Python requests."""
+    return BROWSER.call(BROWSER._render, url, True, timeout=60)[0]
+IB.HTML_FETCH = _browser_html
 
 @app.post("/api/render")
 def api_render():
