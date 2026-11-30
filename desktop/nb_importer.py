@@ -59,6 +59,13 @@ KEYS = [  # (setting, label, help, secret)
     ("GOOGLE_CX", "Google search engine ID", "Optional. The cx value of your Programmable Search Engine.", False),
     ("BRAVE_API_KEY", "Brave Search API key", "Optional. brave.com/search/api.", True),
     ("SEARXNG_URL", "SearXNG address", "Optional. Your own free search server, e.g. http://localhost:8888.", False),
+    ("GEMINI_API_KEY", "AI reading: Google Gemini key (free tier)", "Optional. Lets an AI model read brochure PDFs (text and page pictures). Free key: aistudio.google.com/apikey.", True),
+    ("ANTHROPIC_API_KEY", "AI reading: Claude key", "Optional. Most accurate. console.anthropic.com (paid, a few cents per brochure).", True),
+    ("OPENAI_API_KEY", "AI reading: other service key", "Optional. Any OpenAI-compatible service (Groq, OpenRouter, ...). Leave empty for a local one.", True),
+    ("OPENAI_BASE_URL", "AI reading: other service address", "Optional, e.g. https://api.groq.com/openai/v1 or http://localhost:11434/v1 (Ollama).", False),
+    ("OPENAI_MODEL", "AI reading: other service model", "Optional. A model that can see pictures, e.g. llama-3.2-90b-vision-preview.", False),
+    ("AI_PROVIDER", "AI reading: which one", "Optional: anthropic, gemini or openai. Empty = the first key that is filled in.", False),
+    ("AI_MODEL", "AI reading: model name", "Optional. Empty = Claude Sonnet / Gemini 2.5 Flash.", False),
 ]
 DEFAULTS = {"website_url": "https://nobroker-brochure.pages.dev"}
 
@@ -483,7 +490,7 @@ def api_pdf_analyze():
         work.mkdir(parents=True, exist_ok=True); src = work / "brochure.pdf"; src.write_bytes(data)
         res = analyze(src, work / "out")
         did = res["summary"].get("id", "")
-        out = {"key": key, "text": res.get("text", []), "pages": res["summary"].get("pages"), "status": res["summary"].get("status"), "errors": res["summary"].get("errors", []),
+        out = {"key": key, "text": res.get("text", []), "ocr_pages": res.get("ocr_pages", []), "ocr": res.get("ocr", False), "ocr_error": res.get("ocr_error", ""), "pages": res["summary"].get("pages"), "status": res["summary"].get("status"), "errors": res["summary"].get("errors", []),
                "images": [{**{k: im[k] for k in ("file", "pages", "width", "height", "kind", "format")}, "url": f"/api/pdf/file/{key}/{did}/{im['file']}"} for im in res["images"]],
                "tables": [{k: t[k] for k in ("page", "engine", "rows", "cols", "columns", "data")} for t in res["tables"]]}
         body = json.dumps(out, ensure_ascii=False); cached.write_text(body, encoding="utf-8")
@@ -528,6 +535,41 @@ def api_rank():
     try: return SEM.rank_results(str(j.get("name", "")), str(j.get("city", "")), res, "web" if j.get("mode") == "web" else "pdf")
     except Exception as e:
         traceback.print_exc(); return {"error": str(e)}, 500
+
+import ai_extract as AI     # noqa: E402  (optional AI reading of builder brochures)
+
+@app.get("/api/ai/status")
+def api_ai_status():
+    apply_settings(load_settings()); p, m = AI.provider()
+    return {"configured": bool(p), "provider": p, "model": m}
+
+@app.post("/api/ai/extract")
+def api_ai_extract():
+    """The AI model reads a brochure already analysed by /api/pdf/analyze (same key): one structured answer, cached per PDF + model."""
+    apply_settings(load_settings())
+    j = request.get_json(force=True, silent=True) or {}
+    key = str(j.get("key", ""))
+    work = (ANALYSIS / key).resolve()
+    if not re.fullmatch(r"[0-9a-f]{16}-v[\d.]+", key) or not str(work).startswith(str(ANALYSIS.resolve())) or not (work / "brochure.pdf").is_file(): return {"error": "unknown PDF"}, 404
+    p, model = AI.provider()
+    if not p: return {"error": "No AI key is set. Add one under Settings."}, 400
+    cache = work / f"ai-{p}-{re.sub(r'[^A-Za-z0-9.-]+', '_', model)}.json"
+    if cache.exists() and not j.get("refresh"): return cache.read_text(encoding="utf-8"), 200, {"Content-Type": "application/json"}
+    try:
+        import pymupdf as fitz
+        pdf = (work / "brochure.pdf").read_bytes()
+        res = json.loads((work / "result.json").read_text(encoding="utf-8")) if (work / "result.json").exists() else {}
+        doc = fitz.open(str(work / "brochure.pdf")); n = doc.page_count
+        texts = res.get("text") or [doc[i].get_text() for i in range(n)]
+        jpgs = []
+        if p == "openai":
+            for i in range(min(n, 16)): jpgs.append(doc[i].get_pixmap(dpi=70, alpha=False).tobytes("jpeg", jpg_quality=70))
+        doc.close()
+        ans, who = AI.extract(pdf, texts, n, str(j.get("name", "")), str(j.get("city", "")), jpgs)
+        ans["model"] = who; body = json.dumps(ans, ensure_ascii=False); cache.write_text(body, encoding="utf-8")
+        return body, 200, {"Content-Type": "application/json"}
+    except Exception as e:
+        traceback.print_exc(); return {"error": str(e)[:400]}, 502
 
 @app.get("/api/rank/status")
 def api_rank_status():
@@ -665,6 +707,7 @@ def settings():
 <form class="card pap" method="post">{% for k, l, h, sec in keys %}<label for="{{ k }}">{{ l }}</label>
 <input type="{{ 'password' if sec else 'text' }}" id="{{ k }}" name="{{ k }}" value="{{ s.get(k, '') }}" autocomplete="off"><div class="lead" style="margin:4px 0 0">{{ h }}</div>{% endfor %}
 <button class="pill full">Save settings</button></form>
+<div class="note"><b>AI reading of brochures.</b> Fill in ONE of the AI keys: the whole PDF (text and page pictures) is then sent to that service when you import, and its structured answer fills in details and chooses the masterplan / floor-plan pages. Nothing is sent without a key. Free option: a Google Gemini key from aistudio.google.com/apikey.</div>
 <div class="note">Search order: Serper, Google, Brave, SearXNG (each only if filled in), then DuckDuckGo (free, no key).
 Version {{ version }}. Imports are saved in {{ out }}.</div></main>""", tab="settings", s=s, keys=KEYS, saved=saved, path=SETTINGS_FILE, version=VERSION, out=OUT)
 
@@ -771,6 +814,8 @@ def selftest(path):
     for name, fn in [("webview", lambda: __import__("webview").__version__ if hasattr(__import__("webview"), "__version__") else "ok"),
                      ("pymupdf", lambda: str(__import__("pdf_extractor.pymupdf_text", fromlist=["x"]).fitz.version)),
                      ("pdf_extractor", lambda: __import__("pdf_extractor").__version__),
+                     ("ai_module", lambda: "ok" if AI.SCHEMA else "FAILED"),
+                     ("ocr", lambda: "ok" if __import__("pdf_extractor.ocr_text", fromlist=["x"]).engine() else "FAILED: " + __import__("pdf_extractor.ocr_text", fromlist=["x"]).error()),
                      ("semantic", lambda: (lambda o: ("ok" if o["semantic"] else "FAILED: no semantic model (" + o["note"] + ")") + " top=" + o["ranked"][0]["title"])(
                          SEM.rank_results("Lodha Crown", "Thane", [{"url": "https://a.com/x", "title": "WhatsApp Web Content Not Found"}, {"url": "https://b.com/crown-lodha", "title": "Crown by Lodha Group Thane brochure"}]))),
                      ("vendor", lambda: sorted(p.name for p in (WEB / "vendor").glob("*.js")))]:

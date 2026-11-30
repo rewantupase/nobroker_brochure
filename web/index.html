@@ -364,6 +364,7 @@ button,label,summary{touch-action:manipulation;-webkit-tap-highlight-color:trans
   <div class="mtop"><h2>Import</h2><button class="pill sec sm" id="impClose">Close</button></div>
   <p>Get a society's details from the builder's brochure: floor plans, carpet areas, masterplan, amenities, connectivity and photos. Builder brochures are the builder's copyrighted material: use them with permission.</p>
   <div class="inm"><div><label for="impName">Building name</label><input id="impName" placeholder="Raymond Ten X Habitat"></div><div><label for="impCity">City (optional)</label><input id="impCity" placeholder="Thane"></div></div>
+  <p class="hint" id="impAi" hidden></p>
   <div class="ig">
     <section class="card" id="impSearch"><span class="num">A</span><h3>Search the web</h3>
       <p class="hint" id="impNoSearch" hidden>Search by name works in the NoBroker Brochure Android app and the Windows importer. In a browser, upload the PDF instead.</p>
@@ -784,6 +785,9 @@ function openImport(){
   const s = IM.canSearch(); $('impNoSearch').hidden = s; $('impSearchForm').hidden = !s; $('impBrowse').hidden = !IM.canBrowse();
   const has = !!st.wb; $('impPlans').disabled = !has; $('impPlans').closest('label').classList.toggle('off', !has);
   if (!has) document.querySelector('input[name=impMode][value=all]').checked = true;
+  if (window.NBDesktop) fetch('/api/ai/status').then(r => r.json()).then(a => { const el = $('impAi'); el.hidden = false;
+    el.innerHTML = a.configured ? `<b>AI reading is on</b> (${esc(a.provider)} · ${esc(a.model)}): the model reads the whole brochure, pictures included, and says which page is the masterplan, floor plan and so on.`
+      : '<b>AI reading is off.</b> Add a key under <a href="/settings" style="text-decoration:underline">Settings</a> (Google Gemini has a free one) to have a model read the brochure for more accurate details. Text drawn as pictures is already read with the built-in OCR.'; }).catch(() => {});
 }
 const closeImport = () => { $('impm').hidden = true; document.body.style.overflow = ''; };
 $('impBtn').addEventListener('click', openImport);

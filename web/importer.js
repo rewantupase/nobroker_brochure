@@ -558,12 +558,15 @@ function findFacts(pages, name) {
   }
   return f;
 }
+/* the masterplan has many names in builder brochures */
+const MASTER_RE = /master\s*-?\s*plan|site\s*plan|layout\s*plan|project\s*layout|development\s*plan|township\s*plan|site\s*layout|master\s*layout|concept\s*plan|project\s*plan/i;
 function planPages(pages) {
   const out = [];
   pages.forEach((txt, i) => { const flat = txt.replace(/\n/g, ' ');
     if (!/floor\s*plans?|unit\s*plans?|typical\s*plans?|apartment\s*plans?|flat\s*plans?|unit\s*layouts?|carpet\s*area/i.test(flat)) return;
     const b = [...new Set([...flat.matchAll(/(?<![\d.])(\d(?:\.\d)?)\s*(?:-|\s)?\s*(?:BHK|BR\b)/gi)].map(m => parseFloat(m[1])).filter(v => v >= 1 && v <= 6))].sort();
-    if (b.length) out.push([i, b]); });
+    if (b.length) out.push([i, b]);
+    else if (/typical\s*floor\s*plan|floor\s*plan/i.test(flat) && !MASTER_RE.test(flat)) out.push([i, []]); });   /* a tower plan with no BHK count: given to a layout that still has no picture */
   return out;
 }
 /* the plan on a plan page: a line drawing if there is one, else the main picture (3D plans and aerial layouts are colourful),
@@ -586,6 +589,8 @@ async function extract(bytes, name, only, log) {
       const r = await fetch('/api/pdf/analyze', {method: 'POST', body: bytes}); if (!r.ok) throw new Error(await r.text());
       native = await r.json();
       R.push(['pdf analysis', `${(native.images || []).length} original pictures, ${(native.tables || []).length} tables`, 'PyMuPDF + tables (desktop app)']);
+      if ((native.ocr_pages || []).length) R.push(['text in pictures (OCR)', `read on page${native.ocr_pages.length > 1 ? 's' : ''} ${native.ocr_pages.join(', ')}`, 'offline OCR model']);
+      else if (native.ocr === false && native.ocr_error) log('OCR is not available: ' + native.ocr_error);
     } catch (e) { log('PyMuPDF reading not available (' + e.message + '): using the built-in reader'); }
   }
   log('Opening the PDF…');
@@ -602,6 +607,19 @@ async function extract(bytes, name, only, log) {
     if (pg !== undefined && rows.length && !rows.slice(0, 2).every(rw => pg.includes(rw))) doc.text[t.page - 1] += '\n' + rows.join('\n') + '\n';
   }
   if (!doc.text.join('').trim()) R.push(['text', 'no selectable text (scanned pages?)', 'CHECK: fill the details by hand']);
+  /* optional: an AI model reads the whole brochure (text + page pictures) and says what is where (Settings > AI key) */
+  let ai = null;
+  if (root.NBDesktop && native && native.key) {
+    try {
+      const st = await (await fetch('/api/ai/status')).json();
+      if (st.configured) {
+        log(`The AI model (${st.provider}) is reading the brochure…`);
+        const r = await fetch('/api/ai/extract', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({key: native.key, name})});
+        const j = await r.json(); if (!r.ok) throw new Error(j.error || 'AI reading failed');
+        ai = j; R.push(['AI reading', `${ai.plans.length} home types, ${ai.amenities.length} amenities, ${ai.connectivity.length} places`, ai.model + (ai.notes ? ' · ' + ai.notes : '')]);
+      }
+    } catch (e) { log('AI reading skipped: ' + e.message); R.push(['AI reading', 'not used', e.message]); }
+  }
   const pages = doc.text;
   if (name) { const rel = nameMatch(pages.slice(0, 8).join(' '), name);
     R.push(['name check', `${Math.round(rel * 100)}% of the name's words found`, rel >= 0.6 ? 'looks right' : 'CHECK: this may be another building']); }
@@ -618,16 +636,35 @@ async function extract(bytes, name, only, log) {
     R.push([`layout ${bhkLabel(b)}`, ar.length ? `carpet ${data.plans.at(-1).carpet} sq ft` : 'no carpet area found', 'pages ' + [...C.pages].sort((a, c) => a - c).map(p => p + 1).join(', ')]);
     if (rooms.length) R.push([`rooms ${bhkLabel(b)}`, rooms.map(r => r.join(' ')).join(', '), 'room size table']);
     if (C.facing) R.push([`facing ${bhkLabel(b)}`, C.facing, 'from the text']); }
+  /* the AI's home types: fill or add, and remember which page it says holds the drawing */
+  const roomsAI = ap => (ap.rooms || []).filter(r => r.sqft).map(r => [r.name, String(Math.round(r.sqft))]);
+  const vastuAI = (facing, notes, rooms) => [facing ? `${facing} facing.` : '', notes || '', rooms.length ? 'Room sizes (sq ft): ' + rooms.map(r => r.join(' ')).join(' · ') + '.' : ''].filter(Boolean).join(' ');
+  if (ai) for (const ap of ai.plans) {
+    const carpet = ap.carpet_min ? (ap.carpet_max && ap.carpet_max !== ap.carpet_min ? `${Math.round(ap.carpet_min)}-${Math.round(ap.carpet_max)}` : `${Math.round(ap.carpet_min)}`) : '';
+    const rooms = roomsAI(ap); let pl = data.plans.find(x => x.bhk === ap.bhk);
+    if (!pl) { pl = {type: bhkLabel(ap.bhk), bhk: ap.bhk, carpet: '', canvas: null, rooms: [], facing: '', vastu: ''}; data.plans.push(pl); }
+    if (carpet) pl.carpet = carpet;
+    if (rooms.length) pl.rooms = rooms;
+    if (ap.facing) pl.facing = ap.facing;
+    if (ap.facing || ap.vastu || rooms.length) pl.vastu = vastuAI(pl.facing, ap.vastu, pl.rooms || []);
+    if (ap.page) pl.aiPage = ap.page;
+    R.push([`layout ${pl.type} (AI)`, `${carpet ? 'carpet ' + carpet + ' sq ft' : 'no carpet area'}${rooms.length ? ', ' + rooms.length + ' rooms' : ''}${ap.facing ? ', ' + ap.facing + ' facing' : ''}`, ap.page ? `plan on page ${ap.page}` : 'no plan page given']);
+  }
+  data.plans.sort((a, b) => a.bhk - b.bhk);
   log('Looking for floor plans…');
   const done = new Set(), planIdx = new Set();   /* pages that show plans: their pictures are never photos */
   const PP = planPages(pages); PP.forEach(([i]) => planIdx.add(i));
+  if (ai) for (const p of data.plans) if (p.aiPage && !p.canvas) {
+    try { const [c, where] = await pickPlan(doc, p.aiPage - 1); used.push(ahash(c)); p.canvas = c; planIdx.add(p.aiPage - 1); done.add(p.aiPage - 1);
+      R.push([`floor plan ${p.type}`, `${c.width}×${c.height}`, where + ' (page chosen by the AI)']); } catch { /* the rules try */ }
+  }
   for (const [i, bhks] of PP) {
     if (done.has(i)) continue;
-    const types = data.plans.filter(p => bhks.includes(p.bhk) && !p.canvas);
+    const types = bhks.length ? data.plans.filter(p => bhks.includes(p.bhk) && !p.canvas) : data.plans.filter(p => !p.canvas).slice(0, 1);   /* no BHK on the page: the first layout without a picture */
     if (!types.length && bhks.length && !data.plans.some(p => p.bhk === bhks[0])) { data.plans.push({type: bhkLabel(bhks[0]), bhk: bhks[0], carpet: '', canvas: null}); types.push(data.plans.at(-1)); }
     if (!types.length) continue;
     const [c, where] = await pickPlan(doc, i); used.push(ahash(c));
-    for (const p of (bhks.length === 1 ? types.slice(0, 1) : types)) { p.canvas = c; R.push([`floor plan ${p.type}`, `${c.width}×${c.height}`, where]); }
+    for (const p of (bhks.length === 1 || !bhks.length ? types.slice(0, 1) : types)) { p.canvas = c; R.push([`floor plan ${p.type}`, `${c.width}×${c.height}`, bhks.length ? where : where + ', typical floor plan (whole tower)']); }
     done.add(i);
   }
   /* 3D / colour plans on a page without the words "floor plan": the page shows a compass (N, S, E, W), an entrance mark or
@@ -652,7 +689,7 @@ async function extract(bytes, name, only, log) {
   }
   /* a plan drawing on a page that never says "floor plan": give it to a layout still without a picture */
   if (data.plans.some(p => !p.canvas)) {
-    const mpPage = pages.findIndex(t => /master\s*plan|site\s*plan|layout\s*plan|project\s*layout/i.test(t) && !/floor\s*plans?/i.test(t));
+    const mpPage = pages.findIndex(t => MASTER_RE.test(t) && !/floor\s*plans?/i.test(t));
     for (let i = 1; i < doc.n && data.plans.some(p => !p.canvas); i++) {
       if (done.has(i) || i === mpPage) continue;
       const pic = (await doc.pictures(i)).find(p => p.share >= 0.08 && goodPic(p) && looksLikePlan(p.canvas) && !used.some(u => same(u, ahash(p.canvas))));
@@ -663,30 +700,53 @@ async function extract(bytes, name, only, log) {
       R.push([`floor plan ${p.type}`, `${pic.canvas.width}×${pic.canvas.height}`, `page ${i + 1}, drawing`]);
     }
   }
+  if (ai && ai.pages.typical_floor_plan && data.plans.some(p => !p.canvas) && !done.has(ai.pages.typical_floor_plan - 1)) {
+    try { const i = ai.pages.typical_floor_plan - 1, [c, where] = await pickPlan(doc, i), p = data.plans.find(x => !x.canvas); p.canvas = c; planIdx.add(i); done.add(i);
+      R.push([`floor plan ${p.type}`, `${c.width}×${c.height}`, where + ', typical floor plan of the tower (page chosen by the AI)']); } catch { /* none */ }
+  }
   data.plans.forEach(p => { if (!p.canvas) R.push([`floor plan ${p.type}`, 'NOT FOUND', 'add the picture by hand']); });
-  const mp = pages.findIndex(t => /master\s*plan|site\s*plan|layout\s*plan|project\s*layout/i.test(t) && !/floor\s*plans?/i.test(t));
+  let mp = pages.findIndex(t => MASTER_RE.test(t) && !/floor\s*plans?/i.test(t));
+  if (ai && ai.pages.masterplan) mp = ai.pages.masterplan - 1;   /* the AI looked at the pictures: trust its page */
   if (mp >= 0) { log('Masterplan on page ' + (mp + 1)); planIdx.add(mp); const [c, where] = await pickPlan(doc, mp); keep('masterplan', c, where, 'plan'); }
-  else R.push(['picture: masterplan', 'NOT FOUND', 'no page mentions master plan or site plan']);
+  else R.push(['picture: masterplan', 'NOT FOUND', 'no page mentions a master / site / development plan']);
   if (only === 'plans') return data;
   /* text */
   data.facts = findFacts(pages, name);
-  for (const k of ['developer', 'address', 'locality', 'city', 'tagline', 'about', 'rera']) R.push([k, (data.facts[k] || '').slice(0, 90) || 'NOT FOUND', data.facts[k] ? 'found in the text' : 'fill in by hand']);
-  data.highlights = findHighlights(pages); R.push(['key numbers', data.highlights.map(([v, l]) => `${v} ${l}`).join(', ') || 'NOT FOUND', 'from the text']);
-  data.amenities = findAmenities(pages); R.push(['amenities', `${data.amenities.length} found`, 'amenities pages']);
-  data.location = findLocations(pages); R.push(['connectivity', `${data.location.length} places with time or distance`, 'location pages']);
+  const fromAI = new Set();
+  if (ai) {
+    for (const k of ['developer', 'address', 'locality', 'city', 'tagline', 'about']) if (ai[k]) { data.facts[k] = ai[k]; fromAI.add(k); }
+    if (ai.rera.length) { data.facts.rera = ai.rera.join(', '); fromAI.add('rera'); }
+    if (!data.name && ai.building_name) data.name = ai.building_name;
+  }
+  for (const k of ['developer', 'address', 'locality', 'city', 'tagline', 'about', 'rera']) R.push([k, (data.facts[k] || '').slice(0, 90) || 'NOT FOUND', data.facts[k] ? (fromAI.has(k) ? 'read by the AI' : 'found in the text') : 'fill in by hand']);
+  const aiNum = !!(ai && ai.key_numbers.length >= 3), aiAm = !!(ai && ai.amenities.length >= 4), aiLoc = !!(ai && ai.connectivity.length >= 3);
+  data.highlights = aiNum ? ai.key_numbers.map(k => [k.value, k.label]) : findHighlights(pages);
+  R.push(['key numbers', data.highlights.map(([v, l]) => `${v} ${l}`).join(', ') || 'NOT FOUND', aiNum ? 'read by the AI' : 'from the text']);
+  data.amenities = aiAm ? ai.amenities.map(a => [a.name[0].toUpperCase() + a.name.slice(1), catOf(a.name, CATS, 'Community')]) : findAmenities(pages);
+  R.push(['amenities', `${data.amenities.length} found`, aiAm ? 'read by the AI' : 'amenities pages']);
+  data.location = aiLoc ? ai.connectivity.map(c => { const m = c.time_or_distance.match(/(\d+(?:\.\d+)?)\s*(min|km|hr)/i), t = m ? `${num(m[1])} ${m[2].toLowerCase()}` : c.time_or_distance;
+    return [catOf(c.name, LOC_CATS, c.category || 'Nearby'), c.name, t]; }) : findLocations(pages);
+  R.push(['connectivity', `${data.location.length} places with time or distance`, aiLoc ? 'read by the AI' : 'location pages']);
   /* photos */
   log('Picking photos…');
+  const aiPhoto = async (pg, slot, plansOk) => {   /* the biggest real picture on the page the AI named */
+    if (!pg || (!plansOk && planIdx.has(pg - 1))) return false;
+    const pics = (await doc.pictures(pg - 1)).filter(p => p.share >= 0.06 && (goodPic(p) || coverPic(p)) && (plansOk || !looksLikePlan(p.canvas))).sort((a, b) => b.share - a.share);   /* the AI vouches for the page: full-page pictures are fine */
+    return pics.length ? keep(slot, pics[0].canvas, `page ${pg} (page chosen by the AI)`) : false; };
+  const coverAI = ai ? await aiPhoto(ai.pages.cover, 'cover') : false, socAI = ai ? await aiPhoto(ai.pages.society_photo, 'society') : false;
+  let nAI = 0; if (ai) for (const pg of ai.pages.amenity_photos) if (await aiPhoto(pg, `amenity_${nAI + 1}`)) nAI++;
+  if (ai && ai.pages.connectivity_map) await aiPhoto(ai.pages.connectivity_map, 'connectivity', true);
   const early = [];
   for (let i = 0; i < Math.min(doc.n, 4); i++) { if (planIdx.has(i)) continue; for (const p of await doc.pictures(i)) if (p.share >= 0.12 && coverPic(p) && !looksLikePlan(p.canvas)) early.push({...p, i}); }
   early.sort((a, b) => (b.share - b.i * 0.08 + (b.i === 0 ? 0.25 : 0)) - (a.share - a.i * 0.08 + (a.i === 0 ? 0.25 : 0)));   /* big photos, earlier pages first: the front page photo is the cover */
-  if (early.length) keep('cover', early[0].canvas, `page ${early[0].i + 1}, largest photo`); else if (doc.n) keep('cover', (await doc.render(0)).canvas, 'page 1');
+  if (coverAI) { /* the AI chose it */ } else if (early.length) keep('cover', early[0].canvas, `page ${early[0].i + 1}, largest photo`); else if (doc.n) keep('cover', (await doc.render(0)).canvas, 'page 1');
   const h0 = early.length ? ahash(early[0].canvas) : null, soc = early.slice(1).find(p => !h0 || !same(ahash(p.canvas), h0));
-  if (soc) keep('society', soc.canvas, `page ${soc.i + 1}, second photo`);
+  if (soc && !socAI) keep('society', soc.canvas, `page ${soc.i + 1}, second photo`);
   const ph = [];
   for (const [i, t] of pages.entries()) if (!planIdx.has(i) && /amenit|lifestyle|club\s*house|facilit/i.test(t)) for (const p of await doc.pictures(i)) if (p.share >= 0.04 && goodPic(p) && !looksLikePlan(p.canvas)) ph.push({...p, i});
-  ph.sort((a, b) => b.share - a.share); let n = 0;
+  ph.sort((a, b) => b.share - a.share); let n = nAI;
   for (const p of ph) { if (n >= 3) break; if (keep(`amenity_${n + 1}`, p.canvas, `page ${p.i + 1}`)) n++; }
-  for (const [i, t] of pages.entries()) if (!planIdx.has(i) && /location|connectivity|neighbourhood|neighborhood/i.test(t)) { const pics = (await doc.pictures(i)).filter(p => p.share >= 0.06 && goodPic(p)); if (pics.length && keep('connectivity', pics[0].canvas, `page ${i + 1}`)) break; }
+  if (!data.images.connectivity) for (const [i, t] of pages.entries()) if (!planIdx.has(i) && /location|connectivity|neighbourhood|neighborhood/i.test(t)) { const pics = (await doc.pictures(i)).filter(p => p.share >= 0.06 && goodPic(p)); if (pics.length && keep('connectivity', pics[0].canvas, `page ${i + 1}`)) break; }
   return data;
 }
 
@@ -722,7 +782,11 @@ async function glance(bytes, name, n = 4, width = 170) {
     c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height); const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
     await p.render({canvasContext: ctx, viewport: vp}).promise; thumbs.push(c.toDataURL('image/jpeg', 0.8));
   }
-  let txt = ''; for (let i = 1; i <= Math.min(doc.n, 6); i++) { const tc = await (await doc.pdf.getPage(i)).getTextContent(); txt += ' ' + tc.items.map(t => t.str).join(' '); }
+  let txt = '';
+  if (root.NBDesktop) {   /* the app's own reading (PyMuPDF + OCR for text drawn as pictures); cached, so the import afterwards does not read twice */
+    try { const r = await fetch('/api/pdf/analyze', {method: 'POST', body: bytes}); if (r.ok) txt = ((await r.json()).text || []).slice(0, 6).join(' '); } catch { /* use the PDF's own text */ }
+  }
+  if (txt.replace(/\s/g, '').length < 40) for (let i = 1; i <= Math.min(doc.n, 6); i++) { const tc = await (await doc.pdf.getPage(i)).getTextContent(); txt += ' ' + tc.items.map(t => t.str).join(' '); }
   const match = name ? nameMatch(txt, name) : null;
   const plans = /floor\s*plan|unit\s*plan|carpet\s*area|\bbhk\b/i.test(txt), scanned = txt.replace(/\s/g, '').length < 40 * Math.min(doc.n, 6);
   return {pages: doc.n, size: bytes.length, thumbs, match, plans, scanned};

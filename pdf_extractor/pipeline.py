@@ -138,13 +138,18 @@ def run(inputs, out="output", steps=STEPS, **kw):
     write_json(out / "metadata" / "manifest.json", manifest)
     return manifest
 
-def analyze(path, out, min_image_px=120, table_engine="auto"):
+def analyze(path, out, min_image_px=120, table_engine="auto", ocr=True):
     """In-memory view for the brochure apps: images (with page placements) and tables, files written under out."""
     s = process_pdf(path, out, steps=("images", "tables"), min_image_px=min_image_px, table_engine=table_engine)
     did = s.get("id"); res = {"summary": s, "images": [], "tables": [], "text": []}
     try:
         from .pymupdf_text import document_pages
         res["text"] = document_pages(path)            # page text laid out for the importer (TABs = column gaps)
+        res["ocr_pages"] = []
+        if ocr:                                        # pages whose text is flattened / in pictures: read them with OCR
+            from .ocr_text import ocr_document, engine, error
+            res["text"], res["ocr_pages"] = ocr_document(path, res["text"])
+            res["ocr"] = bool(engine()); res["ocr_error"] = error()
     except Exception as e:
         log.warning("%s: PyMuPDF text failed (%s)", path, e)
     if did:

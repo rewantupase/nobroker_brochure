@@ -14,4 +14,10 @@ pywebview==6.2.1
 onnxruntime==1.20.1
 tokenizers==0.23.3
 numpy
+opencv-python-headless
+pyclipper
+shapely
+pyyaml
+six
+# rapidocr-onnxruntime==1.2.3 is installed with --no-deps by the build workflows (it would pull the full opencv-python): pip install --no-deps rapidocr-onnxruntime==1.2.3
 pyinstaller==6.22.3

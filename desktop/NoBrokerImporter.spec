@@ -9,12 +9,15 @@ mu_datas, mu_bins, mu_hidden = collect_all("pymupdf")
 wv_datas, wv_bins, wv_hidden = collect_all("webview")    # pywebview: the app window (Edge WebView2 on Windows, WebKit on macOS)
 ox_datas, ox_bins, ox_hidden = collect_all("onnxruntime")   # semantic search model runtime
 tk_datas, tk_bins, tk_hidden = collect_all("tokenizers")
-binaries = collect_dynamic_libs("pypdfium2_raw") + pw_bins + mu_bins + wv_bins + ox_bins + tk_bins
-datas += pw_datas + mu_datas + wv_datas + ox_datas + tk_datas
+oc_datas, oc_bins, oc_hidden = collect_all("rapidocr_onnxruntime")   # OCR for text drawn as pictures (models are inside the package)
+sh_datas, sh_bins, sh_hidden = collect_all("shapely")
+pc_datas, pc_bins, pc_hidden = collect_all("pyclipper")
+binaries = collect_dynamic_libs("pypdfium2_raw") + pw_bins + mu_bins + wv_bins + ox_bins + tk_bins + oc_bins + sh_bins + pc_bins
+datas += pw_datas + mu_datas + wv_datas + ox_datas + tk_datas + oc_datas + sh_datas + pc_datas
 import os
 if os.path.isfile("models/minilm/model.onnx"): datas += [("models/minilm", "models/minilm")]   # all-MiniLM-L6-v2, put there by the build workflow (not in git)
 a = Analysis(["nb_importer.py"], pathex=["../brochure", ".."], datas=datas, binaries=binaries,
-             hiddenimports=pw_hidden + mu_hidden + wv_hidden + ox_hidden + tk_hidden + ["semantic", "numpy"] + (["clr", "clr_loader"] if sys.platform == "win32" else []) + ["webview", "pdf_extractor", "pdf_extractor.pipeline", "pdf_extractor.pymupdf_text", "pdf_extractor.extract_text", "pdf_extractor.extract_images",
+             hiddenimports=pw_hidden + mu_hidden + wv_hidden + ox_hidden + tk_hidden + oc_hidden + sh_hidden + pc_hidden + ["semantic", "ai_extract", "numpy", "cv2", "yaml", "pdf_extractor.ocr_text", "pdf_extractor.pymupdf_text"] + (["clr", "clr_loader"] if sys.platform == "win32" else []) + ["webview", "pdf_extractor", "pdf_extractor.pipeline", "pdf_extractor.pymupdf_text", "pdf_extractor.extract_text", "pdf_extractor.extract_images",
                                                     "pdf_extractor.extract_tables", "pdf_extractor.common", "pandas", "import_builder", "openpyxl", "bs4", "pypdfium2", "pypdfium2_raw"], excludes=["tkinter", "matplotlib", "numpy.tests", "pandas.tests", "IPython", "jupyter"])
 pyz = PYZ(a.pure)
 

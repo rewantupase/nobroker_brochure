@@ -49,3 +49,12 @@ The result is `desktop\dist\NoBrokerImporter.exe`. Windows SmartScreen may warn 
 "More info" > "Run anyway" (signing needs a code-signing certificate).
 
 Builder brochures are the builder's copyrighted material: use them with permission.
+
+## Reading PDFs: OCR and the optional AI model
+- **OCR (always on, offline):** text that is not in the PDF's text layer (flattened or outlined headings, text inside pictures, vertical titles such as
+  "DEVELOPMENT PLAN") is read with RapidOCR (PaddleOCR models, ~14 MB, inside the app). The import report says on which pages it was used.
+- **AI model (optional, Settings):** fill in ONE key (Google Gemini has a free tier: aistudio.google.com/apikey; Claude is the most accurate; any
+  OpenAI-compatible service works too, e.g. Groq or a local Ollama with a vision model). The whole PDF is then sent to that service when you import.
+  It returns the society details, key numbers, amenities, places nearby, every home type with sizes and rooms, and which PAGE holds the cover,
+  masterplan, each floor plan and the connectivity map. The app cuts the pictures from those pages. The rules (and OCR) stay as the fallback.
+  Without a key nothing leaves the computer.
