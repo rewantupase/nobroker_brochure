@@ -67,14 +67,19 @@ const text = r => new TextDecoder('utf-8').decode(r.bytes);
 const visibleText = html => { const d = new DOMParser().parseFromString(html, 'text/html'); d.querySelectorAll('script,style,noscript,template').forEach(x => x.remove()); return (d.body ? d.body.textContent : '').replace(/\s+/g, ' ').trim(); };
 
 /* free search: DuckDuckGo (html, then lite). Google's result page is not scraped (it answers with a CAPTCHA). */
-async function searchWeb(query) {
-  if (root.NBDesktop) {   /* the Windows app can use the search API keys from its Settings, then DuckDuckGo */
-    const r = await fetch('/api/search?q=' + encodeURIComponent(query)); const j = await r.json();
+/* skip: engines already tried for this search (their results were not about the building) */
+async function searchWeb(query, skip = new Set()) {
+  if (root.NBDesktop) {   /* the Windows / Mac app can use the search API keys from its Settings, then the free engines */
+    const r = await fetch('/api/search?q=' + encodeURIComponent(query) + '&skip=' + encodeURIComponent([...skip].join(','))); const j = await r.json();
     if (!r.ok) throw new Error(j.error || 'Web search did not work.'); return j;
   }
   /* free engines, no key: each is tried in turn; a busy or blocked engine is skipped */
   const errs = [], q = encodeURIComponent(query);
-  const cleanUrl = u => { const m = u.match(/[?&]uddg=([^&]+)/); if (m) u = decodeURIComponent(m[1]); if (u.startsWith('//')) u = 'https:' + u; return u; };
+  const cleanUrl = u => {   /* the engines' own redirect links -> the real address */
+    let m = u.match(/[?&]uddg=([^&]+)/); if (m) u = decodeURIComponent(m[1]);
+    m = u.match(/^https?:\/\/(?:www\.)?bing\.com\/ck\/a\?.*[?&]u=a1([^&]+)/); if (m) { try { u = atob(decodeURIComponent(m[1]).replace(/-/g, '+').replace(/_/g, '/')); } catch { /* keep */ } }
+    m = u.match(/\/RU=([^/]+)\/R[KS]=/); if (m) u = decodeURIComponent(m[1]);   /* Yahoo */
+    if (u.startsWith('//')) u = 'https:' + u; return u; };
   const html = (r, sel, skip) => { const doc = new DOMParser().parseFromString(text(r), 'text/html'), out = [];
     doc.querySelectorAll(sel).forEach(a => { const u = cleanUrl(a.getAttribute('href') || ''); if (/^https?:/.test(u) && !skip.test(u)) out.push({title: a.textContent.trim(), url: u}); }); return out; };
   const ENGINES = [
@@ -85,10 +90,11 @@ async function searchWeb(query) {
       return out; }],
     ['Mojeek', () => http('https://www.mojeek.com/search?q=' + q), r => html(r, 'ul.results-standard a.title, a.ob, h2 a.title', /mojeek\.com/)],
     ['DuckDuckGo Lite', () => http('https://lite.duckduckgo.com/lite/', {method: 'POST', body: 'q=' + q, type: 'application/x-www-form-urlencoded'}), r => html(r, 'a.result-link', /duckduckgo\.com/)],
+    ['Yahoo', () => http('https://search.yahoo.com/search?p=' + q + '&n=20'), r => html(r, 'div.algo h3 a, h3.title a, .compTitle a', /yahoo\.com|bing\.com/)],
   ];
   for (let round = 0; round < 2; round++) {
     for (const [name, get, parse] of ENGINES) {
-      if (round && errs.some(e => e.startsWith(name + ': no connection'))) continue;
+      if (skip.has(name) || (round && errs.some(e => e.startsWith(name + ': no connection')))) continue;
       try {
         const r = await get(), out = r.status >= 400 ? [] : parse(r);
         if (out.length) return {results: out, provider: name};
@@ -99,6 +105,7 @@ async function searchWeb(query) {
     if (round === 0) await sleep(2500);   /* one more try after a short pause */
   }
   const busy = errs.filter(e => /busy/.test(e)).length;
+  if (skip.size && !errs.length) throw new Error('No more search engines to try.');
   throw new Error((busy ? 'The search engines are busy right now (they limit searches from one phone or network). ' : 'Web search found nothing. ')
     + 'Try again in a minute, or paste the brochure link under Link. Details: ' + [...new Set(errs)].join('; '));
 }
@@ -124,30 +131,42 @@ function pdfLinks(html, base, name, max = 6) {
 /* brochure PDFs first, then web pages about the building (read when there is no PDF).
    opts.exclude: hosts already read (for "Read another website"); opts.web: look for web pages only */
 async function findCandidates(name, city, log, opts = {}) {
-  const seen = new Map(), skip = new Set(opts.exclude || []); let provider = '';
+  const skipHosts = new Set(opts.exclude || []), tried = new Set(), tk = tokens(name), need = Math.max(1, Math.ceil(tk.length / 2));
   const queries = opts.web ? [`${name} ${city}`.trim(), `${name} ${city} amenities floor plan`.trim()] : [`${name} ${city} brochure pdf`.trim(), `${name} ${city} floor plan brochure filetype:pdf`.trim()];
-  for (const q of queries) {
-    try { const r = await searchWeb(q); provider = r.provider; r.results.forEach(x => { let h = ''; try { h = new URL(x.url).host; } catch { return; } if (!skip.has(h) && !seen.has(x.url)) seen.set(x.url, x); }); }
-    catch (e) { if (!seen.size) throw e; break; }
-    if ([...seen.values()].filter(x => opts.web || /\.pdf(\?|$)/i.test(x.url)).length >= (opts.web ? 6 : 3)) break;   /* enough: skip the second search */
-  }
-  const ranked = [...seen.values()].sort((a, b) => score(b, name) - score(a, name));
-  log(`Search (${provider}): ${ranked.length} results`);
-  const cands = [], pages = [], tk = tokens(name);
+  const about = r => tk.filter(k => (r.url + ' ' + (r.title || '')).toLowerCase().includes(k)).length >= need;
   const SOCIAL = /\b(youtube|youtu\.be|facebook|instagram|twitter|x\.com|linkedin|pinterest|wikipedia|quora|reddit)\./i;
-  for (const r of ranked.slice(0, 10)) {
-    if (r.url.toLowerCase().split('?')[0].endsWith('.pdf')) { if (!opts.web) cands.push({url: r.url, title: r.title}); continue; }
-    if (SOCIAL.test(r.url)) continue;
-    const hits = tk.filter(k => (r.url + ' ' + r.title).toLowerCase().includes(k)).length;
-    if (hits >= Math.ceil(tk.length / 2)) pages.push({url: r.url, title: r.title, web: true});
-    if (!opts.web && cands.length < 8) {
-      try { const p = await http(r.url); if (/html/i.test(p.type)) pdfLinks(text(p), p.url, name, 3).forEach(u => cands.push({url: u, title: r.title})); } catch { /* skip */ }
+  let lastErr = null;
+  /* one engine at a time: when its results are not about the building, the next engine is asked */
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const seen = new Map(); let provider = '';
+    try {
+      for (const q of queries) {
+        const r = await searchWeb(q, tried); provider = r.provider;
+        r.results.forEach(x => { let h = ''; try { h = new URL(x.url).host; } catch { return; } if (!skipHosts.has(h) && !seen.has(x.url)) seen.set(x.url, x); });
+        if ([...seen.values()].filter(x => about(x) && (opts.web || /\.pdf(\?|$)/i.test(x.url))).length >= (opts.web ? 6 : 3)) break;   /* enough: skip the second search */
+      }
+    } catch (e) { lastErr = e; break; }
+    tried.add(provider);
+    const all = [...seen.values()], relevant = all.filter(r => about(r) || /\.pdf(\?|$)/i.test(r.url));
+    log(`Search (${provider}): ${all.length} results, ${relevant.length} about ${name}`);
+    const ranked = relevant.sort((a, b) => score(b, name) - score(a, name)), cands = [], pages = [];
+    for (const r of ranked.slice(0, 10)) {
+      if (r.url.toLowerCase().split('?')[0].endsWith('.pdf')) { if (!opts.web) cands.push({url: r.url, title: r.title}); continue; }
+      if (SOCIAL.test(r.url)) continue;
+      if (about(r)) pages.push({url: r.url, title: r.title, web: true});
+      if (!opts.web && cands.length < 8) {
+        try { const p = await http(r.url); if (/html/i.test(p.type)) pdfLinks(text(p), p.url, name, 3).forEach(u => cands.push({url: u, title: r.title})); } catch { /* skip */ }
+      }
+      if (cands.length >= 8) break;
     }
-    if (cands.length >= 8) break;
+    const uniq = new Map(); cands.forEach(c => { if (!uniq.has(c.url)) uniq.set(c.url, c); });
+    const pdfs = [...uniq.values()].sort((a, b) => score(b, name) - score(a, name)).slice(0, 8);
+    const out = [...pdfs, ...pages.filter(p => !uniq.has(p.url)).slice(0, opts.web ? 8 : 4)];
+    if (out.length) return out;
+    log(`${provider} had nothing about ${name}: asking another search engine…`);
   }
-  const uniq = new Map(); cands.forEach(c => { if (!uniq.has(c.url)) uniq.set(c.url, c); });
-  const pdfs = [...uniq.values()].sort((a, b) => score(b, name) - score(a, name)).slice(0, 8);
-  return [...pdfs, ...pages.filter(p => !uniq.has(p.url)).slice(0, opts.web ? 8 : 4)];
+  if (lastErr && !/No more search engines/.test(lastErr.message)) throw lastErr;
+  return [];
 }
 
 /* download one address: a PDF, or a page whose PDF links are tried */

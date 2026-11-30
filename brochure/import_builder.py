@@ -51,30 +51,46 @@ def _ddg(s, endpoint, query, n):
         if u.startswith("http") and "duckduckgo.com" not in u: out.append({"title": a.get_text(" ", strip=True), "url": u})
     return out[:n]
 
-def search_web(query, n=10):
+NAMES = {"serper": "Serper", "google_cse": "Google", "brave": "Brave", "searxng": "SearXNG", "duckduckgo": "DuckDuckGo",
+         "bing": "Bing", "mojeek": "Mojeek", "duckduckgo_lite": "DuckDuckGo Lite", "yahoo": "Yahoo"}
+
+def _real_url(u):
+    """The engines' redirect links -> the real address (DuckDuckGo uddg=, Bing ck/a u=a1<base64>, Yahoo /RU=)."""
+    import base64
+    m = re.search(r"[?&]uddg=([^&]+)", u)
+    if m: u = urllib.parse.unquote(m.group(1))
+    m = re.match(r"^https?://(?:www\.)?bing\.com/ck/a\?.*[?&]u=a1([^&]+)", u)
+    if m:
+        try: b = urllib.parse.unquote(m.group(1)); u = base64.urlsafe_b64decode(b + "=" * (-len(b) % 4)).decode("utf-8", "ignore")
+        except Exception: pass
+    m = re.search(r"/RU=([^/]+)/R[KS]=", u)
+    if m: u = urllib.parse.unquote(m.group(1))
+    return "https:" + u if u.startswith("//") else u
+
+def search_web(query, n=10, skip=()):
     """Returns ([{title,url}], provider_name).
     FREE by default: DuckDuckGo, Bing (RSS feed), Mojeek, DuckDuckGo Lite (no key, no sign up), plus your own SearXNG if SEARXNG_URL is set.
     Optional keys (free tiers) are used only if you set them: SERPER_API_KEY, GOOGLE_API_KEY + GOOGLE_CX, BRAVE_API_KEY."""
     s = _http(); errs = []
-    if os.getenv("SERPER_API_KEY"):
+    if "serper" not in skip and os.getenv("SERPER_API_KEY"):
         try:
             r = s.post("https://google.serper.dev/search", json={"q": query, "num": n}, headers={"X-API-KEY": os.environ["SERPER_API_KEY"]}, timeout=20)
             r.raise_for_status()
             return [{"title": x.get("title", ""), "url": x["link"]} for x in r.json().get("organic", []) if x.get("link")], "serper"
         except Exception as e: errs.append(f"serper: {e}")
-    if os.getenv("GOOGLE_API_KEY") and os.getenv("GOOGLE_CX"):
+    if "google_cse" not in skip and os.getenv("GOOGLE_API_KEY") and os.getenv("GOOGLE_CX"):
         try:
             r = s.get("https://www.googleapis.com/customsearch/v1", params={"key": os.environ["GOOGLE_API_KEY"], "cx": os.environ["GOOGLE_CX"], "q": query, "num": min(n, 10)}, timeout=20)
             r.raise_for_status()
             return [{"title": x.get("title", ""), "url": x["link"]} for x in r.json().get("items", [])], "google_cse"
         except Exception as e: errs.append(f"google_cse: {e}")
-    if os.getenv("BRAVE_API_KEY"):
+    if "brave" not in skip and os.getenv("BRAVE_API_KEY"):
         try:
             r = s.get("https://api.search.brave.com/res/v1/web/search", params={"q": query, "count": n}, headers={"X-Subscription-Token": os.environ["BRAVE_API_KEY"], "Accept": "application/json"}, timeout=20)
             r.raise_for_status()
             return [{"title": x.get("title", ""), "url": x["url"]} for x in r.json().get("web", {}).get("results", [])], "brave"
         except Exception as e: errs.append(f"brave: {e}")
-    if os.getenv("SEARXNG_URL"):   # free, open source, run it yourself (docker run -p 8888:8080 searxng/searxng)
+    if "searxng" not in skip and os.getenv("SEARXNG_URL"):   # free, open source, run it yourself (docker run -p 8888:8080 searxng/searxng)
         try:
             r = s.get(os.environ["SEARXNG_URL"].rstrip("/") + "/search", params={"q": query, "format": "json"}, timeout=20); r.raise_for_status()
             out = [{"title": x.get("title", ""), "url": x["url"]} for x in r.json().get("results", []) if x.get("url")]
@@ -91,8 +107,8 @@ def search_web(query, n=10):
         r = s.get("https://www.bing.com/search", params={"format": "rss", "count": 20, "q": query}, timeout=20); r.raise_for_status()
         root = ET.fromstring(r.content); out = []
         for it in root.iter("item"):
-            u = (it.findtext("link") or "").strip()
-            if u.startswith("http"): out.append({"title": (it.findtext("title") or "").strip(), "url": u})
+            u = _real_url((it.findtext("link") or "").strip())
+            if u.startswith("http") and "bing.com" not in u: out.append({"title": (it.findtext("title") or "").strip(), "url": u})
         return out[:n]
     def mojeek():
         r = s.get("https://www.mojeek.com/search", params={"q": query}, timeout=20); r.raise_for_status()
@@ -101,7 +117,15 @@ def search_web(query, n=10):
             u = a.get("href", "")
             if u.startswith("http") and "mojeek.com" not in u: out.append({"title": a.get_text(" ", strip=True), "url": u})
         return out[:n]
-    engines = [("duckduckgo", lambda: ddg(False)), ("bing", bing), ("mojeek", mojeek), ("duckduckgo_lite", lambda: ddg(True))]
+    def yahoo():
+        r = s.get("https://search.yahoo.com/search", params={"p": query, "n": 20}, timeout=20); r.raise_for_status()
+        out = []
+        for a in BeautifulSoup(r.text, "html.parser").select("div.algo h3 a, h3.title a, .compTitle a"):
+            u = _real_url(a.get("href", ""))
+            if u.startswith("http") and "yahoo.com" not in u and "bing.com" not in u: out.append({"title": a.get_text(" ", strip=True), "url": u})
+        return out[:n]
+    engines = [(k, f) for k, f in (("duckduckgo", lambda: ddg(False)), ("bing", bing), ("mojeek", mojeek), ("duckduckgo_lite", lambda: ddg(True)), ("yahoo", yahoo)) if k not in skip]
+    if not engines: raise RuntimeError("No more search engines to try.")
     for rnd in range(2):
         for nm, fn in engines:
             try:

@@ -359,8 +359,10 @@ def api_pdf_file(key, did, name):
 def api_search():
     apply_settings(load_settings())
     try:
-        res, provider = IB.search_web(request.args.get("q", ""))
-        return {"results": res, "provider": {"serper": "Serper", "google_cse": "Google", "brave": "Brave", "searxng": "SearXNG", "duckduckgo": "DuckDuckGo", "duckduckgo_lite": "DuckDuckGo Lite"}.get(provider, provider)}
+        back = {v: k for k, v in IB.NAMES.items()}   # engines the studio already tried (shown names -> keys)
+        skip = {back.get(x, x) for x in request.args.get("skip", "").split(",") if x}
+        res, provider = IB.search_web(request.args.get("q", ""), skip=skip)
+        return {"results": res, "provider": IB.NAMES.get(provider, provider)}
     except Exception as e:
         return {"error": str(e)}, 502
 
