@@ -185,7 +185,7 @@ def api_http():
         host = re.sub(r"^https?://([^/:]+).*$", r"\1", url)
         if host.endswith("openstreetmap.org") or "overpass" in host or host.endswith("project-osrm.org"):
             s.headers["User-Agent"] = f"NoBrokerBrochure/{VERSION} (Windows app; society brochure connectivity)"   # OpenStreetMap services ask apps to name themselves
-        kw = {"timeout": 45, "stream": True, "allow_redirects": True}
+        kw = {"timeout": 20 if ("overpass" in host or host.endswith("project-osrm.org")) else 45, "stream": True, "allow_redirects": True}
         r = s.post(url, data=j.get("body", "").encode("utf-8"), headers={"Content-Type": j.get("type") or "application/x-www-form-urlencoded"}, **kw) if method == "POST" else s.get(url, **kw)
         buf = bytearray()
         for chunk in r.iter_content(1 << 16):

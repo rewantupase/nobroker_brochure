@@ -6,9 +6,22 @@
    Builder brochures are the builder's copyrighted material: use them with permission. */
 (function (root) {
 'use strict';
-const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+const PDFJS = new URL('vendor/', document.baseURI).href;   /* pdf.js 3.11.174, bundled with the studio */
 const STOP = new Set(['the', 'of', 'by', 'and', 'at', 'in', 'a', 'an']);
 const tokens = n => (String(n).toLowerCase().match(/[a-z0-9]+/g) || []).filter(t => t.length > 1 && !STOP.has(t));
+/* how much of the building name a text mentions (0..1): whole words only ("ten" does not match "content"),
+   and joined spellings count ("Raymond TenX" covers "Raymond Ten X"); one-letter words only count when joined */
+function nameMatch(text, name) {
+  const words = (String(name).toLowerCase().match(/[a-z0-9]+/g) || []).filter(w => !STOP.has(w));
+  const need = words.map((w, i) => i).filter(i => words[i].length > 1); if (!need.length) return 1;
+  const tw = new Set(String(text).toLowerCase().match(/[a-z0-9]+/g) || []), hit = new Set();
+  words.forEach((w, i) => { if (w.length > 1 && tw.has(w)) hit.add(i);
+    for (let j = i + 1; j < Math.min(words.length, i + 3); j++) if (tw.has(words.slice(i, j + 1).join(''))) for (let k = i; k <= j; k++) hit.add(k); });
+  return need.filter(i => hit.has(i)).length / need.length;
+}
+/* a result is about the building: every word of a short name (1-2 words), 60% of a longer one */
+const aboutName = (text, name) => { const n = (String(name).toLowerCase().match(/[a-z0-9]+/g) || []).filter(w => !STOP.has(w) && w.length > 1).length;
+  return nameMatch(text, name) >= (n <= 2 ? 1 : 0.6); };
 const slug = t => String(t).toLowerCase().replace(/[^a-z0-9]+/g, '') || 'type';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -111,7 +124,7 @@ async function searchWeb(query, skip = new Set()) {
 }
 const score = (r, name) => { const u = r.url.toLowerCase(), t = (r.title || '').toLowerCase(); let s = 0;
   if (u.split('?')[0].endsWith('.pdf')) s += 6; if (u.includes('brochure') || t.includes('brochure')) s += 3;
-  tokens(name).forEach(k => { if (u.includes(k) || t.includes(k)) s += 1; });
+  s += Math.round(nameMatch(u.replace(/[-_/.]+/g, ' ') + ' ' + t, name) * tokens(name).length);
   if (/complian|form[-_ ]?v|\bec[-_]|report|approval|noc\b|certificate|disclos|format|annexure|agreement|sanction|environment|quarterly|financial|audit/i.test(u + ' ' + t)) s -= 8;   /* paperwork, not brochures */
   return s; };
 
@@ -122,7 +135,7 @@ function pdfLinks(html, base, name, max = 6) {
     let href; try { href = new URL(a.getAttribute('href'), base).href; } catch { return; }
     if (!href.toLowerCase().split('?')[0].includes('.pdf')) return;
     const txt = (a.textContent + ' ' + href).toLowerCase();
-    found.push([(txt.includes('brochure') ? 3 : 0) + tokens(name).filter(k => txt.includes(k)).length, href]);
+    found.push([(txt.includes('brochure') ? 3 : 0) + Math.round(nameMatch(txt.replace(/[-_/.]+/g, ' '), name) * 3), href]);
   });
   return [...new Set(found.sort((a, b) => b[0] - a[0]).map(x => x[1]))].slice(0, max);
 }
@@ -131,10 +144,10 @@ function pdfLinks(html, base, name, max = 6) {
 /* brochure PDFs first, then web pages about the building (read when there is no PDF).
    opts.exclude: hosts already read (for "Read another website"); opts.web: look for web pages only */
 async function findCandidates(name, city, log, opts = {}) {
-  const skipHosts = new Set(opts.exclude || []), tried = new Set(), tk = tokens(name), need = Math.max(1, Math.ceil(tk.length / 2));
+  const skipHosts = new Set(opts.exclude || []), tried = new Set();
   const queries = opts.web ? [`${name} ${city}`.trim(), `${name} ${city} amenities floor plan`.trim()] : [`${name} ${city} brochure pdf`.trim(), `${name} ${city} floor plan brochure filetype:pdf`.trim()];
-  const about = r => tk.filter(k => (r.url + ' ' + (r.title || '')).toLowerCase().includes(k)).length >= need;
-  const SOCIAL = /\b(youtube|youtu\.be|facebook|instagram|twitter|x\.com|linkedin|pinterest|wikipedia|quora|reddit)\./i;
+  const about = r => aboutName(decodeURIComponent(r.url).replace(/[-_/.+=%]+/g, ' ') + ' ' + (r.title || ''), name);
+  const SOCIAL = /\b(youtube|youtu\.be|facebook|instagram|twitter|x\.com|linkedin|pinterest|wikipedia|quora|reddit|whatsapp|telegram|google|bing|yahoo|duckduckgo|amazon|flipkart)\.|:\d{2,5}\//i;
   let lastErr = null;
   /* one engine at a time: when its results are not about the building, the next engine is asked */
   for (let attempt = 0; attempt < 5; attempt++) {
@@ -186,20 +199,27 @@ async function download(url, name, log) {
 
 /* ------------------------------------------------------------------ PDF.js */
 let pdfjsReady = null;
+/* bundled copy first (works offline and behind firewalls), then two public CDNs */
+const PDFJS_SRC = [PDFJS, 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/', 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/'];
+const PDFJS_FILE = (base, f) => base + f;
+function addScript(src) {
+  return new Promise((ok, bad) => { const s = document.createElement('script'); s.src = src; s.onload = ok;
+    s.onerror = () => { s.remove(); bad(new Error('load ' + src)); }; (document.head || document.documentElement).appendChild(s); });
+}
 function loadPdfJs() {
-  if (root.pdfjsLib) return Promise.resolve(root.pdfjsLib);
-  if (!pdfjsReady) pdfjsReady = new Promise((ok, bad) => {
-    const s = document.createElement('script'); s.src = PDFJS + 'pdf.min.js';
-    s.onload = async () => {
-      try {   /* the worker must come from this page's origin: load it as a blob */
-        const w = await (await fetch(PDFJS + 'pdf.worker.min.js')).text();
-        root.pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([w], {type: 'text/javascript'}));
-      } catch { /* PDF.js falls back to working without a worker */ }
-      ok(root.pdfjsLib);
-    };
-    s.onerror = () => bad(new Error('Could not load the PDF reader. Check the internet connection.'));
-    document.head.appendChild(s);
-  });
+  if (root.pdfjsLib && root.pdfjsLib.GlobalWorkerOptions.workerSrc) return Promise.resolve(root.pdfjsLib);
+  if (!pdfjsReady) pdfjsReady = (async () => {
+    let base = null;
+    for (const b of PDFJS_SRC) { try { if (!root.pdfjsLib) await addScript(PDFJS_FILE(b, 'pdf.min.js')); if (root.pdfjsLib) { base = b; break; } } catch {} }
+    if (!root.pdfjsLib) { pdfjsReady = null; throw new Error('Could not load the PDF reader (the bundled copy and the internet copies both failed). Reload the page and try again.'); }
+    const G = root.pdfjsLib.GlobalWorkerOptions;
+    for (const b of [base, ...PDFJS_SRC.filter(x => x !== base)]) {   /* the worker must come from this page's origin: load it as a blob */
+      try { const r = await fetch(PDFJS_FILE(b, 'pdf.worker.min.js')); if (!r.ok) continue; const w = await r.text(); if (w.length < 100000) continue;
+        G.workerSrc = URL.createObjectURL(new Blob([w], {type: 'text/javascript'})); break; } catch {}
+    }
+    if (!G.workerSrc) G.workerSrc = PDFJS_FILE(base, 'pdf.worker.min.js');   /* PDF.js then runs it in the page itself if it must */
+    return root.pdfjsLib;
+  })();
   return pdfjsReady;
 }
 
@@ -540,7 +560,7 @@ async function extract(bytes, name, only, log) {
     } catch (e) { log('Original pictures not available (' + e.message + '): using page pictures'); }
   }
   const pages = doc.text;
-  if (name) { const tk = tokens(name), t = pages.slice(0, 8).join(' ').toLowerCase(), rel = tk.length ? tk.filter(k => t.includes(k)).length / tk.length : 1;
+  if (name) { const rel = nameMatch(pages.slice(0, 8).join(' '), name);
     R.push(['name check', `${Math.round(rel * 100)}% of the name's words found`, rel >= 0.6 ? 'looks right' : 'CHECK: this may be another building']); }
   const data = {name, plans: [], images: {}, amenities: [], location: [], highlights: [], facts: {}, report: R, pages: doc.n};
   const used = [];
@@ -616,6 +636,7 @@ async function images(data) {   /* -> {files: {'cover.jpg': Blob}, links: {slot:
   return {files, links};
 }
 function workbook(data, links) {
+  if (!root.XLSX) throw new Error('The Excel library did not load. Reload the page and try again.');
   const X = root.XLSX, wb = X.utils.book_new(), f = data.facts || {}, add = (name, rows) => X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(rows), name);
   add('society', [['key', 'value'], ['name', data.name || 'Imported society'], ['locality', f.locality || ''], ['city', f.city || ''], ['developer', f.developer || ''], ['tagline', f.tagline || ''],
     ['about_society', f.about || ''], ['address', f.address || ''], ['rera', f.rera || ''], ['floors', (data.highlights.find(h => h[1] === 'floors') || [''])[0]]]);
@@ -639,7 +660,7 @@ async function glance(bytes, name, n = 4, width = 170) {
     await p.render({canvasContext: ctx, viewport: vp}).promise; thumbs.push(c.toDataURL('image/jpeg', 0.8));
   }
   let txt = ''; for (let i = 1; i <= Math.min(doc.n, 6); i++) { const tc = await (await doc.pdf.getPage(i)).getTextContent(); txt += ' ' + tc.items.map(t => t.str).join(' '); }
-  const tk = tokens(name || ''), low = txt.toLowerCase(), match = tk.length ? tk.filter(k => low.includes(k)).length / tk.length : null;
+  const match = name ? nameMatch(txt, name) : null;
   const plans = /floor\s*plan|unit\s*plan|carpet\s*area|\bbhk\b/i.test(txt), scanned = txt.replace(/\s/g, '').length < 40 * Math.min(doc.n, 6);
   return {pages: doc.n, size: bytes.length, thumbs, match, plans, scanned};
 }
@@ -737,7 +758,7 @@ async function extractWeb(src, name, only, log) {
   const pages = docs.map(d => htmlText(d.doc)), ld = jsonLd(first);
   const title = (ld.name || meta(first, 'og:title') || (first.querySelector('h1') || {}).textContent || first.title || '').replace(/\s*[|–—-]\s*[^|–—-]*$/, '').trim();
   name = name || title;
-  const tk = tokens(name), all = pages.join(' ').toLowerCase(), rel = tk.length ? tk.filter(k => all.includes(k)).length / tk.length : 1;
+  const rel = nameMatch(pages.join(' '), name);
   R.push(['source', `web page${docs.length > 1 ? `s (${docs.length})` : ''}`, src.url]);
   R.push(['name check', `${Math.round(rel * 100)}% of the name's words found`, rel >= 0.6 ? 'looks right' : 'CHECK: this may be another building']);
   const data = {name, plans: [], images: {}, amenities: [], location: [], highlights: [], facts: {}, report: R, pages: docs.length, geo: ld.geo || null};
@@ -810,13 +831,14 @@ async function osmNearby({name, address, locality, city, geo}, log = () => {}) {
   const pt = geo && geo.lat ? geo : await geocode([address, [name, locality, city].filter(Boolean).join(', '), [locality, city].filter(Boolean).join(', ')], log);
   if (!pt) throw new Error('Could not find the society on the map. Add its address or locality under Text, then try again.');
   const A = `${pt.lat},${pt.lon}`;
-  const q = `[out:json][timeout:25];(nwr(around:5000,${A})[railway=station][name];nwr(around:5000,${A})[station=subway][name];nwr(around:4000,${A})[amenity=school][name];` +
-    `nwr(around:5000,${A})[amenity=hospital][name];nwr(around:6000,${A})[shop=mall][name];nwr(around:35000,${A})[aeroway=aerodrome][iata];);out center 300;`;
+  /* light query (nodes + ways, small radii, airport only as nodes/ways with an IATA code) asked of three mirrors at once; the first useful answer wins */
+  const q = `[out:json][timeout:15];(nw(around:4000,${A})[railway=station][name];nw(around:4000,${A})[station=subway][name];nw(around:3000,${A})[amenity=school][name];` +
+    `nw(around:4000,${A})[amenity=hospital][name];nw(around:5000,${A})[shop=mall][name];nw(around:30000,${A})[aeroway=aerodrome][iata];);out center 250;`;
   let els = [];
-  for (const ep of ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']) {
-    try { const r = await http(ep, {method: 'POST', body: 'data=' + encodeURIComponent(q), type: 'application/x-www-form-urlencoded'}); els = JSON.parse(text(r)).elements || []; if (els.length) break; }
-    catch (e) { log('Map places: ' + e.message); }
-  }
+  const ask = ep => http(ep, {method: 'POST', body: 'data=' + encodeURIComponent(q), type: 'application/x-www-form-urlencoded'})
+    .then(r => { const e = JSON.parse(text(r)).elements || []; if (!e.length) throw new Error('no places'); return e; });
+  try { els = await Promise.any(['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'].map(ask)); }
+  catch (e) { log('Map places: ' + ((e.errors || []).map(x => x.message).join('; ') || e.message)); }
   if (!els.length) throw new Error('The map service did not answer. Try again in a minute.');
   const cat = t => t.aeroway ? 'Airport' : t.station === 'subway' || t.subway === 'yes' || /metro/i.test(`${t.name} ${t.network || ''} ${t.operator || ''}`) ? 'Metro'
     : t.railway === 'station' ? 'Railway' : t.amenity === 'school' ? 'Schools' : t.amenity === 'hospital' ? 'Hospitals' : t.shop === 'mall' ? 'Malls' : '';

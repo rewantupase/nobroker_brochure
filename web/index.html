@@ -386,10 +386,10 @@ button,label,summary{touch-action:manipulation;-webkit-tap-highlight-color:trans
   <div class="mtop"><h2 id="mTitle">Pick a design</h2><button class="pill sec sm" id="mClose">Close</button></div>
   <p id="mHint"></p><div class="mseg"><div class="seg" role="group" aria-label="Apply design to"><button data-scope="all" class="on">All pages</button><button data-scope="page">This page</button></div></div><div class="cg" id="cg"></div></div></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="vendor/xlsx.full.min.js" onerror="document.write('<script src=&quot;https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js&quot;><\/script>')"></script>
+<script src="vendor/jspdf.umd.min.js" onerror="document.write('<script src=&quot;https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js&quot;><\/script>')"></script>
+<script src="vendor/qrcode.min.js" onerror="document.write('<script src=&quot;https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js&quot;><\/script>')"></script>
+<script src="vendor/jszip.min.js" onerror="document.write('<script src=&quot;https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js&quot;><\/script>')"></script>
 <script src="studio.js"></script>
 <script src="importer.js"></script>
 <script>
@@ -672,7 +672,7 @@ function render(){
     await new Promise(res => {
       frame.onload = () => { const d = frame.contentDocument; const done = () => { frame.style.height = d.documentElement.scrollHeight + 'px'; fitScale(); res(); };
         const w = () => frame.contentWindow.__fitDone ? done() : setTimeout(w, 60); w(); };
-      frame.srcdoc = docHTML(st.pages.map(p => p.html).join('\n'), {extraHead:'<script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"><\/script>'});
+      frame.srcdoc = docHTML(st.pages.map(p => p.html).join('\n'), {extraHead:'<script src="vendor/html-to-image.js"><\/script>'});
     });
     st.cur = Math.min(st.cur, st.pages.length - 1);
     drawSummary(); drawSlots(); drawStyles(); updateBar(); if (!st.txDrawn) drawText(st.txOpen);
