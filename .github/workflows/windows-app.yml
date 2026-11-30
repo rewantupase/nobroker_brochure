@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - "desktop/**"
+      - "pdf_extractor/**"
       - "brochure/import_builder.py"
       - "web/**"
       - ".github/workflows/windows-app.yml"

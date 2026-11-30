@@ -218,7 +218,24 @@ class Doc {
     return this.renders[i];
   }
   /* embedded pictures on page i: [{share, canvas}] largest first (positions from the drawing commands) */
+  /* Windows / Mac app: the original embedded images from the pdf_extractor pipeline (PyMuPDF), with their place on the page */
+  async nativePictures(i) {
+    const list = (this.native.images || []).flatMap(im => im.pages.filter(pl => pl.page === i + 1 && pl.share).map(pl => ({im, share: pl.share})));
+    const out = [];
+    for (const {im, share} of list) {
+      if (share < 0.03) continue;
+      try {
+        if (!this.nativeCache) this.nativeCache = {};
+        if (!this.nativeCache[im.file]) this.nativeCache[im.file] = (async () => { const b = await (await fetch(im.url)).blob(), bmp = await createImageBitmap(b);
+          const k = Math.min(1, 2600 / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+          c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); return c; })();
+        out.push({share, canvas: await this.nativeCache[im.file], native: true});
+      } catch { /* that one picture could not be loaded */ }
+    }
+    return out.sort((a, b) => b.share - a.share);
+  }
   async pictures(i) {
+    if (this.native && this.native.images && this.native.images.length) { const n = await this.nativePictures(i); if (n.length) return n; }
     const p = await this.page(i), ops = await p.getOperatorList(), O = this.lib.OPS, U = this.lib.Util, view = p.view;
     const pw = view[2] - view[0], ph = view[3] - view[1]; let ctm = [1, 0, 0, 1, 0, 0]; const stack = [], boxes = [];
     for (let k = 0; k < ops.fnArray.length; k++) {
@@ -252,17 +269,38 @@ class Doc {
 function crop(c, x, y, w, h) { const o = document.createElement('canvas'); o.width = w; o.height = h; o.getContext('2d').drawImage(c, x, y, w, h, 0, 0, w, h); return o; }
 function small(c, n) { const k = Math.min(1, n / Math.max(c.width, c.height)), o = document.createElement('canvas'); o.width = Math.max(1, Math.round(c.width * k)); o.height = Math.max(1, Math.round(c.height * k));
   o.getContext('2d').drawImage(c, 0, 0, o.width, o.height); return o.getContext('2d').getImageData(0, 0, o.width, o.height).data; }
-function looksLikePlan(c) {   /* plans: mostly white or pale, little colour */
-  const d = small(c, 120); let sat = 0, white = 0; const n = d.length / 4;
-  for (let i = 0; i < d.length; i += 4) { const mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]), s = mx ? (mx - mn) / mx : 0;
-    sat += s; if (mx > 215 && s * 255 < 40) white++; }
-  return sat / n < 0.22 && white / n > 0.40;
+function looksLikePlan(c) {   /* drawings (floor plans, maps, site plans) vs photos, including bright white interiors */
+  const k = Math.min(1, 160 / Math.max(c.width, c.height)), w = Math.max(3, Math.round(c.width * k)), h = Math.max(3, Math.round(c.height * k));
+  const o = document.createElement('canvas'); o.width = w; o.height = h; const x = o.getContext('2d'); x.drawImage(c, 0, 0, w, h);
+  const d = x.getImageData(0, 0, w, h).data, n = w * h, g = new Float32Array(n);
+  let sat = 0, white = 0, pure = 0;
+  for (let i = 0, j = 0; i < d.length; i += 4, j++) { const r = d[i], gg = d[i + 1], b = d[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), s = mx ? (mx - mn) / mx : 0;
+    sat += s; if (mx > 215 && s * 255 < 40) white++; if (mn >= 248) pure++; g[j] = 0.299 * r + 0.587 * gg + 0.114 * b; }
+  if (!(sat / n < 0.22 && white / n > 0.40)) return false;
+  if (pure / n >= 0.25) return true;            /* a drawing on a clean white sheet */
+  let strong = 0, soft = 0;                     /* edges: drawings are sharp lines, photos soft gradients */
+  for (let yy = 1; yy < h - 1; yy++) for (let xx = 1; xx < w - 1; xx++) { const j = yy * w + xx;
+    const e = Math.abs(8 * g[j] - g[j - 1] - g[j + 1] - g[j - w] - g[j + w] - g[j - w - 1] - g[j - w + 1] - g[j + w - 1] - g[j + w + 1]);
+    if (e > 60) strong++; else if (e > 8) soft++; }
+  return strong >= 1.6 * soft;
 }
 /* share of a crop that is plain white (a picture mostly covered by white shapes, or empty margins) */
 function blankShare(c) { const d = small(c, 100); let w = 0; const n = d.length / 4;
   for (let i = 0; i < d.length; i += 4) { const mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]); if (mx > 232 && mx - mn < 14) w++; } return w / n; }
 /* a usable picture: not a thin strip or panel, not mostly blank, not the whole page background */
-const goodPic = p => { const r = p.canvas.width / p.canvas.height; return r > 0.38 && r < 2.9 && p.share < 0.93 && blankShare(p.canvas) < 0.62; };
+/* share of an 8x8 grid that is completely empty: a picture mostly covered by white shapes has big empty blocks,
+   a drawing has lines spread over the sheet */
+function emptyCells(c) { const d = small(c, 96), w = Math.round(c.width * Math.min(1, 96 / Math.max(c.width, c.height))) || 1, h = d.length / 4 / w;
+  const cw = w / 8, ch = h / 8, full = Array(64).fill(true);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, mx = Math.max(d[i], d[i + 1], d[i + 2]);
+    if (mx < 232 || mx - Math.min(d[i], d[i + 1], d[i + 2]) > 14) full[Math.min(7, Math.floor(y / ch)) * 8 + Math.min(7, Math.floor(x / cw))] = false; }
+  return full.filter(Boolean).length / 64; }
+const goodPic = p => { const r = p.canvas.width / p.canvas.height; if (!(r > 0.38 && r < 2.9)) return false;
+  const drawing = looksLikePlan(p.canvas) && emptyCells(p.canvas) < 0.45;   /* a plan may fill the whole page */
+  if (p.share >= 0.93 && !drawing) return false;
+  return drawing || blankShare(p.canvas) < 0.62; };
+/* a cover may fill the whole page (full-bleed photo); it must still not be a strip or mostly blank */
+const coverPic = p => { const r = p.canvas.width / p.canvas.height; return r > 0.38 && r < 2.9 && blankShare(p.canvas) < 0.62; };
 function ahash(c) { const o = document.createElement('canvas'); o.width = 8; o.height = 8; o.getContext('2d').drawImage(c, 0, 0, 8, 8);
   const d = o.getContext('2d').getImageData(0, 0, 8, 8).data, g = []; for (let i = 0; i < d.length; i += 4) g.push((d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000);
   const m = g.reduce((a, b) => a + b, 0) / 64; return g.map(v => v > m ? 1 : 0); }
@@ -473,6 +511,15 @@ async function extract(bytes, name, only, log) {
   log('Opening the PDF…');
   const doc = await Doc.open(bytes); const R = [];
   await doc.readText((i, n) => { if (i === 1 || i === n || i % 5 === 0) log(`Reading text: page ${i} of ${doc.n}`); });
+  if (root.NBDesktop) {   /* the desktop app's pipeline: original images and tables */
+    try {
+      log('Taking out the original pictures and tables…');
+      const r = await fetch('/api/pdf/analyze', {method: 'POST', body: bytes}); if (!r.ok) throw new Error(await r.text());
+      doc.native = await r.json();
+      for (const t of doc.native.tables || []) if (doc.text[t.page - 1] !== undefined) doc.text[t.page - 1] += '\n' + t.data.map(row => row.filter(Boolean).join('\t')).join('\n') + '\n';
+      R.push(['pdf analysis', `${(doc.native.images || []).length} original pictures, ${(doc.native.tables || []).length} tables`, 'PyMuPDF + tables (desktop app)']);
+    } catch (e) { log('Original pictures not available (' + e.message + '): using page pictures'); }
+  }
   const pages = doc.text;
   if (name) { const tk = tokens(name), t = pages.slice(0, 8).join(' ').toLowerCase(), rel = tk.length ? tk.filter(k => t.includes(k)).length / tk.length : 1;
     R.push(['name check', `${Math.round(rel * 100)}% of the name's words found`, rel >= 0.6 ? 'looks right' : 'CHECK: this may be another building']); }
@@ -501,6 +548,19 @@ async function extract(bytes, name, only, log) {
     for (const p of (bhks.length === 1 ? types.slice(0, 1) : types)) { p.canvas = c; R.push([`floor plan ${p.type}`, `${c.width}×${c.height}`, where]); }
     done.add(i);
   }
+  /* a plan drawing on a page that never says "floor plan": give it to a layout still without a picture */
+  if (data.plans.some(p => !p.canvas)) {
+    const mpPage = pages.findIndex(t => /master\s*plan|site\s*plan|layout\s*plan|project\s*layout/i.test(t) && !/floor\s*plans?/i.test(t));
+    for (let i = 1; i < doc.n && data.plans.some(p => !p.canvas); i++) {
+      if (done.has(i) || i === mpPage) continue;
+      const pic = (await doc.pictures(i)).find(p => p.share >= 0.08 && goodPic(p) && looksLikePlan(p.canvas) && !used.some(u => same(u, ahash(p.canvas))));
+      if (!pic) continue;
+      const flat = pages[i].replace(/\n/g, ' '), m = flat.match(/(?<![\d.])(\d(?:\.\d)?)\s*-?\s*BHK/i);
+      const p = (m && data.plans.find(x => x.bhk === parseFloat(m[1]) && !x.canvas)) || data.plans.find(x => !x.canvas);
+      p.canvas = pic.canvas; used.push(ahash(pic.canvas)); planIdx.add(i); done.add(i);
+      R.push([`floor plan ${p.type}`, `${pic.canvas.width}×${pic.canvas.height}`, `page ${i + 1}, drawing`]);
+    }
+  }
   data.plans.forEach(p => { if (!p.canvas) R.push([`floor plan ${p.type}`, 'NOT FOUND', 'add the picture by hand']); });
   const mp = pages.findIndex(t => /master\s*plan|site\s*plan|layout\s*plan|project\s*layout/i.test(t) && !/floor\s*plans?/i.test(t));
   if (mp >= 0) { log('Masterplan on page ' + (mp + 1)); planIdx.add(mp); const [c, where] = await pickPlan(doc, mp); keep('masterplan', c, where, 'plan'); }
@@ -515,8 +575,8 @@ async function extract(bytes, name, only, log) {
   /* photos */
   log('Picking photos…');
   const early = [];
-  for (let i = 0; i < Math.min(doc.n, 4); i++) { if (planIdx.has(i)) continue; for (const p of await doc.pictures(i)) if (p.share >= 0.12 && goodPic(p) && !looksLikePlan(p.canvas)) early.push({...p, i}); }
-  early.sort((a, b) => b.share - a.share);
+  for (let i = 0; i < Math.min(doc.n, 4); i++) { if (planIdx.has(i)) continue; for (const p of await doc.pictures(i)) if (p.share >= 0.12 && coverPic(p) && !looksLikePlan(p.canvas)) early.push({...p, i}); }
+  early.sort((a, b) => (b.share - b.i * 0.08 + (b.i === 0 ? 0.25 : 0)) - (a.share - a.i * 0.08 + (a.i === 0 ? 0.25 : 0)));   /* big photos, earlier pages first: the front page photo is the cover */
   if (early.length) keep('cover', early[0].canvas, `page ${early[0].i + 1}, largest photo`); else if (doc.n) keep('cover', (await doc.render(0)).canvas, 'page 1');
   const h0 = early.length ? ahash(early[0].canvas) : null, soc = early.slice(1).find(p => !h0 || !same(ahash(p.canvas), h0));
   if (soc) keep('society', soc.canvas, `page ${soc.i + 1}, second photo`);

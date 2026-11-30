@@ -17,7 +17,7 @@ if getattr(sys, "frozen", False):
     BASE = Path(sys._MEIPASS)                      # files bundled into the exe
 else:
     BASE = Path(__file__).resolve().parent
-    sys.path.insert(0, str(BASE.parent / "brochure"))
+    sys.path.insert(0, str(BASE.parent / "brochure")); sys.path.insert(0, str(BASE.parent))   # import_builder, pdf_extractor
 STATIC = BASE / "static"
 WEB = BASE / "web" if (BASE / "web").is_dir() else BASE.parent / "web"   # the Brochure Studio (same as the website and the Android app)
 
@@ -321,6 +321,39 @@ def api_browse_take():
         kind, data, url = BROWSER.call(BROWSER._take)
         return data, 200, {"Content-Type": "application/octet-stream", "X-Kind": kind, "X-Url": url}
     except Exception as e: return str(e), 502
+
+# ------------------------------------------------------------------ PDF analysis with the pdf_extractor pipeline
+# (PyMuPDF images at their original quality with their place on each page, tabula/pdfplumber tables); the studio's
+# importer uses it when it runs in this app, the phone app keeps reading PDFs on the phone.
+ANALYSIS = _appdata() / "analysis"
+
+@app.post("/api/pdf/analyze")
+def api_pdf_analyze():
+    import hashlib
+    data = request.get_data()
+    if not data.startswith(b"%PDF"): return "not a PDF", 400
+    import pdf_extractor
+    sha = hashlib.sha256(data).hexdigest(); key = f"{sha[:16]}-v{pdf_extractor.__version__}"; work = ANALYSIS / key   # re-read after an update
+    cached = work / "result.json"
+    if cached.exists(): return cached.read_text(encoding="utf-8"), 200, {"Content-Type": "application/json"}
+    try:
+        from pdf_extractor import analyze
+        work.mkdir(parents=True, exist_ok=True); src = work / "brochure.pdf"; src.write_bytes(data)
+        res = analyze(src, work / "out")
+        did = res["summary"].get("id", "")
+        out = {"pages": res["summary"].get("pages"), "status": res["summary"].get("status"), "errors": res["summary"].get("errors", []),
+               "images": [{**{k: im[k] for k in ("file", "pages", "width", "height", "kind", "format")}, "url": f"/api/pdf/file/{key}/{did}/{im['file']}"} for im in res["images"]],
+               "tables": [{k: t[k] for k in ("page", "engine", "rows", "cols", "columns", "data")} for t in res["tables"]]}
+        body = json.dumps(out, ensure_ascii=False); cached.write_text(body, encoding="utf-8")
+        return body, 200, {"Content-Type": "application/json"}
+    except Exception as e:
+        traceback.print_exc(); return str(e), 500
+
+@app.get("/api/pdf/file/<key>/<did>/<name>")
+def api_pdf_file(key, did, name):
+    p = (ANALYSIS / key / "out" / "images" / did / name).resolve()
+    if not str(p).startswith(str(ANALYSIS.resolve())) or not p.is_file(): abort(404)
+    return send_file(p)
 
 @app.get("/api/search")
 def api_search():
