@@ -141,7 +141,12 @@ def run(inputs, out="output", steps=STEPS, **kw):
 def analyze(path, out, min_image_px=120, table_engine="auto"):
     """In-memory view for the brochure apps: images (with page placements) and tables, files written under out."""
     s = process_pdf(path, out, steps=("images", "tables"), min_image_px=min_image_px, table_engine=table_engine)
-    did = s.get("id"); res = {"summary": s, "images": [], "tables": []}
+    did = s.get("id"); res = {"summary": s, "images": [], "tables": [], "text": []}
+    try:
+        from .pymupdf_text import document_pages
+        res["text"] = document_pages(path)            # page text laid out for the importer (TABs = column gaps)
+    except Exception as e:
+        log.warning("%s: PyMuPDF text failed (%s)", path, e)
     if did:
         for name in ("images", "tables"):
             f = Path(out) / name / did / f"{did}.{name}.json"

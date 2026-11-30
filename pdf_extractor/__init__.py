@@ -8,4 +8,4 @@ or from the command line:  python -m pdf_extractor.pipeline input_pdfs --out out
 """
 from .pipeline import process_pdf, run, analyze  # noqa: F401
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"

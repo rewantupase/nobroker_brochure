@@ -22,7 +22,9 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install
-        run: pip install -r desktop/requirements.txt
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          pip install -r desktop/requirements.txt
       - name: Check the app starts
         run: python -c "import sys; sys.path.insert(0, 'brochure'); sys.path.insert(0, 'desktop'); import nb_importer; print(nb_importer.app.test_client().get('/').status_code)"
       - name: Build the exe
@@ -42,6 +44,13 @@ jobs:
           if ($r2.Content -notmatch "Example Domain") { throw "the background browser (Edge) did not render" }
           Write-Host "background browser: ok"
           Stop-Process -Id $p.Id
+      - name: Self test of the window app parts (pywebview + WebView2, PyMuPDF, bundled libraries)
+        shell: pwsh
+        run: |
+          $f = "$env:RUNNER_TEMP\selftest.json"
+          Start-Process -FilePath desktop\dist\NoBrokerImporter.exe -ArgumentList "--selftest", $f -Wait
+          Get-Content $f
+          if ((Get-Content $f -Raw) -match "FAILED") { throw "a part of the app did not load" }
       - name: Publish on the release "importer-latest" (download link that always has the newest exe)
         shell: pwsh
         env:

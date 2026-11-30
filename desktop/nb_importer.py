@@ -162,11 +162,15 @@ def page(title, body, tab="", head="", **kw):
 
 # ------------------------------------------------------------------ the Brochure Studio (web/), with web access for its importer
 DESKTOP_BAR = """<script>window.NBDesktop = true;</script>
-<style>#nbdesk{position:fixed;left:12px;bottom:12px;z-index:30;display:flex;gap:8px;font:800 12px/1 'Bricolage Grotesque',system-ui,sans-serif;text-transform:uppercase}
-#nbdesk a{background:#1B1B1B;color:#FFFAF5;text-decoration:none;border:2px solid #1B1B1B;border-radius:999px;padding:9px 13px}#nbdesk a:hover{background:#FD3753;color:#1B1B1B}
-@media(max-width:768px){#nbdesk{display:none}}</style>"""
-DESKTOP_LINKS = ('<div id="nbdesk"><a href="/settings">Settings</a><a href="/classic">Classic importer</a>'
-                 '<a href="/quit" onclick="return confirm(\'Quit the NoBroker Brochure app?\')">Quit</a></div>')
+<style>#nbdesk a{white-space:nowrap}</style>"""
+# Settings / Classic importer / Quit go into the studio's own top bar (and its phone menu), not floating over the page
+DESKTOP_LINKS = """<script>(function(){
+  var L = [['/settings','Settings'],['/classic','Importer'],['/quit','Quit']];
+  function add(box){ if (!box) return; L.forEach(function(l){ var a = document.createElement('a'); a.href = l[0]; a.textContent = l[1]; a.style.whiteSpace = 'nowrap';
+    if (l[0] === '/quit') a.onclick = function(){ return confirm('Quit the NoBroker Brochure app?'); };
+    box.appendChild(a); }); }
+  add(document.querySelector('header.nav nav.links')); var m = document.getElementById('menu'); if (m) { var c = document.getElementById('menuClose'); var d = document.createElement('div'); d.id = 'nbdesk'; d.style.display = 'contents'; add(d); m.insertBefore(d, c); }
+})();</script>"""
 
 @app.get("/")
 def studio():
@@ -341,13 +345,22 @@ def api_pdf_analyze():
         work.mkdir(parents=True, exist_ok=True); src = work / "brochure.pdf"; src.write_bytes(data)
         res = analyze(src, work / "out")
         did = res["summary"].get("id", "")
-        out = {"pages": res["summary"].get("pages"), "status": res["summary"].get("status"), "errors": res["summary"].get("errors", []),
+        out = {"key": key, "text": res.get("text", []), "pages": res["summary"].get("pages"), "status": res["summary"].get("status"), "errors": res["summary"].get("errors", []),
                "images": [{**{k: im[k] for k in ("file", "pages", "width", "height", "kind", "format")}, "url": f"/api/pdf/file/{key}/{did}/{im['file']}"} for im in res["images"]],
                "tables": [{k: t[k] for k in ("page", "engine", "rows", "cols", "columns", "data")} for t in res["tables"]]}
         body = json.dumps(out, ensure_ascii=False); cached.write_text(body, encoding="utf-8")
         return body, 200, {"Content-Type": "application/json"}
     except Exception as e:
         traceback.print_exc(); return str(e), 500
+
+@app.get("/api/pdf/page/<key>/<int:n>.png")
+def api_pdf_page(key, n):
+    """One page as a picture (PyMuPDF), used when the studio's own PDF reader could not start."""
+    src = (ANALYSIS / key / "brochure.pdf").resolve()
+    if not str(src).startswith(str(ANALYSIS.resolve())) or not src.is_file(): abort(404)
+    from pdf_extractor.pymupdf_text import render_page
+    try: return render_page(src, n, dpi=int(request.args.get("dpi", 110))), 200, {"Content-Type": "image/png"}
+    except Exception as e: return str(e), 400
 
 @app.get("/api/pdf/file/<key>/<did>/<name>")
 def api_pdf_file(key, did, name):
@@ -532,15 +545,118 @@ def running_copy(start=8765):
         except Exception: pass
     return None
 
+WINDOW = None   # the app window (pywebview), when the app runs as a window rather than in the web browser
+
+def downloads_dir():
+    d = Path.home() / "Downloads"
+    return d if d.is_dir() else Path.home()
+
+@app.post("/api/save")
+def api_save():
+    """Saves a file the studio made (PDF, Excel, zip, picture): a Save dialog in the app window, else into Downloads."""
+    name = re.sub(r'[\\/:*?"<>|]+', "_", request.args.get("name") or "brochure.pdf").strip() or "brochure.pdf"
+    data = request.get_data()
+    target = None
+    if WINDOW is not None:
+        try:
+            import webview
+            r = WINDOW.create_file_dialog(webview.FileDialog.SAVE, directory=str(downloads_dir()), save_filename=name)
+            if not r: return {"cancelled": True}
+            target = Path(r if isinstance(r, str) else r[0])
+        except Exception as e:
+            print("save dialog failed:", e)
+    if target is None:
+        target = downloads_dir() / name; stem, ext, i = target.stem, target.suffix, 1
+        while target.exists(): target = target.with_name(f"{stem} ({i}){ext}"); i += 1
+    target.parent.mkdir(parents=True, exist_ok=True); target.write_bytes(data)
+    return {"path": str(target), "folder": str(target.parent)}
+
+@app.post("/api/reveal")
+def api_reveal():
+    """Opens the folder of a saved file in Explorer / Finder."""
+    p = Path((request.get_json(force=True, silent=True) or {}).get("path", ""))
+    if not p.exists(): return {"ok": False}
+    try:
+        if sys.platform == "win32": import subprocess; subprocess.Popen(["explorer", "/select,", str(p)])
+        elif sys.platform == "darwin": import subprocess; subprocess.Popen(["open", "-R", str(p)])
+        else: import subprocess; subprocess.Popen(["xdg-open", str(p.parent)])
+    except Exception: return {"ok": False}
+    return {"ok": True}
+
+@app.post("/api/show")
+def api_show():
+    """A second launch asks the running copy to bring its window to the front."""
+    if WINDOW is None: return {"window": False}
+    try: WINDOW.restore(); WINDOW.show()
+    except Exception: pass
+    return {"window": True}
+
+def open_window(url):
+    """The studio in its own app window: Edge WebView2 on Windows (part of Windows 10/11), WebKit on macOS.
+    Returns False when no window can be made (then the web browser is used)."""
+    global WINDOW
+    if "--browser" in sys.argv or os.environ.get("NB_USE_BROWSER"): return False
+    try:
+        import webview
+    except Exception as e:
+        print("app window not available:", e); return False
+    try:
+        webview.settings["ALLOW_DOWNLOADS"] = True
+        webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True
+        WINDOW = webview.create_window(APP_NAME, url, width=1440, height=920, min_size=(1024, 680), text_select=True, zoomable=True)
+        store = _appdata() / "window"; store.mkdir(parents=True, exist_ok=True)
+        webview.start(private_mode=False, storage_path=str(store))   # blocks until the window is closed
+        return True
+    except Exception as e:
+        WINDOW = None; print("app window failed:", e); traceback.print_exc(); return False
+
+def selftest(path):
+    """--selftest <file>: checks the parts the window app needs (used by the build workflows; the exe has no console)."""
+    out = {}
+    for name, fn in [("webview", lambda: __import__("webview").__version__ if hasattr(__import__("webview"), "__version__") else "ok"),
+                     ("pymupdf", lambda: str(__import__("pdf_extractor.pymupdf_text", fromlist=["x"]).fitz.version)),
+                     ("pdf_extractor", lambda: __import__("pdf_extractor").__version__),
+                     ("vendor", lambda: sorted(p.name for p in (WEB / "vendor").glob("*.js")))]:
+        try: out[name] = fn()
+        except Exception as e: out[name] = "FAILED: " + repr(e)
+    if sys.platform == "win32":
+        try:
+            from webview.platforms.winforms import _is_chromium   # Edge WebView2 runtime present?
+            out["webview2"] = bool(_is_chromium())
+        except Exception as e: out["webview2"] = "unknown: " + repr(e)
+    Path(path).write_text(json.dumps(out, indent=1, default=str), encoding="utf-8")
+
 def main():
+    if getattr(sys, "frozen", False) and (sys.stdout is None or sys.stderr is None):   # window app: keep a log instead of a console
+        try:
+            log = open(_appdata() / "app.log", "w", encoding="utf-8", buffering=1); sys.stdout = sys.stdout or log; sys.stderr = sys.stderr or log
+        except Exception:
+            import io; sys.stdout = sys.stdout or io.StringIO(); sys.stderr = sys.stderr or io.StringIO()
+    if "--selftest" in sys.argv:
+        selftest(sys.argv[sys.argv.index("--selftest") + 1]); return
     apply_settings(load_settings())
     other = running_copy()
     if other and "--no-browser" not in sys.argv:
+        import urllib.request
+        try:
+            with urllib.request.urlopen(urllib.request.Request(other + "api/show", data=b"{}", method="POST"), timeout=2) as r:
+                if json.loads(r.read() or b"{}").get("window"): return
+        except Exception: pass
         webbrowser.open(other); print(f"{APP_NAME} is already running at {other}"); return
     port = free_port(); url = f"http://127.0.0.1:{port}/"
-    if "--no-browser" not in sys.argv: threading.Timer(1.2, lambda: webbrowser.open(url)).start()
-    print(f"{APP_NAME} is running at {url}  (close this window, or Quit in the studio, to stop)")
-    app.run(host="127.0.0.1", port=port, debug=False, use_reloader=False, threaded=True)
+    print(f"{APP_NAME} is running at {url}")
+    if "--no-browser" in sys.argv:
+        app.run(host="127.0.0.1", port=port, debug=False, use_reloader=False, threaded=True); return
+    threading.Thread(target=lambda: app.run(host="127.0.0.1", port=port, debug=False, use_reloader=False, threaded=True), daemon=True).start()
+    for _ in range(50):   # wait until the server answers
+        try:
+            with socket.create_connection(("127.0.0.1", port), timeout=0.2): break
+        except OSError: time.sleep(0.1)
+    if open_window(url):
+        os._exit(0)       # window closed: the app stops (the background browser and server go with it)
+    webbrowser.open(url)  # no app window possible: use the web browser as before
+    print("(close this window, or Quit in the studio, to stop)")
+    while True: time.sleep(3600)
 
 if __name__ == "__main__":
     main()

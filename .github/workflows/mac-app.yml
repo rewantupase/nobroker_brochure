@@ -30,10 +30,17 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install
-        run: pip install -r desktop/requirements.txt
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          pip install -r desktop/requirements.txt
       - name: Build the app
         working-directory: desktop
         run: pyinstaller --noconfirm NoBrokerImporter.spec
+      - name: Self test of the window app parts (pywebview + WebKit, PyMuPDF, bundled libraries)
+        run: |
+          "desktop/dist/NoBroker Brochure.app/Contents/MacOS/NoBrokerBrochure" --selftest "$RUNNER_TEMP/selftest.json"
+          cat "$RUNNER_TEMP/selftest.json"
+          ! grep -q FAILED "$RUNNER_TEMP/selftest.json"
       - name: Smoke test (starts, serves the studio, background browser)
         run: |
           "desktop/dist/NoBroker Brochure.app/Contents/MacOS/NoBrokerBrochure" --no-browser > app.log 2>&1 &

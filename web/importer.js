@@ -224,6 +224,8 @@ function loadPdfJs() {
 }
 
 class Doc {
+  /* pages rendered by the desktop app (PyMuPDF) when the built-in PDF reader cannot start */
+  static server(native) { const d = new Doc(); d.pdf = null; d.n = native.pages || (native.text || []).length; d.text = []; d.renders = {}; d.key = native.key; d.native = native; return d; }
   static async open(bytes) { const lib = await loadPdfJs(); const d = new Doc(); d.lib = lib; d.pdf = await lib.getDocument({data: bytes.slice(0)}).promise;   /* a copy: PDF.js takes over the buffer it is given */ d.n = d.pdf.numPages; d.text = []; d.renders = {}; return d; }
   async readText(onPage) {
     for (let i = 1; i <= this.n; i++) {
@@ -247,6 +249,11 @@ class Doc {
   }
   async page(i) { return this.pdf.getPage(i + 1); }
   async render(i, scale = 1.6) {
+    if (!this.pdf) {
+      if (!this.renders[i]) this.renders[i] = (async () => { const b = await (await fetch(`/api/pdf/page/${this.key}/${i + 1}.png?dpi=${Math.round(72 * scale)}`)).blob(), bmp = await createImageBitmap(b);
+        const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height; c.getContext('2d').drawImage(bmp, 0, 0); return {canvas: c, vp: null}; })();
+      return this.renders[i];
+    }
     if (!this.renders[i]) {
       const p = await this.page(i), vp = p.getViewport({scale}), c = document.createElement('canvas');
       c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
@@ -275,6 +282,7 @@ class Doc {
   }
   async pictures(i) {
     if (this.native && this.native.images && this.native.images.length) { const n = await this.nativePictures(i); if (n.length) return n; }
+    if (!this.pdf) return [];
     const p = await this.page(i), ops = await p.getOperatorList(), O = this.lib.OPS, U = this.lib.Util, view = p.view;
     const pw = view[2] - view[0], ph = view[3] - view[1]; let ctm = [1, 0, 0, 1, 0, 0]; const stack = [], boxes = [];
     for (let k = 0; k < ops.fnArray.length; k++) {
@@ -384,10 +392,18 @@ function findConfigs(pages) {
   const all = new Set();
   pages.forEach((txt, pi) => {
     const flat = txt.replace(/\s+/g, ' '), ms = [...flat.matchAll(BHK_RE)].filter(m => { const b = parseFloat(m[1]); return b >= 1 && b <= 6; });
+    /* an area written just BEFORE its BHK label ("500–1,050 sq ft · Floors 3–41" then "2 BHK") belongs to that label,
+       unless it sits right after the previous label ("1 BHK 408 sq ft · 2 BHK 515 sq ft") */
+    const AREA_AT = /\d[\d,.]*\s*(?:(?:[-–—]|to)\s*\d[\d,.]*\s*)?(?:sq\.?\s*(?:ft|feet|mt|m)\b|sft\b|sqft\b|square\s*feet)/i;
+    const before = ms.map((m, k) => { const prevEnd = k ? ms[k - 1].index + ms[k - 1][0].length : 0, lo = Math.max(prevEnd, m.index - 70);
+      const seg = flat.slice(lo, m.index), at = seg.search(AREA_AT);
+      return at >= 0 && (k === 0 || lo + at - prevEnd > 12) ? {from: lo + at, areas: areasIn(seg.slice(at))} : null; });
     ms.forEach((m, k) => {
       const b = parseFloat(m[1]); all.add(b); const c = ensure(b); c.pages.add(pi); c.mentions++;
-      /* the area that belongs to this BHK: right after it, before the next BHK mention */
-      const stop = k + 1 < ms.length ? ms[k + 1].index : flat.length, ctx = flat.slice(m.index + m[0].length, Math.min(stop, m.index + 200));
+      if (before[k]) before[k].areas.forEach(v => c.areas.push(v));
+      /* the area that belongs to this BHK: right after it, before the next BHK mention (or the next one's own area) */
+      let stop = k + 1 < ms.length ? ms[k + 1].index : flat.length; if (before[k + 1]) stop = Math.min(stop, before[k + 1].from);
+      const ctx = flat.slice(m.index + m[0].length, Math.min(stop, m.index + 200));
       areasIn(ctx).forEach(v => c.areas.push(v));
     });
   });
@@ -547,18 +563,29 @@ async function pickPlan(doc, i) {
 
 /* ------------------------------------------------------------------ extract */
 async function extract(bytes, name, only, log) {
-  log('Opening the PDF…');
-  const doc = await Doc.open(bytes); const R = [];
-  await doc.readText((i, n) => { if (i === 1 || i === n || i % 5 === 0) log(`Reading text: page ${i} of ${doc.n}`); });
-  if (root.NBDesktop) {   /* the desktop app's pipeline: original images and tables */
+  const R = []; let native = null, doc = null;
+  if (root.NBDesktop) {   /* the desktop app reads the PDF with PyMuPDF: page text, original pictures, tables */
     try {
-      log('Taking out the original pictures and tables…');
+      log('Reading the PDF with PyMuPDF (text, original pictures, tables)…');
       const r = await fetch('/api/pdf/analyze', {method: 'POST', body: bytes}); if (!r.ok) throw new Error(await r.text());
-      doc.native = await r.json();
-      for (const t of doc.native.tables || []) if (doc.text[t.page - 1] !== undefined) doc.text[t.page - 1] += '\n' + t.data.map(row => row.filter(Boolean).join('\t')).join('\n') + '\n';
-      R.push(['pdf analysis', `${(doc.native.images || []).length} original pictures, ${(doc.native.tables || []).length} tables`, 'PyMuPDF + tables (desktop app)']);
-    } catch (e) { log('Original pictures not available (' + e.message + '): using page pictures'); }
+      native = await r.json();
+      R.push(['pdf analysis', `${(native.images || []).length} original pictures, ${(native.tables || []).length} tables`, 'PyMuPDF + tables (desktop app)']);
+    } catch (e) { log('PyMuPDF reading not available (' + e.message + '): using the built-in reader'); }
   }
+  log('Opening the PDF…');
+  try { doc = await Doc.open(bytes); }
+  catch (e) { if (!native || !native.key) throw e; log('Using PyMuPDF for the pages too (' + e.message + ')'); doc = Doc.server(native); }
+  doc.native = native;
+  const mu = native && native.text ? native.text.join('').replace(/\s+/g, '').length : 0;
+  if (mu > 150 && !root.NB_TEXT_PDFJS) { doc.text = native.text.slice(0, doc.n); while (doc.text.length < doc.n) doc.text.push('');
+    R.push(['text', `${mu} characters on ${doc.n} pages`, 'PyMuPDF']); }
+  else if (doc.pdf) { await doc.readText((i, n) => { if (i === 1 || i === n || i % 5 === 0) log(`Reading text: page ${i} of ${doc.n}`); });
+    if (native) R.push(['text', 'PyMuPDF found little text', 'read with the built-in reader']); }
+  if (native) for (const t of native.tables || []) {   /* tables the text does not already hold */
+    const rows = t.data.map(row => row.filter(Boolean).join('\t')).filter(Boolean), pg = doc.text[t.page - 1];
+    if (pg !== undefined && rows.length && !rows.slice(0, 2).every(rw => pg.includes(rw))) doc.text[t.page - 1] += '\n' + rows.join('\n') + '\n';
+  }
+  if (!doc.text.join('').trim()) R.push(['text', 'no selectable text (scanned pages?)', 'CHECK: fill the details by hand']);
   const pages = doc.text;
   if (name) { const rel = nameMatch(pages.slice(0, 8).join(' '), name);
     R.push(['name check', `${Math.round(rel * 100)}% of the name's words found`, rel >= 0.6 ? 'looks right' : 'CHECK: this may be another building']); }
@@ -586,6 +613,26 @@ async function extract(bytes, name, only, log) {
     const [c, where] = await pickPlan(doc, i); used.push(ahash(c));
     for (const p of (bhks.length === 1 ? types.slice(0, 1) : types)) { p.canvas = c; R.push([`floor plan ${p.type}`, `${c.width}×${c.height}`, where]); }
     done.add(i);
+  }
+  /* 3D / colour plans on a page without the words "floor plan": the page shows a compass (N, S, E, W), an entrance mark or
+     "... facing home", or sits next to a room-size table: its main picture is the plan */
+  if (data.plans.some(p => !p.canvas)) {
+    const roomTable = t => (t.match(/(?:bed|kitchen|living|bath|toilet|dining|balcony|passage)[^\n\t]*\t\s*\d{2,4}(?:\.\d+)?\s*$/gim) || []).length >= 3;
+    const cues = t => { const L = t.split('\n').map(x => x.trim());
+      const compass = new Set(L.flatMap(x => x.split('\t')).filter(x => /^[NSEW]$/.test(x))).size >= 3;
+      return compass || (/\bentrance\b/i.test(t) && /facing/i.test(t)) || /facing\s+(?:home|apartment|flat|unit)/i.test(t); };
+    for (let i = 1; i < doc.n && data.plans.some(p => !p.canvas); i++) {
+      if (done.has(i)) continue;
+      const near = roomTable(pages[i]) || roomTable(pages[i - 1] || '') || roomTable(pages[i + 1] || '');
+      if (!cues(pages[i]) && !(near && !pages[i].replace(/\s+/g, '').length)) continue;
+      const asp = p => p.canvas.width / p.canvas.height;   /* a 3D plan on a white sheet is mostly white: only the shape is checked here */
+      const pic = (await doc.pictures(i)).filter(p => p.share >= 0.2 && p.share < 0.93 && asp(p) > 0.38 && asp(p) < 2.9 && !used.some(u => same(u, ahash(p.canvas)))).sort((a, b) => b.share - a.share)[0];
+      if (!pic) continue;
+      const m = pages[i].replace(/\n/g, ' ').match(/(?<![\d.])(\d(?:\.\d)?)\s*-?\s*BHK/i);
+      const p = (m && data.plans.find(x => x.bhk === parseFloat(m[1]) && !x.canvas)) || data.plans.find(x => !x.canvas);
+      p.canvas = pic.canvas; used.push(ahash(pic.canvas)); planIdx.add(i); done.add(i);
+      R.push([`floor plan ${p.type}`, `${pic.canvas.width}×${pic.canvas.height}`, `page ${i + 1}, plan page (compass / entrance / room table)`]);
+    }
   }
   /* a plan drawing on a page that never says "floor plan": give it to a layout still without a picture */
   if (data.plans.some(p => !p.canvas)) {

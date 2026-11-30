@@ -5,18 +5,21 @@ Download from https://github.com/rewantupase/nobroker_brochure/releases/tag/mac-
 `NoBrokerBrochure-mac-apple-silicon.zip` for M1/M2/M3/M4 Macs, `NoBrokerBrochure-mac-intel.zip` for older Intel Macs
 (Apple menu > About This Mac shows which). Unzip, drag **NoBroker Brochure** to Applications.
 First launch: the app is not signed by Apple, so right-click it > Open > Open (on macOS 15: if it is blocked, System Settings >
-Privacy & Security > "Open Anyway"). It opens the studio in your browser and runs in the background (no Dock icon);
-**Quit** at the bottom left of the studio stops it. The built-in browser needs Google Chrome or Microsoft Edge installed.
+Privacy & Security > "Open Anyway"). It opens in its own window (WebKit) with a Dock icon; closing the window quits it. The built-in browser needs Google Chrome or Microsoft Edge installed.
 Settings: ~/Library/Application Support/NoBroker Brochure Importer. Imports: Documents/NoBroker Imports.
 
 # Windows
 
-One file, `NoBrokerImporter.exe`. Double-click it: a small window opens (keep it open while you work) and the app opens in your browser.
+One file, `NoBrokerImporter.exe`. Double-click it: the app opens in its own window (Microsoft Edge WebView2, part of Windows 10/11;
+no browser tab, no console). Closing the window quits it. Files you download (PDF, Excel, pictures) get a normal Save dialog.
+Fallback: if the window cannot be made (very old Windows without WebView2), it opens in the web browser as before
+(`NoBrokerImporter.exe --browser` forces that). A log is kept in %APPDATA%\NoBroker Brochure Importer\app.log.
 
 It opens the **Brochure Studio**, the same as the website and the Android app (Excel or .zip upload, photos, Text editing, six designs,
-PDF download), with **Import builder brochure** fully working: search by name (with the search API keys from Settings, else DuckDuckGo),
+PDF download), with **Import builder brochure** fully working (PDFs are read with PyMuPDF: page text with column gaps kept,
+original pictures, tables; all JavaScript libraries are bundled, so nothing is loaded from the internet to start): search by name (with the search API keys from Settings, else DuckDuckGo),
 Preview of each PDF, links, PDF files, "only floor plans". The app's local server does the web access the browser cannot do.
-Links at the bottom left: **Settings** and **Classic importer** (the earlier import screens below, still using the older Python rules).
+Links in the top bar: **Settings**, **Importer** (classic) and **Quit**; **Classic importer** (the earlier import screens below, still using the older Python rules).
 
 1. **Search the web**: type the building name (and city). Pick a brochure PDF from the list, or import the best match.
 2. **Use a PDF**: upload the builder's brochure PDF, or paste a link to the PDF or to the builder's project page.

@@ -1054,8 +1054,24 @@ async function saveAndroid(filename, data){
   }
   NBAndroid.finish(id); say(`Saved ${filename} in Downloads`); return true;
 }
+/* inside the desktop app (desktop/nb_importer.py): the app shows a Save dialog and writes the file */
+async function saveDesktop(filename, data){
+  const blob = data instanceof Blob ? data : new Blob([data]); say('Saving…');
+  try {
+    const r = await (await fetch('/api/save?name=' + encodeURIComponent(filename), {method: 'POST', body: blob})).json();
+    if (r.cancelled) { say('Download cancelled.'); return false; }
+    const el = $('exp'); el.textContent = `Saved ${r.path} `;
+    const a = document.createElement('a'); a.href = '#'; a.textContent = 'Show in folder'; a.style.textDecoration = 'underline';
+    a.onclick = e => { e.preventDefault(); fetch('/api/reveal', {method: 'POST', body: JSON.stringify({path: r.path})}); }; el.appendChild(a);
+    const t = document.createElement('div'); t.textContent = `Saved ${filename}`;
+    t.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9999;background:#1B1B1B;color:#FFFAF5;border-radius:999px;padding:12px 20px;font-weight:800';
+    document.body.appendChild(t); setTimeout(() => t.remove(), 3500);
+    return true;
+  } catch (e) { say('Could not save (' + e.message + ').'); return false; }
+}
 async function save(filename, data){
   if (window.NBAndroid) return saveAndroid(filename, data);
+  if (window.NBDesktop) return saveDesktop(filename, data);
   const d = await dl;
   if (!d) {   /* normal website (e.g. Vercel): plain browser download */
     const blob = data instanceof Blob ? data : new Blob([data]); const a = document.createElement('a');
