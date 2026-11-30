@@ -1,7 +1,9 @@
-"""Table extraction with tabula-py + pandas (pdfplumber when Java is missing).
+"""Table extraction: PyMuPDF's table finder first (in-process, fast, no Java, no console windows), pdfplumber as a second
+opinion, tabula-py only when asked for (engine="tabula").
 
-tabula-py runs Tabula, a Java program: it needs a Java runtime (java on the PATH, Java 8 or newer). When Java is not
-installed, or tabula fails on a page, pdfplumber's table finder is used instead, so the pipeline never stops on it.
+tabula-py runs Tabula, a Java program: every call starts a Java process (slow, and on Windows it flashes a console window
+for each page), so it is never used automatically any more. When a method fails on a page the others still run, so the
+pipeline never stops on tables.
 Each table is read page by page (so it keeps its page number), cleaned (empty rows/columns dropped, header row found,
 header names normalised, whitespace and missing values normalised, duplicate tables dropped) and exported as CSV and
 into one Excel workbook per PDF (one sheet per table)."""
@@ -69,9 +71,22 @@ def table_quality(raw, needs_numbers):
     if needs_numbers and not numeric: return 0
     return len(filled) + 5 * numeric
 
-def _candidates(pdf_path, pno, pl_page, use_tabula):
-    """[(engine, raw DataFrame)] from every method that is available."""
+def _mu_tables(mu_page):
+    """PyMuPDF's own table finder: ruled tables (lines) and word-aligned tables (text) -> [(engine, DataFrame)]."""
     out = []
+    for name, kw in (("pymupdf-lines", {"strategy": "lines"}), ("pymupdf-text", {"strategy": "text"})):
+        try:
+            for t in mu_page.find_tables(**kw).tables:
+                rows = [[("" if c is None else str(c)) for c in r] for r in t.extract()]
+                rows = [r for r in rows if any(c.strip() for c in r)]
+                if rows: out.append((name, pd.DataFrame(rows, dtype=str)))
+        except Exception as e:
+            log.debug("pymupdf tables p%s: %s", mu_page.number + 1, e)
+    return out
+
+def _candidates(pdf_path, pno, pl_page, use_tabula, mu_page=None):
+    """[(engine, raw DataFrame)] from every method that is available."""
+    out = _mu_tables(mu_page) if mu_page is not None else []
     if use_tabula:
         import tabula
         for lattice in (True, False):
@@ -96,22 +111,27 @@ def _overlap(a, b):
 
 def extract_tables(pdf_path, out_dir, source=None, pages=None, engine="auto", max_pages=120):
     """Returns [{table, source_pdf, page, engine, rows, cols, columns, csv, sheet, data}] and writes CSV files plus
-    <id>_tables.xlsx into out_dir. engine: 'auto' (tabula when Java is there, else pdfplumber), 'tabula', 'pdfplumber'."""
+    <id>_tables.xlsx into out_dir. engine: 'auto' (PyMuPDF + pdfplumber, no Java), 'tabula' (adds Java tabula), 'pdfplumber' (pdfplumber only)."""
     import logging, pdfplumber
     logging.getLogger("tabula").setLevel(logging.ERROR)   # tabula prints Java's start-up notices as warnings
     out_dir = Path(out_dir); out_dir.mkdir(parents=True, exist_ok=True)
     source = source or Path(pdf_path).name; stem = out_dir.name
-    use_tabula = engine == "tabula" or (engine == "auto" and java_available())
+    use_tabula = engine == "tabula"          # never automatic: Java starts a process per page (slow, flashing windows on Windows)
     if engine == "tabula" and not java_available(): raise RuntimeError("tabula-py needs Java: install a Java runtime (java on the PATH)")
     records, sigs = [], set()
+    try:
+        import pymupdf as fitz
+    except ImportError:
+        import fitz
+    mu = fitz.open(str(pdf_path)) if engine != "pdfplumber" else None
     with pdfplumber.open(str(pdf_path)) as pdf:
         nums = pages or list(range(1, min(len(pdf.pages), max_pages) + 1))
         for pno in nums:
-            try: cands = _candidates(pdf_path, pno, pdf.pages[pno - 1], use_tabula)
+            try: cands = _candidates(pdf_path, pno, pdf.pages[pno - 1], use_tabula, mu[pno - 1] if mu is not None else None)
             except Exception as e: log.warning("%s p%d: tables skipped (%s)", source, pno, e); continue
             scored = []
             for used, raw in cands:
-                q = table_quality(raw, needs_numbers=used in ("tabula-stream", "pdfplumber-text"))
+                q = table_quality(raw, needs_numbers=used in ("tabula-stream", "pdfplumber-text", "pymupdf-text"))
                 df = clean_table(raw) if q else None
                 if df is not None: scored.append((q, used, df))
             kept = []
@@ -127,6 +147,7 @@ def extract_tables(pdf_path, out_dir, source=None, pages=None, engine="auto", ma
                 records.append({"table": n, "source_pdf": source, "page": pno, "engine": used, "quality": q, "rows": int(df.shape[0]), "cols": int(df.shape[1]),
                                 "columns": list(df.columns), "csv": f"{name}.csv", "sheet": f"p{pno}_t{k + 1}"[:31],
                                 "data": df.values.tolist(), "_df": df})
+    if mu is not None: mu.close()
     if records:
         with pd.ExcelWriter(out_dir / f"{stem}_tables.xlsx", engine="openpyxl") as xw:
             for r in records: r["_df"].to_excel(xw, sheet_name=r["sheet"], index=False)

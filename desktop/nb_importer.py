@@ -22,6 +22,16 @@ STATIC = BASE / "static"
 WEB = BASE / "web" if (BASE / "web").is_dir() else BASE.parent / "web"   # the Brochure Studio (same as the website and the Android app)
 
 from flask import Flask, request, redirect, url_for, send_file, abort, render_template_string  # noqa: E402
+# Windows: the exe has no console of its own, so every helper program it starts (Java, the browser driver, ...) would open
+# and close a black console window. Start all of them without one.
+if sys.platform == "win32":
+    import subprocess as _sp
+    _popen_init = _sp.Popen.__init__
+    def _popen_hidden(self, *a, **kw):
+        kw["creationflags"] = kw.get("creationflags", 0) | 0x08000000   # CREATE_NO_WINDOW (GUI programs are not affected)
+        _popen_init(self, *a, **kw)
+    _sp.Popen.__init__ = _popen_hidden
+
 import import_builder as IB                                                                      # noqa: E402
 
 APP_NAME = "NoBroker Brochure Importer"

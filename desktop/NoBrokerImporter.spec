@@ -5,7 +5,6 @@ import sys
 from PyInstaller.utils.hooks import collect_all, collect_data_files, collect_dynamic_libs
 pw_datas, pw_bins, pw_hidden = collect_all("playwright")   # Playwright drives the installed Edge / Chrome (no browser bundled)
 datas = [("static", "static"), ("../web", "web")] + collect_data_files("pdfminer") + collect_data_files("pypdfium2") + collect_data_files("pypdfium2_raw")
-datas += collect_data_files("tabula")   # tabula-py's Java .jar (used only when Java is installed)
 mu_datas, mu_bins, mu_hidden = collect_all("pymupdf")
 wv_datas, wv_bins, wv_hidden = collect_all("webview")    # pywebview: the app window (Edge WebView2 on Windows, WebKit on macOS)
 ox_datas, ox_bins, ox_hidden = collect_all("onnxruntime")   # semantic search model runtime
@@ -16,7 +15,7 @@ import os
 if os.path.isfile("models/minilm/model.onnx"): datas += [("models/minilm", "models/minilm")]   # all-MiniLM-L6-v2, put there by the build workflow (not in git)
 a = Analysis(["nb_importer.py"], pathex=["../brochure", ".."], datas=datas, binaries=binaries,
              hiddenimports=pw_hidden + mu_hidden + wv_hidden + ox_hidden + tk_hidden + ["semantic", "numpy"] + (["clr", "clr_loader"] if sys.platform == "win32" else []) + ["webview", "pdf_extractor", "pdf_extractor.pipeline", "pdf_extractor.pymupdf_text", "pdf_extractor.extract_text", "pdf_extractor.extract_images",
-                                                    "pdf_extractor.extract_tables", "pdf_extractor.common", "pandas", "tabula", "import_builder", "openpyxl", "bs4", "pypdfium2", "pypdfium2_raw"], excludes=["tkinter", "matplotlib", "numpy.tests", "pandas.tests", "IPython", "jupyter"])
+                                                    "pdf_extractor.extract_tables", "pdf_extractor.common", "pandas", "import_builder", "openpyxl", "bs4", "pypdfium2", "pypdfium2_raw"], excludes=["tkinter", "matplotlib", "numpy.tests", "pandas.tests", "IPython", "jupyter"])
 pyz = PYZ(a.pure)
 
 if sys.platform == "darwin":

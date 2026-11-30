@@ -8,7 +8,7 @@ pictures with their place on the page, and real tables (room sizes, configuratio
 |---|---|---|
 | Text, whole document and page by page with layout | pdfminer.six (`extract_text`, `extract_pages`), `re` | `extract_text.py` |
 | Embedded images, original format, per page, no duplicates | PyMuPDF (`pymupdf`/`fitz`) + Pillow | `extract_images.py` |
-| Tables to DataFrames, CSV and Excel | tabula-py + pandas (pdfplumber when Java is missing) | `extract_tables.py` |
+| Tables to DataFrames, CSV and Excel | PyMuPDF `find_tables` + pdfplumber + pandas (tabula-py optional: `--table-engine tabula`, needs Java) | `extract_tables.py` |
 | Discovery, checks, per-PDF summary, manifest, logging | standard library | `pipeline.py` |
 
 ## Install
@@ -17,8 +17,9 @@ pictures with their place on the page, and real tables (room sizes, configuratio
 pip install -r pdf_extractor/requirements.txt
 ```
 
-tabula-py runs Tabula, a **Java** program: install a Java runtime (Java 8 or newer, `java` on the PATH) to use it.
-Without Java the tables come from pdfplumber, and the summary says `"java": false`.
+Tables come from PyMuPDF's own table finder (in-process, no Java) with pdfplumber as a second opinion. tabula-py is optional
+(`pip install tabula-py`, a **Java** runtime on the PATH, `--table-engine tabula`): it starts a Java process per page, which is slow
+and opens console windows on Windows, so it is never used automatically.
 
 **Licence note:** PyMuPDF is AGPL-3.0, or a commercial licence from Artifex. Fine for internal use; check with legal
 before giving the software to anyone outside the company.
@@ -59,7 +60,7 @@ output/
   skipped with the reason in the manifest. One failing step (say, tables) never stops the others (`status: partial`).
 - **Duplicates:** identical files (SHA-256), the same image object on several pages (saved once, all pages listed),
   identical or near-identical images (content hash + perceptual hash; the larger copy is kept).
-- **Tables:** every page is tried with tabula (ruled, then whitespace) and pdfplumber (ruled lines, word alignment).
+- **Tables:** every page is tried with PyMuPDF (ruled lines, then word alignment) and pdfplumber (ruled lines, word alignment).
   A candidate is kept only if it looks like a table: at least 2x2, enough filled cells, no whole table squashed into one
   cell, no prose cut into columns, and a numeric column for word-aligned finds. Overlapping finds keep the most complete.
   Headers are found and normalised (snake_case, unique), whitespace and missing values cleaned.

@@ -112,7 +112,7 @@ def process_pdf(path, out="output", steps=STEPS, min_image_px=80, table_engine="
         def do_tables():
             recs = extract_tables.extract_tables(path, out / "tables" / did, source=path.name, engine=table_engine)
             write_json(out / "tables" / did / f"{did}.tables.json", recs)
-            return {"count": len(recs), "engine": sorted({r["engine"] for r in recs}), "java": extract_tables.java_available(),
+            return {"count": len(recs), "engine": sorted({r["engine"] for r in recs}), "java": (extract_tables.java_available() if table_engine == "tabula" else None),
                     "files": [f"tables/{did}/{r['csv']}" for r in recs]}
         step("tables", do_tables)
 
