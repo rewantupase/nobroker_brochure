@@ -29,7 +29,9 @@ VERSION = "1.0.0"
 
 # ------------------------------------------------------------------ where things are saved
 def _appdata():
-    root = os.getenv("APPDATA") or str(Path.home() / ".config")
+    if os.getenv("APPDATA"): root = os.environ["APPDATA"]                                   # Windows
+    elif sys.platform == "darwin": root = str(Path.home() / "Library" / "Application Support")  # macOS
+    else: root = str(Path.home() / ".config")
     d = Path(root) / APP_NAME; d.mkdir(parents=True, exist_ok=True); return d
 
 def _documents():
@@ -163,7 +165,8 @@ DESKTOP_BAR = """<script>window.NBDesktop = true;</script>
 <style>#nbdesk{position:fixed;left:12px;bottom:12px;z-index:30;display:flex;gap:8px;font:800 12px/1 'Bricolage Grotesque',system-ui,sans-serif;text-transform:uppercase}
 #nbdesk a{background:#1B1B1B;color:#FFFAF5;text-decoration:none;border:2px solid #1B1B1B;border-radius:999px;padding:9px 13px}#nbdesk a:hover{background:#FD3753;color:#1B1B1B}
 @media(max-width:768px){#nbdesk{display:none}}</style>"""
-DESKTOP_LINKS = '<div id="nbdesk"><a href="/settings">Settings</a><a href="/classic">Classic importer</a></div>'
+DESKTOP_LINKS = ('<div id="nbdesk"><a href="/settings">Settings</a><a href="/classic">Classic importer</a>'
+                 '<a href="/quit" onclick="return confirm(\'Quit the NoBroker Brochure app?\')">Quit</a></div>')
 
 @app.get("/")
 def studio():
@@ -237,7 +240,7 @@ class Browser:
                 if profile: return self.pw.chromium.launch_persistent_context(profile, no_viewport=True, accept_downloads=True, **kw)
                 return self.pw.chromium.launch(**kw)
             except Exception as e: last = e
-        raise RuntimeError("No browser found: this needs Microsoft Edge or Google Chrome. " + str(last)[:200])
+        raise RuntimeError("No browser found: install Google Chrome or Microsoft Edge (on a Mac, Safari cannot be used for this). " + str(last)[:200])
     def _render(self, url):
         if not self.hb or not self.hb.is_connected(): self.hb = self._launch(True)
         pg = self.hb.new_page()
@@ -475,11 +478,33 @@ def free_port(start=8765):
             if s.connect_ex(("127.0.0.1", port)) != 0: return port
     return 0
 
+@app.get("/quit")
+def quit_app():
+    """Stops the app (the Mac app has no window or Dock icon to close)."""
+    threading.Timer(0.8, lambda: os._exit(0)).start()
+    return page("Closed", "<main><h2>The app is closed</h2><p class='lead'>Open NoBroker Brochure again to continue.</p></main>")
+
+@app.get("/api/ping")
+def ping(): return {"app": APP_NAME, "version": VERSION}
+
+def running_copy(start=8765):
+    """An already running copy of the app: its address, so a second launch just opens it."""
+    import urllib.request
+    for port in range(start, start + 5):
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/ping", timeout=0.6) as r:
+                if APP_NAME in r.read().decode("utf-8", "ignore"): return f"http://127.0.0.1:{port}/"
+        except Exception: pass
+    return None
+
 def main():
     apply_settings(load_settings())
+    other = running_copy()
+    if other and "--no-browser" not in sys.argv:
+        webbrowser.open(other); print(f"{APP_NAME} is already running at {other}"); return
     port = free_port(); url = f"http://127.0.0.1:{port}/"
     if "--no-browser" not in sys.argv: threading.Timer(1.2, lambda: webbrowser.open(url)).start()
-    print(f"{APP_NAME} is running at {url}  (close this window to stop)")
+    print(f"{APP_NAME} is running at {url}  (close this window, or Quit in the studio, to stop)")
     app.run(host="127.0.0.1", port=port, debug=False, use_reloader=False, threaded=True)
 
 if __name__ == "__main__":

@@ -1,0 +1,53 @@
+name: Mac app (NoBroker Brochure)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "desktop/**"
+      - "brochure/import_builder.py"
+      - "web/**"
+      - ".github/workflows/mac-app.yml"
+
+permissions:
+  contents: write   # to publish the app on the "mac-latest" release
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-latest       # Apple silicon (M1 and newer)
+            arch: apple-silicon
+          - runner: macos-15-intel     # Intel Macs
+            arch: intel
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -r desktop/requirements.txt
+      - name: Build the app
+        working-directory: desktop
+        run: pyinstaller --noconfirm NoBrokerImporter.spec
+      - name: Smoke test (starts, serves the studio, background browser)
+        run: |
+          "desktop/dist/NoBroker Brochure.app/Contents/MacOS/NoBrokerBrochure" --no-browser > app.log 2>&1 &
+          for i in $(seq 1 40); do curl -sf http://127.0.0.1:8765/api/ping && break; sleep 1; done
+          curl -sf http://127.0.0.1:8765/ | grep -q NBDesktop
+          curl -sf http://127.0.0.1:8765/importer.js > /dev/null
+          curl -sf -X POST -H 'Content-Type: application/json' -d '{"url":"https://example.com/"}' http://127.0.0.1:8765/api/render | grep -q "Example Domain" && echo "background browser: ok" || (echo "background browser: not available"; tail -20 app.log)
+          curl -sf http://127.0.0.1:8765/quit > /dev/null || true
+      - name: Zip
+        run: ditto -c -k --keepParent "desktop/dist/NoBroker Brochure.app" "NoBrokerBrochure-mac-${{ matrix.arch }}.zip"
+      - name: Publish on the release "mac-latest"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES="NoBroker Brochure for macOS. Apple silicon (M1/M2/M3/M4): NoBrokerBrochure-mac-apple-silicon.zip. Intel: NoBrokerBrochure-mac-intel.zip. Unzip, move NoBroker Brochure to Applications, then right-click > Open the first time. Built from $GITHUB_SHA."
+          gh release view mac-latest >/dev/null 2>&1 || gh release create mac-latest --prerelease --title "NoBroker Brochure (macOS)" --notes "$NOTES" --target "$GITHUB_SHA" || true
+          gh release edit mac-latest --notes "$NOTES"
+          gh release upload mac-latest "NoBrokerBrochure-mac-${{ matrix.arch }}.zip" --clobber

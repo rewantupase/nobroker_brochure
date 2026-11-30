@@ -1,4 +1,15 @@
-# NoBroker Brochure Importer (Windows app)
+# NoBroker Brochure desktop app (Windows and macOS)
+
+## macOS
+Download from https://github.com/rewantupase/nobroker_brochure/releases/tag/mac-latest :
+`NoBrokerBrochure-mac-apple-silicon.zip` for M1/M2/M3/M4 Macs, `NoBrokerBrochure-mac-intel.zip` for older Intel Macs
+(Apple menu > About This Mac shows which). Unzip, drag **NoBroker Brochure** to Applications.
+First launch: the app is not signed by Apple, so right-click it > Open > Open (on macOS 15: if it is blocked, System Settings >
+Privacy & Security > "Open Anyway"). It opens the studio in your browser and runs in the background (no Dock icon);
+**Quit** at the bottom left of the studio stops it. The built-in browser needs Google Chrome or Microsoft Edge installed.
+Settings: ~/Library/Application Support/NoBroker Brochure Importer. Imports: Documents/NoBroker Imports.
+
+# Windows
 
 One file, `NoBrokerImporter.exe`. Double-click it: a small window opens (keep it open while you work) and the app opens in your browser.
 
