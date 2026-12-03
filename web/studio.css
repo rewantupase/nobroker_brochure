@@ -362,11 +362,11 @@
 
 /* amenities: leaves that interlock around the junctions */
 .v-d.p-am .n-p0{border-radius:110px 0 110px 0}
-.v-d.p-am .n-l0{border-radius:0 80px 0 80px}
-.v-d.p-am .n-l1{border-radius:80px 0 80px 0}
+.v-d.p-am .n-l0{border-radius:0 8px 0 8px}
+.v-d.p-am .n-l1{border-radius:8px 0 8px 0}
 .v-d.p-am .n-p1{border-radius:0 80px 0 0}
 .v-d.p-am .n-p2{border-radius:0 0 80px 0}
-.v-d.p-am .n-lc{border-radius:0 80px 0 80px}
+.v-d.p-am .n-lc{border-radius:0 8px 0 8px}
 .v-d.p-am .n-pc{border-radius:110px 0 0 110px}
 
 /* home details: soft tiles, leaf photos */
@@ -391,3 +391,7 @@
 .v-d.p-am .n-l0,.v-e.p-am .n-l0{padding-left:64px!important}
 .v-d.p-am .n-l1,.v-d.p-am .n-lc,.v-e.p-am .n-l1,.v-e.p-am .n-lc{padding-right:64px!important}
 .v-f.p-am .n-l0,.v-f.p-am .n-lc{padding-right:64px!important}.v-f.p-am .n-l1{padding-left:64px!important}
+/* amenities text: left aligned, vertically centred */
+.p-am .n-l0,.p-am .n-l1,.p-am .n-lc{display:flex!important;flex-direction:column!important;align-items:flex-start;justify-content:center!important;text-align:left;padding-top:0!important;padding-bottom:0!important}
+.p-am .n-l0 h3,.p-am .n-l1 h3,.p-am .n-lc h3,.p-am .n-l0 ul,.p-am .n-l1 ul{text-align:left}
+.p-am .n-lc .ct,.p-am .n-l0 ul,.p-am .n-l1 ul{width:100%}

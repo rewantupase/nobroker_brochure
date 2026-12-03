@@ -59,15 +59,15 @@
 {% set cats = amenities.items() | list %}
 <section class="page am">{{ deco() }}{{ head('Amenities') }}
 <div class="ttl"><div class="kick">Ways to spend</div><div class="title">Lifestyle &amp;<br>amenities</div></div>
-<div class="row" style="left:50px;top:292px;width:699px;height:222px;border-radius:0 64px 64px 0"></div>
+<div class="row" style="left:50px;top:292px;width:699px;height:222px;border-radius:0 6px 6px 0"></div>
 <div class="slot ov" style="left:24px;top:260px;width:272px;height:286px;border-radius:112px 0 112px 0">{{ img(amen_slots[0].image, 'amenity photo 1') }}</div>
 <div class="list" style="left:314px;top:306px;width:240px;height:194px" data-fit data-min="9" data-trim="li">{% if cats[0] %}<h3>{{ cats[0][0] }}</h3><ul>{% for a in cats[0][1] %}<li>{{ a }}</li>{% endfor %}</ul>{% endif %}</div>
 <div class="slot ov" style="left:566px;top:278px;width:200px;height:200px;border-radius:50%">{{ img(amen_slots[1].image, 'amenity photo 2') }}</div>
-<div class="row" style="left:50px;top:566px;width:699px;height:236px;border-radius:64px 0 0 64px"></div>
+<div class="row" style="left:50px;top:566px;width:699px;height:236px;border-radius:6px 0 0 6px"></div>
 <div class="list" style="left:78px;top:580px;width:372px;height:208px" data-fit data-min="9" data-trim="li">{% if cats[1] %}<h3>{{ cats[1][0] }}</h3><ul>{% for a in cats[1][1] %}<li>{{ a }}</li>{% endfor %}</ul>{% endif %}
 {% for k, v in cats[2:] %}<h3 class="sub">{{ k }}</h3><ul>{% for a in v %}<li>{{ a }}</li>{% endfor %}</ul>{% endfor %}</div>
 <div class="slot ov" style="left:468px;top:534px;width:300px;height:300px;border-radius:124px 0 124px 0">{{ img(amen_slots[2].image, 'amenity photo 3') }}</div>
-<div class="row" style="left:50px;top:848px;width:699px;height:204px;border-radius:0 64px 64px 0"></div>
+<div class="row" style="left:50px;top:848px;width:699px;height:204px;border-radius:0 6px 6px 0"></div>
 <div class="slot ov" style="left:24px;top:816px;width:292px;height:246px;border-radius:112px 0 112px 0">{{ img(s.connectivity_image, 'connectivity photo') }}</div>
 <div class="list" style="left:336px;top:860px;width:392px;height:182px" data-fit data-min="9" data-trim=".ct"><h3>Connectivity</h3>{% for x in close_by[:6] %}<div class="ct"><span>{{ x.name }}</span><b>{{ x.time }}</b></div>{% endfor %}</div>
 </section>

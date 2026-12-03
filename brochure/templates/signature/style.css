@@ -270,3 +270,10 @@ img{display:block}
 /* amenities in a flow: photos overhang the red panels, a cream ring keeps the overlap clean */
 .am .slot.ov{z-index:2;box-shadow:0 0 0 7px #FFFAF5,0 16px 30px rgba(34,34,34,.22)}
 .am .list{z-index:3}
+
+/* amenities text: left aligned, centred vertically in its panel */
+.am .list{align-items:flex-start;justify-content:center;text-align:left;padding-top:0}
+.am .list h3{text-align:left}
+.am .list ul{text-align:left}
+.am .list li{padding:3px 0 3px 14px}
+.am .list li::before{position:absolute;display:block;margin:0}
