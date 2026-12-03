@@ -292,7 +292,7 @@ button,label,summary{touch-action:manipulation;-webkit-tap-highlight-color:trans
 
 <section class="hero"><div class="wrap">
   <h1 class="disp"><span>Society</span><span>brochures</span><span>automator</span></h1>
-  <div class="facts"><span>One Excel, many brochures</span><span>Six designs for every page</span><span>PDF or editable HTML</span></div>
+  <div class="facts"><span>One Excel, many brochures</span><span>Four designs for every page</span><span>PDF or editable HTML</span></div>
   <div class="btns"><label class="pill" for="xlsx" tabindex="0">Upload Excel</label><input id="xlsx" type="file" accept=".xlsx,.zip"><button class="pill sec" id="impBtn">Import builder brochure</button><button class="pill sec" id="sampleBtn">Try the sample</button><button class="pill sec" id="tplBtn">Blank Excel</button></div>
   <style>.bch{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.bchip{font:800 12px/1 inherit;text-transform:uppercase;border:2px solid #1B1B1B;border-radius:999px;background:#FFFAF5;padding:9px 13px;cursor:pointer}.bchip.on{background:#1B1B1B;color:#FFFAF5}.bbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.bmsg{font-weight:700;font-size:13px}</style>
   <div id="batch" class="sum" hidden></div>
@@ -340,7 +340,7 @@ button,label,summary{touch-action:manipulation;-webkit-tap-highlight-color:trans
 <main id="main">
   <div class="bar" id="bar">
     <div class="pn"><button class="lnk" id="prev" aria-label="Previous page">Prev</button><span id="pgName">Page 1</span><button class="lnk" id="next" aria-label="Next page">Next</button></div>
-    <div class="cmpw"><div class="seg" role="group" aria-label="Apply design to"><button data-scope="all" class="on">All pages</button><button data-scope="page">This page</button></div><button class="pill sec sm" id="cmp">Compare all 6</button></div>
+    <div class="cmpw"><div class="seg" role="group" aria-label="Apply design to"><button data-scope="all" class="on">All pages</button><button data-scope="page">This page</button></div><button class="pill sec sm" id="cmp">Compare all 4</button></div>
     <div class="chips" id="chips" role="group" aria-label="Design for this page"></div>
   </div>
   <div id="frameWrap"><iframe id="frame" title="Brochure preview"></iframe></div>
@@ -796,7 +796,7 @@ const drop = $('drop'); ['dragenter','dragover'].forEach(t => drop.addEventListe
 $('slots').addEventListener('dragover', e => { const t = e.target.closest('.pt'); if (!t) return; e.preventDefault(); t.classList.add('dz'); });
 $('slots').addEventListener('dragleave', e => { const t = e.target.closest('.pt'); if (t) t.classList.remove('dz'); });
 $('slots').addEventListener('drop', e => { const t = e.target.closest('.pt'); if (!t) return; e.preventDefault(); t.classList.remove('dz'); const f = [...e.dataTransfer.files].find(f => f.type.startsWith('image/')); if (f) { st.uploads[t.dataset.tile] = URL.createObjectURL(f); schedule(); } });
-const SWATCH = {a:['#222','#FD3753','#FFFAF5'], b:['#FBF4E4','#FD3753','#1B1B1B'], c:['#F0F0F0','#1D1D1D','#FD3753'], d:['#EBE5DA','#34383A','#FD3753'], e:['#fff','#1F2329','#FD3753'], f:['#FD3753','#E9E1D5','#1B1B1B']};
+const SWATCH = {a:['#222','#FD3753','#FFFAF5'], d:['#EBE5DA','#34383A','#FD3753'], e:['#fff','#1F2329','#FD3753'], f:['#FD3753','#E9E1D5','#1B1B1B']};
 function drawStyles(){
   const vs = Object.values(st.picks), all = vs.every(v => v === vs[0]) ? vs[0] : null;
   $('styles').innerHTML = S.STYLES.map(s => `<button class="sty${all === s.id ? ' on' : ''}" data-style="${s.id}"><div class="sw">${SWATCH[s.id].map(c => `<i style="background:${c}"></i>`).join('')}</div><b>${s.name}</b><span>${s.note}</span></button>`).join('')
@@ -835,7 +835,7 @@ function goto(i){
 }
 $('prev').addEventListener('click', () => goto(st.cur - 1)); $('next').addEventListener('click', () => goto(st.cur + 1));
 
-/* compare view: the page in view, in all 6 designs */
+/* compare view: the page in view, in all 4 designs */
 $('cmp').addEventListener('click', () => {
   const pg = st.pages[st.cur]; if (!pg) return; $('mTitle').textContent = `${pg.label}`;
   updateScope();
@@ -1214,7 +1214,7 @@ const FAQ = [['What goes in the Excel?','One tab, one column per society. Downlo
  ['Can I use photo links?','Yes: paste a link in the Photos rows (Google Drive "Anyone with the link", Dropbox, or any https picture address). The desktop and phone apps load them for you. A plain web browser is not allowed to open most links, so there you upload the picture on its slot instead.'],
  ['Why did my floor plan turn?','Landscape maps and floor plans turn upright so they fill the page. Use the Turn button on a slot to change it.'],
  ['Can I edit the text?','Download the HTML. It is one file with every image inside, so open it in any editor, change the words and print it to PDF.'],
- ['Can I mix designs?','Yes. Pick one design for everything, then change single pages from the bar above the preview, or use Compare all 6.'],
+ ['Can I mix designs?','Yes. Pick one design for everything, then change single pages from the bar above the preview, or use Compare all 4.'],
  ['What if a photo is missing?','The page shows a placeholder and the slot stays on the Still needed list. You can download anyway.']];
 $('qs').innerHTML = FAQ.map(([q, a], i) => `<div class="q"><button aria-expanded="false" aria-controls="qa${i}">${esc(q)}<span class="pl"></span></button><div class="a" id="qa${i}"><div><p>${esc(a)}</p></div></div></div>`).join('');
 $('qs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const q = b.parentElement, o = !q.classList.contains('open'); q.classList.toggle('open', o); b.setAttribute('aria-expanded', o); });

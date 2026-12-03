@@ -88,8 +88,8 @@ Twelve design options share the same data, pages and cover (`templates/_cover.ht
 `web/` is a browser-only version published as a claude.ai artifact: https://claude.ai/artifact/38McHV39qk4Ry57AFhViuv
 Upload Excel + photos, live preview, download PDF (rendered in the browser) or one-file editable HTML. Same signature design; JS port of build.py in web/index.html.
 
-## Six designs per page (website)
-Every page type (cover, why NoBroker, society, masterplan, amenities, floor plan, home details, similar societies, thank you, back cover) exists in six designs: **Signature** (the team's Canva template, default), **Brandbook** (cream, red side band), **Minimal** (grey, serif accents), **Atelier** (warm paper, charcoal panels), **Profile** (diagonal cuts, hex badges), **Column** (red column, beige panels). The website applies one design to the whole brochure, or you can change a single page from the bar above the preview ("Compare all 6" shows the page in every design). Renderer: `web/studio.js` (layout tables per design) + `web/studio.css`.
+## Four designs per page (website)
+Every page type (cover, why NoBroker, society, masterplan, amenities, floor plan, home details, similar societies, thank you, back cover) exists in four designs: **Signature** (the team's Canva template, default), **Brandbook** (cream, red side band), **Minimal** (grey, serif accents), **Atelier** (warm paper, charcoal panels), **Profile** (diagonal cuts, hex badges), **Column** (red column, beige panels). The website applies one design to the whole brochure, or you can change a single page from the bar above the preview ("Compare all 6" shows the page in every design). Renderer: `web/studio.js` (layout tables per design) + `web/studio.css`.
 Maps and floor plans are turned upright when landscape and sized to fill the page (website: auto, with a Turn button per slot; command line: Signature design, via PIL).
 
 ## Import from a builder brochure (`brochure/import_builder.py`)
@@ -102,7 +102,7 @@ python3 brochure/import_builder.py --pdf brochure.pdf --only plans --into ours.x
 Also in the local app (`python3 brochure/app.py`, "Or start from a builder brochure"). Everything is free: search uses DuckDuckGo with no key or sign up (or your own free SearXNG via `SEARXNG_URL`); `--url` also accepts the builder's project page and tries the brochure PDF links on it. Paid/keyed search APIs (`SERPER_API_KEY`, `GOOGLE_API_KEY`+`GOOGLE_CX`, `BRAVE_API_KEY`) are optional and only used if set. Google's result page itself is never scraped. A downloaded PDF is only used if it mentions the building name. Extraction is heuristic: always check the report and the pictures. Builder brochures are copyrighted: use with permission.
 
 ## Deploying the website (Vercel, free)
-`vercel.json` serves the `web/` folder as a static site (no build step). The whole studio runs in the browser: Excel upload, photos, six designs, PDF download.
+`vercel.json` serves the `web/` folder as a static site (no build step). The whole studio runs in the browser: Excel upload, photos, four designs, PDF download.
 The Python tools (`brochure/app.py`, `build.py`, `import_builder.py`) are NOT deployed there: they need Chromium and poppler, which Vercel's serverless functions cannot run. Run them on a computer or a server with Docker.
 
 ## Website hosting (Cloudflare Pages, free)

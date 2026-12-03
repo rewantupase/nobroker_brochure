@@ -1,6 +1,6 @@
 /* Brochure Studio renderer.
    Every page type (cover, why, society, masterplan, amenities, layout, details, similar societies,
-   thank you, back cover) exists in 6 designs: a = Signature (the team's Canva template), b..f = new.
+   thank you, back cover) exists in 6 designs: a = Signature (the team's Canva template), d, e, f = the three other designs.
    Pages are mixed per page: picks = {cover:'a', why:'b', ...}. Text and photos come from ctx only. */
 (function (root) {
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -9,49 +9,17 @@ const PAGE_KEYS = ['cover','why','soc','mp','am','lay','det','nb','ty','bk'];
 const PAGE_NAMES = {cover:'Cover', why:'Why NoBroker', soc:'The society', mp:'Masterplan', am:'Amenities', lay:'Floor plan', det:'Home details', nb:'Similar societies', ty:'Thank you', bk:'Back cover'};
 const STYLES = [
   {id:'a', name:'Signature', note:'Your Canva template'},
-  {id:'b', name:'Brandbook', note:'Cream paper, red side band'},
-  {id:'c', name:'Minimal', note:'Grey, serif accents, red blocks'},
   {id:'d', name:'Atelier', note:'Warm paper, charcoal panels'},
   {id:'e', name:'Profile', note:'Diagonal cuts, hex badges'},
   {id:'f', name:'Column', note:'Red column, beige panels'}
 ];
 
-/* ---------- layout tables for designs b..f: part -> [x, y, w, h, shape] ---------- */
+/* ---------- layout tables for designs d..f: part -> [x, y, w, h, shape] ---------- */
 const R = (x, y, w, h, c) => [x, y, w, h, c || ''];
 const row = (n, x, y, w, h, gap) => Array.from({length:n}, (_, i) => { const cw = (w - gap*(n-1)) / n; return R(Math.round(x + i*(cw+gap)), y, Math.round(cw), h); });
 const stats = (x, y, w, h1, y2, h2, gap) => { const a = row(4, x, y, w, h1, gap || 8), b = row(3, x, y2, w, h2, gap || 8); return {st0:a[0], st1:a[1], st2:a[2], st3:a[3], st4:b[0], st5:b[1], st6:b[2]}; };
 const four = (a, b, c, d) => ({c0:a, c1:b, c2:c, c3:d});
 const L = {};
-
-/* ---- B Brandbook: cream paper, red band at the right edge ---- */
-L.b = {
-  cover:{ph:R(0,330,742,793,'bw'), logo:R(40,38,0,0), kick:R(40,128,640,16), name:R(40,148,660,110), chips:R(40,266,660,40), hl:R(48,925,660,50), sub:R(48,980,660,22)},
-  why:{name:R(40,98,660,92), about:R(40,200,660,118), sh1:R(40,330,660,22), facts:R(40,358,660,84,'row'), sh2:R(40,458,660,22), s0:R(40,488,660,84), s1:R(40,580,660,84), s2:R(40,672,660,84), s3:R(40,764,660,84), cta:R(40,868,660,180), qr:R(560,886,124,124), web:R(60,1006,300,24)},
-  soc:{kick:R(40,96,420,16), name:R(40,114,660,92), about:R(40,218,660,80), hero:R(40,312,660,440,'cutbr'), tag:R(40,704,340,92), tagt:R(58,712,300,48), tagp:R(58,764,300,22), ...stats(40,812,660,106,930,106)},
-  soc4:{hero:R(40,312,660,560,'cutbr'), tag:R(40,824,340,92), tagt:R(58,832,300,48), tagp:R(58,884,300,22), ...Object.fromEntries(row(4,40,934,660,112,8).map((r,i)=>['st'+i,r]))},
-  mp:{kick:R(40,96,420,16), name:R(40,114,660,92), fp:R(40,222,660,844)},
-  am:{kick:R(40,96,420,16), name:R(40,114,660,92), l0:R(40,226,414,240), p0:R(466,226,246,240,'cutbr'), p1:R(40,478,246,240), l1:R(298,478,414,240), lc:R(40,730,414,326), pc:R(466,730,246,326)},
-  lay:{kick:R(40,96,380,16), x:R(40,112,320,100), c0:R(430,112,138,78), c1:R(574,112,138,78), fp:R(40,214,660,850)},
-  det:{kick:R(40,96,500,16), name:R(40,114,660,92), ...four(R(40,222,156,84),R(208,222,156,84),R(376,222,156,84),R(544,222,168,84)), ttlA:R(40,326,400,22), tiles:R(40,356,424,240), ttlK:R(486,326,226,22), kh:R(486,356,226,240), ph0:R(40,622,212,434), ph1:R(264,622,212,434), ph2:R(488,622,224,434)},
-  nb:{kick:R(40,96,420,16), name:R(40,114,660,92), n0:R(40,226,324,402), n1:R(376,226,336,402), n2:R(40,644,324,412), n3:R(376,644,336,412)},
-  ty:{logo:R(40,38,0,0), kick:R(40,98,420,16), name:R(40,116,660,104), ph:R(40,232,660,320,'cutbr'), svc:R(40,578,660,114), sh3:R(40,714,660,22), wy:R(40,744,660,188), sub:R(40,958,660,56)},
-  bk:{logo:R(40,420,0,0), waves:R(0,0,742,1123), gp:R(40,1030,0,0), as:R(204,1030,0,0), qr:R(560,950,150,150), site:R(40,500,660,24), appt:R(40,540,500,60), ct:R(40,650,500,150)}
-};
-
-/* ---- C Minimal: grey paper, B&W photos, red offset blocks, thin outlines ---- */
-L.c = {
-  cover:{ph:R(40,300,714,620,'bw'), logo:R(40,40,0,0), kick:R(40,112,640,16), name:R(40,132,714,140), hl:R(40,956,714,60), sub:R(40,1020,714,24), chips:R(40,1056,714,38)},
-  why:{name:R(40,98,714,92), about:R(40,200,714,112), sh1:R(40,326,714,22), facts:R(40,354,714,84,'row'), sh2:R(40,452,714,22), s0:R(40,482,350,160), s1:R(404,482,350,160), s2:R(40,652,350,160), s3:R(404,652,350,160), cta:R(40,832,714,200), qr:R(616,860,124,124), web:R(60,990,300,24)},
-  soc:{kick:R(40,92,420,16), name:R(40,110,714,72), hero:R(40,198,466,610), tag:R(530,198,224,128), tagt:R(544,210,196,70), tagp:R(544,286,196,24), about:R(530,344,224,464), ...stats(40,846,714,96,958,96)},
-  soc4:{hero:R(40,198,466,690), about:R(530,344,224,544), ...Object.fromEntries(row(4,40,930,714,120,10).map((r,i)=>['st'+i,r]))},
-  mp:{kick:R(40,92,420,16), name:R(40,110,714,92), fp:R(40,218,714,846)},
-  am:{kick:R(40,92,420,16), name:R(40,110,714,92), l0:R(40,218,350,244), p0:R(404,218,350,244), p1:R(40,476,350,244), l1:R(404,476,350,244), lc:R(40,734,350,322), pc:R(404,734,350,322)},
-  lay:{kick:R(40,92,380,16), x:R(40,108,320,100), c0:R(410,110,164,78), c1:R(588,110,166,78), fp:R(40,210,714,854)},
-  det:{kick:R(40,92,500,16), name:R(40,110,714,92), ...four(...row(4,40,220,714,84,10)), ttlA:R(40,326,400,22), tiles:R(40,356,440,244), ttlK:R(500,326,254,22), kh:R(500,356,254,244), ph0:R(40,626,230,430), ph1:R(282,626,230,430), ph2:R(524,626,230,430)},
-  nb:{kick:R(40,92,420,16), name:R(40,110,714,92), n0:R(40,218,351,420), n1:R(403,218,351,420), n2:R(40,652,351,404), n3:R(403,652,351,404)},
-  ty:{logo:R(40,36,0,0), kick:R(40,96,420,16), name:R(40,112,714,112), ph:R(40,244,700,316), svc:R(40,598,714,114), sh3:R(40,734,714,22), wy:R(40,764,714,184), sub:R(40,970,714,50)},
-  bk:{logo:R(40,430,0,0), gp:R(40,1030,0,0), as:R(204,1030,0,0), qr:R(604,950,150,150), site:R(40,510,714,24), appt:R(40,550,600,60), ct:R(40,660,500,150)}
-};
 
 /* ---- D Atelier: warm paper, charcoal panels, serif display, big outlined page number ---- */
 L.d = {
@@ -99,7 +67,7 @@ L.f = {
 };
 
 /* amenity photo 2 and 3 share the second photo block */
-for (const v of 'bcdef') { const T = L[v].am, r = T.p1; if (r && !T.p2) { const g = v === 'c' ? 26 : 8, h1 = Math.round((r[3] - g) / 2);
+for (const v of 'def') { const T = L[v].am, r = T.p1; if (r && !T.p2) { const g = 8, h1 = Math.round((r[3] - g) / 2);
   T.p1 = [r[0], r[1], r[2], h1, r[4]]; T.p2 = [r[0], r[1] + h1 + g, r[2], r[3] - h1 - g, r[4]]; } }
 
 /* ---------- text-fit rules: part -> "min size" + flags (autofit.js shrinks inside the fixed box) ---------- */
@@ -163,7 +131,7 @@ function chrome(v, key, label, num, o) {
 }
 const wrap = (v, key, inner, o, label, num, hdr) => `<section class="page n v-${v} p-${key}" data-key="${key.split(' ')[0]}" data-v="${v}">${hdr === false ? `<i class="n-d n-d1"></i><i class="n-d n-d2"></i><i class="n-d n-d3"></i><div class="n-vl"><span>${esc(label)}</span><b>${num}</b></div>` : chrome(v, key, label, num, o)}${inner}</section>`;
 
-/* ---------- parts: one builder per page type, shared by designs b..f ---------- */
+/* ---------- parts: one builder per page type, shared by designs d..f ---------- */
 function ptsCover(x, o, v) {
   const s = x.s, C = o.C, white = (L[v].cover.logo[4] === 'w');
   return {

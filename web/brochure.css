@@ -258,3 +258,11 @@ img{display:block}
 .d2 .cta{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding:12px 18px;border-radius:12px;background:#141012;color:#fff}
 .d2 .cta span{font-size:15px}.d2 .cta b{font-size:20px;font-weight:800;color:#fff;white-space:nowrap}
 .d2.v3 .pr{top:908px;height:160px}.d2.v3 .trk{margin-top:12px}.d2.v3 .cta{margin-top:12px;padding:9px 18px}.d2.v3 .p3{top:908px;height:154px}
+/* amenity cards: centred heading and centred bullet columns (Signature) */
+.am .list{align-items:center;justify-content:center;text-align:center;padding-top:0}
+.am .list h3{width:100%;text-align:center}
+.am .list ul{width:100%;columns:2;column-gap:22px;text-align:center}
+.am .list li{padding:3px 0}
+.am .list li::before{position:static;display:inline-block;vertical-align:middle;margin:-2px 8px 0 0}
+.am .list .ct{width:100%;text-align:left}
+.am .list .more{text-align:center}
