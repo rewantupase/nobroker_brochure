@@ -148,6 +148,7 @@ main{overflow:auto;background:var(--surface);position:relative}
 #impm input[type=text],#impm input:not([type]){width:100%;box-sizing:border-box;border:2px solid var(--line);border-radius:12px;padding:11px 12px;font:500 16px/1.3 var(--f);background:var(--paper);color:var(--ink)}
 #impm .full{width:100%;margin-top:14px}
 #impm textarea{width:100%;box-sizing:border-box;border:2px solid var(--line);border-radius:12px;padding:11px 12px;font:500 15px/1.35 var(--f);background:var(--paper);color:var(--ink);resize:vertical}
+#impm .isel{display:flex;align-items:center;padding:0 12px 0 2px}#impm .isel input{width:22px;height:22px;accent-color:var(--ink);cursor:pointer}
 #impm .sumrow{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--line);font:600 14px/1.3 var(--f)}#impm .sumrow b{flex:none}
 #impm .inm{display:grid;grid-template-columns:2fr 1fr;gap:14px;margin:0 0 18px}#impm .inm label{margin-top:0}#impFile{display:none}
 #impm .imode{margin:18px 0;border:2px solid var(--line);border-radius:16px;padding:12px 16px;background:var(--paper)}
@@ -156,7 +157,7 @@ main{overflow:auto;background:var(--surface);position:relative}
 #impm .imode label.off{opacity:.45}
 #impLog{white-space:pre-wrap;background:var(--ink);color:var(--paper);border-radius:14px;padding:14px;font:13px/1.45 ui-monospace,Consolas,monospace;max-height:260px;overflow:auto}
 .ires{border:2px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0;background:var(--paper);display:flex;gap:12px;align-items:center}
-.ires{flex-wrap:wrap}.ires>div:first-child{flex:1;min-width:0}.ires .iact{display:flex;gap:8px;flex:none}
+.ires{flex-wrap:wrap}.ires>div:nth-child(2){flex:1;min-width:0}.ires .iact{display:flex;gap:8px;flex:none}
 .iprev{flex-basis:100%;min-width:0}.ithumbs{display:flex;gap:8px;overflow-x:auto;padding:6px 0 4px;-webkit-overflow-scrolling:touch}
 .ithumbs img{height:200px;width:auto;flex:none;border:2px solid var(--line);border-radius:8px;background:#fff}
 .itag{font-style:normal;font:800 11px/1 var(--f);text-transform:uppercase;background:var(--ink);color:var(--paper);border-radius:999px;padding:3px 8px;vertical-align:2px}
@@ -379,10 +380,6 @@ button,label,summary{touch-action:manipulation;-webkit-tap-highlight-color:trans
       <label for="impUrl">Address</label><input id="impUrl" placeholder="https://builder.com/brochure.pdf"><button class="pill full" id="impUrlGo">Import link</button></section>
     <section class="card red" id="impBrowse" hidden><span class="num">D</span><h3>Search in the app's browser</h3><p class="lead">Opens a browser inside the app (Google or any site, forms and sign-ins work). When you are on the brochure PDF or the builder's page, press the red <b>Use this page</b> button in its top bar.</p>
       <button class="pill full" id="impBrowseGo">Open browser</button><div id="impBrowseState" class="hint"></div></section>
-    <section class="card" id="impMany"><span class="num">E</span><h3>Several sources</h3><p class="lead">Use more than one website or brochure for the same building. The first one starts the brochure, each next one only fills in what is still missing.</p>
-      <label for="impUrls">Web addresses (one per line)</label><textarea id="impUrls" rows="4" placeholder="https://builder.com/project\nhttps://another-site.com/project-page"></textarea>
-      <label class="pill sec full" for="impFiles" tabindex="0">Add PDF files</label><input id="impFiles" type="file" accept="application/pdf,.pdf" multiple style="display:none"><div class="hint" id="impFilesTxt"></div>
-      <button class="pill full" id="impManyGo">Import all</button></section>
     <section class="card pap"><span class="num">C</span><h3>PDF file</h3><p class="lead">A brochure PDF on this device.</p>
       <label class="pill sec full" for="impFile" tabindex="0">Choose PDF</label><input id="impFile" type="file" accept="application/pdf,.pdf"></section>
   </div>
@@ -897,32 +894,35 @@ $('impGo').addEventListener('click', async () => {
 const browserOffer = () => IM.canBrowse() ? '<p class="hint">Search yourself instead: it opens a browser inside the app (Google), and you press <b>Use this page</b> on the brochure.</p><button class="pill" id="impBrowseAlt">Search in the app\'s browser</button>' : '';
 $('impRes').addEventListener('click', e => { if (e.target.id === 'impBrowseAlt') $('impBrowseGo').click(); });
 const safeDecode = t => { try { return decodeURIComponent(t); } catch { return t; } };
-const imPdfs = [];
 $('impEnh').checked = NBImport.enhanceOn(); $('impEnh').addEventListener('change', e => { try { localStorage.setItem('nb_enhance', e.target.checked ? '1' : '0'); } catch { /* fine */ } });
-$('impFiles').addEventListener('change', e => { imPdfs.push(...e.target.files); e.target.value = ''; $('impFilesTxt').textContent = imPdfs.length ? imPdfs.length + ' PDF: ' + imPdfs.map(f => f.name).join(', ') : ''; });
-$('impManyGo').addEventListener('click', async () => {
-  const urls = $('impUrls').value.split(/\s+/).map(x => x.trim()).filter(x => /^https?:\/\//.test(x));
-  if (urls.length + imPdfs.length < 1) return $('impUrls').focus();
-  const items = [...imPdfs.map(f => ({file: f, label: f.name})), ...urls.map(u => ({url: u, label: u.replace(/^https?:\/\//, '').slice(0, 70)}))], name = $('impName').value.trim(), first = imMode(), rows = [];
-  if (imBusy) return; let base = first === 'plans';   /* base: a brochure exists to fill */
+/* tick several results: the first starts the brochure, each next one only fills in what is still missing */
+async function importSeveral(items){
+  if (imBusy || !items.length) return;
+  const name = $('impName').value.trim(), first = imMode(), rows = []; let base = first === 'plans' || imFill;   /* base: a brochure exists to fill */
   $('impLog').textContent = ''; $('impOut').innerHTML = '';
   for (let i = 0; i < items.length; i++) {
-    const it = items[i]; imLog(`\n=== Source ${i + 1} of ${items.length}: ${it.label} ===`);
-    const args = {name, keep: true, mode: base ? (first === 'plans' ? 'plans' : 'fill') : first};
-    if (it.file) { args.bytes = new Uint8Array(await it.file.arrayBuffer()); args.file = it.file.name; } else args.url = it.url;
-    const ok = await importFrom(args); if (ok) base = true; rows.push([it.label, ok]);
+    imLog(`\n=== Source ${i + 1} of ${items.length}: ${items[i].label} ===`);
+    const ok = await importFrom({url: items[i].url, name, keep: true, mode: base ? (first === 'plans' ? 'plans' : 'fill') : first});
+    if (ok) base = true; rows.push([items[i].label, ok]);
   }
-  imPdfs.length = 0; $('impFilesTxt').textContent = '';
   $('impOut').insertAdjacentHTML('afterbegin', `<h3 style="margin-top:22px">Sources read</h3>${rows.map(([l, ok]) => `<div class="sumrow"><b>${ok ? '✓' : '✗'}</b><span>${esc(l)}${ok ? '' : ' (could not be read, see the log)'}</span></div>`).join('')}`);
+  if (lastCands && lastCands.c.length) $('impOut').insertAdjacentHTML('afterbegin', '<button class="pill sec sm" id="impBackList" style="margin:0 0 12px">← Back to the results</button>');
+}
+const selBar = () => { const n = document.querySelectorAll('#impRes [data-sel]:checked').length, b = $('impSelGo'); if (b) { b.disabled = !n; b.textContent = n > 1 ? `Import the ${n} ticked sources` : n === 1 ? 'Import the ticked source' : 'Tick one or more sources'; } };
+$('impRes').addEventListener('change', e => { if (e.target.matches('[data-sel]')) selBar(); });
+$('impRes').addEventListener('click', e => {
+  if (e.target.id === 'impAll') { const all = [...document.querySelectorAll('#impRes [data-sel]')], on = all.some(x => !x.checked); all.forEach(x => x.checked = on); selBar(); }
+  if (e.target.id === 'impSelGo') { const c = lastCands && lastCands.c || [], items = [...document.querySelectorAll('#impRes [data-sel]:checked')].map(x => c[+x.dataset.sel]).filter(Boolean).map(x => ({url: x.url, label: (x.title || x.url.split('/').pop() || x.url).slice(0, 80)}));
+    importSeveral(items); }
 });
 let imFill = false;   /* true: the list is "another website" for the current brochure: fill only what is missing */
 const imHosts = new Set();
 let lastCands = null;
 function showCands(c, name, fill){
   imFill = fill; lastCands = {c, name, fill};
-  const row = (x, i) => `<div class="ires" data-row="${i}"><div><b>${x.maybe ? '<i class="itag">Closest match</i> ' : ''}${x.web ? '<i class="itag">Web page</i> ' : ''}${esc(x.web ? (x.title || x.url).slice(0, 90) : safeDecode(x.url.split('/').pop().split('?')[0]).slice(0, 80) || x.url)}</b><span>${esc(x.url)}</span></div>
+  const row = (x, i) => `<div class="ires" data-row="${i}"><label class="isel"><input type="checkbox" data-sel="${i}" aria-label="Tick to use this source"></label><div><b>${x.maybe ? '<i class="itag">Closest match</i> ' : ''}${x.web ? '<i class="itag">Web page</i> ' : ''}${esc(x.web ? (x.title || x.url).slice(0, 90) : safeDecode(x.url.split('/').pop().split('?')[0]).slice(0, 80) || x.url)}</b><span>${esc(x.url)}</span></div>
 <span class="iact"><button class="pill sec sm" data-prev="${i}">Preview</button><button class="pill sm" data-imp="${i}">${x.web ? 'Read' : 'Import'}</button></span><div class="iprev" hidden></div></div>`;
-  $('impRes').innerHTML = c.length ? `<p class="hint">${fill ? `Other websites about ${esc(name)}. Reading one fills in only what your brochure is still missing.` : `Found for ${esc(name)}: brochure PDFs first, then web pages. Tap Preview to have a look, then Import or Read.`}</p>` + c.map(row).join('')
+  $('impRes').innerHTML = c.length ? `<p class="hint">${fill ? `Other websites about ${esc(name)}. Reading one fills in only what your brochure is still missing.` : `Found for ${esc(name)}: brochure PDFs first, then web pages. Tick the sources you want (it reads all of them and combines the details), or tap Preview, then Import or Read one.`}</p>` + (c.length > 1 ? '<div class="btns" style="margin:6px 0 10px"><button class="pill sec sm" id="impAll">Tick all / none</button><button class="pill sm" id="impSelGo" disabled>Tick one or more sources</button></div>' : '') + c.map(row).join('')
     : `<p class="hint">${fill ? 'No other websites found. Try another spelling of the name, or paste a link.' : 'No brochure found. Try another spelling, add the city, or paste a link.'}</p>` + browserOffer();
   $('impRes').dataset.c = JSON.stringify(c);
 }
@@ -1257,7 +1257,7 @@ const FAQ = [['What goes in the Excel?','One tab, one column per society. Downlo
  ['What if a photo is missing?','The page shows a placeholder and the slot stays on the Still needed list. You can download anyway.']];
 $('qs').innerHTML = FAQ.map(([q, a], i) => `<div class="q"><button aria-expanded="false" aria-controls="qa${i}">${esc(q)}<span class="pl"></span></button><div class="a" id="qa${i}"><div><p>${esc(a)}</p></div></div></div>`).join('');
 $('qs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const q = b.parentElement, o = !q.classList.contains('open'); q.classList.toggle('open', o); b.setAttribute('aria-expanded', o); });
-window.__app = {st, render, S, picks: p => { Object.assign(st.picks, p); return render(); }, ready: () => rendering};
+window.__app = {st, render, S, picks: p => { Object.assign(st.picks, p); return render(); }, ready: () => rendering, showCands};
 drawStyles();
 const keep = NBPersist({st, $, render: () => render(), showErr}); window.NBStore = keep;
 keep.startup().catch(() => false).then(back => { if (!back) $('sampleBtn').click(); });
