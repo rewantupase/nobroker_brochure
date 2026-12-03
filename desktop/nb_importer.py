@@ -202,8 +202,20 @@ def api_http():
     url, method = str(j.get("url", "")), str(j.get("method", "GET")).upper()
     if not re.match(r"^https?://", url) or method not in ("GET", "POST"): return "only http(s) GET/POST", 400
     try:
-        s = IB._http()
         host = re.sub(r"^https?://([^/:]+).*$", r"\1", url)
+        mapish = host.endswith("openstreetmap.org") or "overpass" in host or host.endswith("project-osrm.org")
+        if not mapish and not os.environ.get("NB_NO_IMPERSONATE"):
+            # first a Chrome-like request (curl_cffi): builder sites and search engines treat plain Python as a bot
+            try:
+                body = j.get("body", "").encode("utf-8") if method == "POST" else None
+                hdr = {"Content-Type": j.get("type") or "application/x-www-form-urlencoded"} if method == "POST" else None
+                r = IB.browser_like_get(url, timeout=45, headers=hdr, method=method, data=body)
+                if r.status_code < 400:
+                    if len(r.content) > 80 * 1024 * 1024: return "larger than 80 MB", 413
+                    return r.content, 200, {"Content-Type": "application/octet-stream", "X-Status": str(r.status_code), "X-Type": r.headers.get("content-type", ""), "X-Url": str(r.url)}
+            except Exception as e:   # not installed, handshake refused, blocked ...: the plain route below tries
+                print("chrome-like fetch failed:", str(e)[:120])
+        s = IB._http()
         if host.endswith("openstreetmap.org") or "overpass" in host or host.endswith("project-osrm.org"):
             s.headers["User-Agent"] = f"NoBrokerBrochure/{VERSION} (Windows app; society brochure connectivity)"   # OpenStreetMap services ask apps to name themselves
         kw = {"timeout": 20 if ("overpass" in host or host.endswith("project-osrm.org")) else 45, "stream": True, "allow_redirects": True}
@@ -814,6 +826,7 @@ def selftest(path):
     for name, fn in [("webview", lambda: __import__("webview").__version__ if hasattr(__import__("webview"), "__version__") else "ok"),
                      ("pymupdf", lambda: str(__import__("pdf_extractor.pymupdf_text", fromlist=["x"]).fitz.version)),
                      ("pdf_extractor", lambda: __import__("pdf_extractor").__version__),
+                     ("chrome_like_http", lambda: "ok " + __import__("curl_cffi").__version__ if hasattr(__import__("curl_cffi.requests", fromlist=["x"]), "request") else "FAILED"),
                      ("ai_module", lambda: "ok" if AI.SCHEMA else "FAILED"),
                      ("ocr", lambda: "ok" if __import__("pdf_extractor.ocr_text", fromlist=["x"]).engine() else "FAILED: " + __import__("pdf_extractor.ocr_text", fromlist=["x"]).error()),
                      ("semantic", lambda: (lambda o: ("ok" if o["semantic"] else "FAILED: no semantic model (" + o["note"] + ")") + " top=" + o["ranked"][0]["title"])(

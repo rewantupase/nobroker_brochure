@@ -41,6 +41,13 @@ def _http():
     import requests
     s = requests.Session(); s.headers["User-Agent"] = UA; return s
 
+def browser_like_get(url, timeout=20, headers=None, method="GET", data=None):
+    """A request that looks like Chrome's: curl_cffi (curl-impersonate) sends Chrome's TLS handshake, HTTP/2 settings and
+    header set. Plain `requests` is recognised as a script by search engines and builder sites. No browser window, ~0.3 s.
+    Raises ImportError when curl_cffi is not installed (the callers then use the older routes)."""
+    from curl_cffi import requests as cr
+    return cr.request(method, url, impersonate="chrome", timeout=timeout, headers=headers, data=data, allow_redirects=True)
+
 HTML_FETCH = None   # set by the desktop app: url -> page HTML read through the real Edge/Chrome (search engines block plain Python requests)
 
 def _parse_ddg(html, n):
@@ -131,7 +138,13 @@ def search_web(query, n=10, skip=()):
     def page_html(url, params):
         """The page through the real browser when the app has one (Edge sends a genuine browser fingerprint), else plain requests."""
         full = url + "?" + urllib.parse.urlencode(params)
-        if HTML_FETCH:
+        if not os.environ.get("NB_NO_IMPERSONATE"):          # tier 1: Chrome-like request, no window
+            try:
+                r = browser_like_get(full, timeout=20)
+                if r.status_code == 200 and len(r.text) > 800 and not re.search(r"unusual traffic|captcha|are you a (?:human|robot)|verify you are", r.text[:6000], re.I): return r.text
+            except ImportError: pass
+            except Exception as e: errs.append(f"chrome-like fetch: {str(e)[:90]}")
+        if HTML_FETCH:                                        # tier 2: the real Edge / Chrome
             try:
                 h = HTML_FETCH(full)
                 if h and len(h) > 800 and not re.search(r"unusual traffic|captcha|are you a (?:human|robot)|verify you are", h[:6000], re.I): return h
