@@ -995,5 +995,23 @@ async function osmNearby({name, address, locality, city, geo}, log = () => {}) {
   return {rows, point: pt, timed: !!mins};
 }
 
-root.NBImport = {canRender, renderPage, canBrowse, browse, readStored, fetchSource, extractWeb, glanceWeb, osmNearby, glance, canSearch, findCandidates, download, extract, images, workbook, tokens, slug};
+/* a picture from an address (Excel picture links). The apps fetch it themselves; a plain browser can only open links that allow it. */
+function sniffImage(b) {
+  if (b.length > 12 && b[0] === 0xFF && b[1] === 0xD8) return 'image/jpeg';
+  if (b.length > 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47) return 'image/png';
+  if (b.length > 12 && b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45) return 'image/webp';
+  if (b.length > 6 && b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46) return 'image/gif';
+  if (/^\s*(<\?xml[^>]*>\s*)?<svg[\s>]/i.test(new TextDecoder().decode(b.slice(0, 400)))) return 'image/svg+xml';
+  return '';
+}
+async function fetchImage(url, timeout = 20) {
+  let r;
+  try { r = await http(url, {timeout}); }
+  catch (e) { throw new Error(root.NBDesktop || canSearch() ? (e.message || 'could not reach the link') : 'A web browser is not allowed to open that link. Use the desktop or phone app, or upload the picture.'); }
+  if (r.status >= 400) throw new Error(`the link answered ${r.status}: is it public (Anyone with the link)?`);
+  const type = sniffImage(r.bytes);
+  if (!type) throw new Error('the link did not give a picture: is sharing set to "Anyone with the link"?');
+  return {bytes: r.bytes, type};
+}
+root.NBImport = {fetchImage, canRender, renderPage, canBrowse, browse, readStored, fetchSource, extractWeb, glanceWeb, osmNearby, glance, canSearch, findCandidates, download, extract, images, workbook, tokens, slug};
 })(window);

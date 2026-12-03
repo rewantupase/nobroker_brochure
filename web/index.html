@@ -292,8 +292,10 @@ button,label,summary{touch-action:manipulation;-webkit-tap-highlight-color:trans
 
 <section class="hero"><div class="wrap">
   <h1 class="disp"><span>Society</span><span>brochures</span><span>automator</span></h1>
-  <div class="facts"><span>One Excel per society</span><span>Six designs for every page</span><span>PDF or editable HTML</span></div>
+  <div class="facts"><span>One Excel, many brochures</span><span>Six designs for every page</span><span>PDF or editable HTML</span></div>
   <div class="btns"><label class="pill" for="xlsx" tabindex="0">Upload Excel</label><input id="xlsx" type="file" accept=".xlsx,.zip"><button class="pill sec" id="impBtn">Import builder brochure</button><button class="pill sec" id="sampleBtn">Try the sample</button><button class="pill sec" id="tplBtn">Blank Excel</button></div>
+  <style>.bch{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.bchip{font:800 12px/1 inherit;text-transform:uppercase;border:2px solid #1B1B1B;border-radius:999px;background:#FFFAF5;padding:9px 13px;cursor:pointer}.bchip.on{background:#1B1B1B;color:#FFFAF5}.bbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.bmsg{font-weight:700;font-size:13px}</style>
+  <div id="batch" class="sum" hidden></div>
   <div id="sum" class="sum" hidden></div>
   <div id="xerr" class="err" hidden></div>
 </div>
@@ -354,7 +356,7 @@ button,label,summary{touch-action:manipulation;-webkit-tap-highlight-color:trans
   <img src="assets/nobroker-logo-white.svg" alt="NoBroker">
   <p class="big">NoBroker Studio</p>
   <p class="dates">Resale brochures, one society at a time</p>
-  <div class="links"><button id="footSample">Try the sample</button><button id="footTpl">Blank Excel</button><a href="https://www.nobroker.in" target="_blank" rel="noopener">nobroker.in</a></div>
+  <div class="links"><button id="footSample">Try the sample</button><button id="footTpl">Blank Excel</button><button id="footTplOld">Blank Excel (old format)</button><a href="https://www.nobroker.in" target="_blank" rel="noopener">nobroker.in</a></div>
 </div></footer>
 
 <div class="mbar"><button class="pill" data-pdf>Download PDF</button></div>
@@ -393,13 +395,15 @@ button,label,summary{touch-action:manipulation;-webkit-tap-highlight-color:trans
 <script src="vendor/jszip.min.js" onerror="document.write('<script src=&quot;https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js&quot;><\/script>')"></script>
 <script src="studio.js"></script>
 <script src="importer.js"></script>
+<script src="batch_fields.js"></script>
+<script src="batch.js"></script>
 <script>
 (async function(){
 const $ = id => document.getElementById(id);
 const BASE = new URL('.', document.baseURI).href;
 const [C, ICONS, CSS_A, CSS_S, FIT] = await Promise.all(['content.json','icons.json'].map(f => fetch(f).then(r => r.json())).concat(['brochure.css','studio.css','autofit.js'].map(f => fetch(f).then(r => r.text()))));
 const S = window.Studio;
-const st = { scope:'all', wb:null, fileName:'', base:'', uploads:{}, files:{}, rot:{}, dims:{}, picks:{}, ctx:null, pages:[], cur:0, edits:{}, txDrawn:false };
+const st = { batch:null, linkImgs:{}, linkFail:{}, pending:new Set(), scope:'all', wb:null, fileName:'', base:'', uploads:{}, files:{}, rot:{}, dims:{}, picks:{}, ctx:null, pages:[], cur:0, edits:{}, txDrawn:false };
 S.PAGE_KEYS.forEach(k => st.picks[k] = 'a');
 
 /* ---------------- helpers ---------------- */
@@ -438,16 +442,16 @@ function makeImg(links){
   const status = [];
   function fromValue(v){ if (blank(v)) return ['','']; v = String(v).trim();
     if (v.startsWith('data:') || v.startsWith('blob:')) return [v,'excel'];
-    if (/^https?:\/\//.test(v)) return ['','link'];
+    if (/^https?:\/\//.test(v)) { if (st.linkImgs[v]) return [st.linkImgs[v], 'link']; if (!st.linkFail[v]) st.pending.add(v); return ['', 'link']; }
     const f = st.files[baseName(v)]; if (f) return [f,'upload'];
     if (st.base) return [st.base + v.replace(/^\.?\//,''), 'excel'];
     return ['',''];
   }
   function get(slot, value, label, page){
-    let uri = st.uploads[slot] || '', src = uri ? 'upload' : '', link = false;
+    let uri = st.uploads[slot] || '', src = uri ? 'upload' : '', link = false, failed = '';
     if (!uri) for (const ext of ['jpg','jpeg','png','webp','gif','svg']) if (st.files[`${slot}.${ext}`]) { uri = st.files[`${slot}.${ext}`]; src = 'upload'; break; }
-    for (const v of [links[slot], value]) { if (uri) break; const [u, s] = fromValue(v); if (u) { uri = u; src = s; } else if (s === 'link') link = true; }
-    status.push({slot, label, page, src, uri, link}); return uri;
+    for (const v of [links[slot], value]) { if (uri) break; const [u, s] = fromValue(v); if (u) { uri = u; src = s; } else if (s === 'link') { link = true; failed = st.linkFail[String(v).trim()] || failed; } }
+    status.push({slot, label, page, src, uri, link, failed}); return uri;
   }
   return {get, status};
 }
@@ -468,13 +472,17 @@ function buildCtx(wb){
   const plans = [];
   const mkPlan = (t, us0, m) => {
     const k = slug(t), us = [...us0].sort((a,b) => (a.price_lac||0) - (b.price_lac||0));
-    const ar = us.map(u => u.area_sqft).filter(Boolean), pr = us.map(u => u.price_lac).filter(v => v), fl = us.map(u => u.floor).filter(v => typeof v === 'number');
+    let ar = us.map(u => u.area_sqft).filter(Boolean), pr = us.map(u => u.price_lac).filter(v => v), fl = us.map(u => u.floor).filter(v => typeof v === 'number');
     const fc = {}; us.forEach(u => { if (u.facing !== '–') fc[u.facing] = (fc[u.facing]||0) + 1; });
-    const top = Object.entries(fc).sort((a,b) => b[1]-a[1])[0], avg = pr.length ? pr.reduce((a,b)=>a+b,0)/pr.length : 0, nf = Object.values(fc).reduce((a, b) => a + b, 0);
+    const top = Object.entries(fc).sort((a,b) => b[1]-a[1])[0], nf = Object.values(fc).reduce((a, b) => a + b, 0);
+    let avg = pr.length ? pr.reduce((a,b)=>a+b,0)/pr.length : 0;
+    /* the one-tab form gives totals per home type (homes, price from/to), not a list of single homes */
+    const hm = num(m.homes_available), pMn = num(m.price_min_lac), pMx = num(m.price_max_lac), agg = !us.length && !!(hm || pMn || pMx);
+    if (agg && (pMn || pMx)) { pr = [pMn || pMx, pMx || pMn]; avg = (pr[0] + pr[1]) / 2; }
     return {type:t, slug:k, bhk:Math.round(num(m.bhk) || (us[0] && num(us[0].bhk)) || num(String(t).match(/\d+(\.\d+)?/)?.[0]) || 0), plan_image: img.get(`${k}_layout`, m.plan_image, `${t} floor plan`, `${t} layout`), photos:[],
       carpet:String(m.carpet_sqft || rng(ar)), builtup: m.builtup_sqft ? String(m.builtup_sqft) : '', area_label: m.carpet_sqft && !ar.length ? String(m.carpet_sqft) : rng(ar), floors:rng(fl),
-      avg_price: pr.length ? price(avg) : '–', pmin: pr.length ? price(Math.min(...pr)) : '–', top_facing: top ? top[0] : '–', parking: us.some(u => u.parking), _m:m,
-      units: us.length, pmax: pr.length ? price(Math.max(...pr)) : '–', emi: avg ? emi(avg) : '–',
+      avg_price: pr.length ? price(avg) : '–', pmin: pr.length ? price(Math.min(...pr)) : '–', top_facing: top ? top[0] : (m.facing_text ? (String(m.facing_text).split(/[,;/]/)[0].trim() || '–') : '–'), parking: us.some(u => u.parking), _m:m,
+      units: us.length || (agg ? Math.round(hm || 0) : 0), listed: us.length, _pminLac: pr.length ? Math.min(...pr) : 0, pmax: pr.length ? price(Math.max(...pr)) : '–', emi: avg ? emi(avg) : '–',
       avg_pos: pr.length && Math.max(...pr) !== Math.min(...pr) ? Math.round(100 * (avg - Math.min(...pr)) / (Math.max(...pr) - Math.min(...pr))) : 50,
       high_floor: fl.filter(f => f >= 20).length, facing: Object.entries(fc).sort((a,b) => b[1]-a[1]).map(([f, v]) => [f, Math.round(100 * v / nf)]),
       parking_label: (Object.entries(us.reduce((a, u) => (u.parking && (a[u.parking] = (a[u.parking]||0) + 1), a), {})).sort((a,b) => b[1]-a[1])[0] || ['–'])[0]};
@@ -487,8 +495,8 @@ function buildCtx(wb){
   const ph0 = String(C.phone || ''), phoneTxt = /^\+91\d{10}$/.test(ph0) ? `${ph0.slice(0, 3)} ${ph0.slice(3, 8)} ${ph0.slice(8)}` : ph0;
   plans.forEach(p => {
     p.vastu = String(p._m.vastu || '');
-    Object.assign(p, {units_label: p.units ? String(p.units) : '–', facing_text: p.facing.length ? p.facing.slice(0, 3).map(([f, pc]) => `${f} ${pc}%`).join(' · ') : '–',
-      floors_text: s.floors || p.floors, parking_text: p.parking ? p.parking_label : '–', high_text: p.units ? `${p.high_floor} of ${p.units}` : '',
+    Object.assign(p, {units_label: p.units ? String(p.units) : '–', facing_text: p.facing.length ? p.facing.slice(0, 3).map(([f, pc]) => `${f} ${pc}%`).join(' · ') : (p._m.facing_text ? String(p._m.facing_text) : '–'),
+      floors_text: s.floors || p.floors, parking_text: p.parking ? p.parking_label : '–', high_text: p.listed ? `${p.high_floor} of ${p.units}` : '',
       visit_text: 'Book a free visit to these homes', phone_text: phoneTxt});
     for (const [f] of PLAN_FIELDS) { const v = E[`p.${p.type}.${f}`]; if (v !== undefined && f !== 'why') p[f] = v; }
     const w = E[`p.${p.type}.why`]; p.why = w !== undefined ? w.split('\n').map(t => t.trim()).filter(Boolean).slice(0, 3) : whyBuy(p);
@@ -523,10 +531,10 @@ function buildCtx(wb){
     else if (e.rows) n.rows = e.rows.filter(r => String(r.price).trim()).map(r => ({bhk: String(r.bhk).replace(/\s*bhk\s*/i, '').trim(), price: r.price})); });
   for (let i = nearby.length - 1; i >= 0; i--) if (!String(nearby[i].name || '').trim()) nearby.splice(i, 1);
   X.back_image = img.get('thankyou', s.back_image, 'Thank-you photo', 'Thank you');
-  const allp = units.map(u => u.price_lac).filter(Boolean), bhks = [...new Set([...units.map(u => Math.round(num(u.bhk) || 0)), ...plans.map(p => Math.round(p.bhk))].filter(Boolean))].sort((a,b)=>a-b), flat = [...amen.values()].flat();
+  const allp = [...units.map(u => u.price_lac), ...plans.filter(p => !p.listed).map(p => p._pminLac)].filter(Boolean), bhks = [...new Set([...units.map(u => Math.round(num(u.bhk) || 0)), ...plans.map(p => Math.round(p.bhk))].filter(Boolean))].sort((a,b)=>a-b), flat = [...amen.values()].flat();
   return {s:X, amenities:[...amen.entries()], amen_slots, close_by, highlights:highlights.slice(0,7), plans, nearby, amen_icons: flat.slice(0,8).map(a => [a, amenityIcon(a)]),
     cover_bhk: bhks.length ? (bhks.length <= 2 ? bhks.join(' & ') : `${bhks[0]}–${bhks[bhks.length-1]}`) + ' BHK' : '', from_price: allp.length ? price(Math.min(...allp)) : '',
-    units: units.length, qr: qr(s.qr_url || C.qr_url || 'https://www.nobroker.in/'), status: img.status};
+    units: units.length + plans.reduce((a, p) => a + (p.listed ? 0 : (p.units || 0)), 0), qr: qr(s.qr_url || C.qr_url || 'https://www.nobroker.in/'), status: img.status};
 }
 
 /* ---------------- text editing ---------------- */
@@ -677,8 +685,73 @@ function render(){
     });
     st.cur = Math.min(st.cur, st.pages.length - 1);
     drawSummary(); drawSlots(); drawStyles(); updateBar(); if (!st.txDrawn) drawText(st.txOpen);
+    if (st.pending.size) kickLinks();
   })();
 }
+/* ---------------- pictures from links in the Excel ---------------- */
+let linkJob = null;
+const dataUrlOf = (bytes, type) => new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(new Blob([bytes], {type})); });
+function kickLinks(){
+  if (linkJob) return linkJob;
+  const todo = [...st.pending].filter(u => !st.linkImgs[u] && !st.linkFail[u]); st.pending.clear();
+  if (!todo.length || !window.NBImport || !NBImport.fetchImage) return Promise.resolve();
+  linkJob = (async () => {
+    let done = 0, next = 0;
+    const worker = async () => { while (next < todo.length) { const u = todo[next++];
+      try { const r = await NBImport.fetchImage(NBBatch.directUrl(u), 25); st.linkImgs[u] = await dataUrlOf(r.bytes, r.type); }
+      catch (e) { st.linkFail[u] = e.message || 'did not work'; }
+      done++; say(`Pictures from links: ${done} of ${todo.length}…`); } };
+    await Promise.all(Array.from({length: Math.min(6, todo.length)}, worker));
+    const bad = todo.filter(u => st.linkFail[u]).length; say(bad ? `${todo.length - bad} of ${todo.length} picture links worked. Hover "Link failed" for the reason.` : '');
+  })().finally(() => { linkJob = null; if (!st.batch || !st.batch.running) render(); });
+  return linkJob;
+}
+async function ensureLinks(){ for (let i = 0; i < 4; i++){ await kickLinks(); if (linkJob) await linkJob; render(); await rendering; if (!st.pending.size) return; } }
+
+/* ---------------- many societies in one file ---------------- */
+const safeName = t => String(t).replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'society';
+async function openBatch(wb, name, base){
+  let list; try { list = NBBatch.societies(wb); } catch (e) { showErr(e.message); return; }
+  if (!list.length) { showErr('No society found. Type a society name in the first white cell of column E ("Society 1").'); return; }
+  st.batch = {wb, list, active:-1, state:{}, running:false}; st.fileName = name; st.base = base; showErr('');
+  await activateSociety(0);
+}
+async function activateSociety(i){
+  const B = st.batch; if (B.active >= 0) B.state[B.active] = {uploads:st.uploads, edits:st.edits, rot:st.rot};
+  B.active = i; const S = B.state[i] || {uploads:{}, edits:{}, rot:{}};
+  st.wb = NBBatch.toWorkbook(B.list[i]); st.uploads = S.uploads; st.edits = S.edits; st.rot = S.rot; st.txDrawn = false; st.txOpen = null; st.cur = 0;
+  render(); await rendering; drawBatch();
+}
+function drawBatch(){
+  const el = $('batch'), B = st.batch; if (!B) { el.hidden = true; return; }
+  el.hidden = false;
+  el.innerHTML = `<b>${B.list.length} brochure${B.list.length > 1 ? 's' : ''} in this file</b><div class="bch">${B.list.map((x, i) => `<button class="bchip${i === B.active ? ' on' : ''}" data-soc="${i}">${x.index} · ${esc(x.name)}</button>`).join('')}</div>
+<div class="bbar"><button class="pill sm" id="bAll"${B.running ? ' disabled' : ''}>Make all ${B.list.length} PDF${B.list.length > 1 ? 's' : ''} (.zip)</button><span id="bMsg" class="bmsg"></span></div>`;
+}
+const bmsg = m => { const e = $('bMsg'); if (e) e.textContent = m; };
+document.addEventListener('click', e => {
+  const c = e.target.closest('[data-soc]'); if (c && st.batch && !st.batch.running) { activateSociety(+c.dataset.soc); return; }
+  if (e.target.id === 'bAll') makeAll();
+});
+async function makeAll(){
+  const B = st.batch; if (!B || B.running) return; B.running = true; drawBatch();
+  const keep = B.active, zip = new JSZip(), names = new Set(), report = [];
+  try {
+    for (let i = 0; i < B.list.length; i++){
+      const soc = B.list[i], tag = `${i + 1} of ${B.list.length}: ${soc.name}`;
+      bmsg(`${tag}: loading…`); await activateSociety(i); bmsg(`${tag}: picture links…`); await ensureLinks();
+      const filled = st.ctx.status.filter(r => r.src).length, total = st.ctx.status.length;
+      const blob = await makePdfBlob((p, n) => bmsg(`${tag}: page ${p} of ${n}…`));
+      let fn = `${safeName(soc.name)}_NoBroker_brochure.pdf`; for (let k = 2; names.has(fn); k++) fn = `${safeName(soc.name)}_${k}_NoBroker_brochure.pdf`; names.add(fn);
+      zip.file(fn, blob); report.push(`${soc.name}: ${st.pages.length} pages, ${filled} of ${total} pictures in place${filled < total ? ' (missing: ' + st.ctx.status.filter(r => !r.src).map(r => r.label).slice(0, 6).join(', ') + (total - filled > 6 ? ' …' : '') + ')' : ''}`);
+    }
+    zip.file('report.txt', report.join('\n') + '\n');
+    bmsg('Packing the zip…'); await save('NoBroker_brochures.zip', await zip.generateAsync({type:'blob'}));
+    bmsg(`Done: ${B.list.length} brochure${B.list.length > 1 ? 's' : ''} made.`);
+  } catch (e) { bmsg('Stopped: ' + e.message); }
+  B.running = false; await activateSociety(keep); if ($('bMsg') && !$('bMsg').textContent) bmsg('');
+}
+
 let timer = 0; const schedule = () => { clearTimeout(timer); timer = setTimeout(render, 120); };
 
 /* ---------------- left rail ---------------- */
@@ -690,7 +763,8 @@ function drawSummary(){
 const ROT_SLOT = s => s === 'masterplan' || /_layout$/.test(s);
 function slotRow(r){
   const rot = ROT_SLOT(r.slot) && r.uri ? `<button class="lnk" data-rot="${esc(r.slot)}" title="Turn the picture 90 degrees">Turn: ${st.rot[r.slot] === true ? 'on' : st.rot[r.slot] === false ? 'off' : 'auto'}</button>` : '';
-  const tag = r.src === 'upload' ? '<span class="tag">Uploaded</span>' : r.src ? '<span class="tag">From Excel</span>' : `<span class="tag t-miss">${r.link ? 'Web link, upload it' : 'Needed'}</span>`;
+  const tag = r.src === 'upload' ? '<span class="tag">Uploaded</span>' : r.src === 'link' ? '<span class="tag">From link</span>' : r.src ? '<span class="tag">From Excel</span>'
+    : r.failed ? `<span class="tag t-miss" title="${esc(r.failed)}">Link failed, upload it</span>` : `<span class="tag t-miss">${r.link ? (st.pending.size ? 'Loading link…' : 'Web link, upload it') : 'Needed'}</span>`;
   return `<div class="pt" data-tile="${esc(r.slot)}"><button class="pth" data-slot="${esc(r.slot)}" aria-label="${r.uri ? 'Replace' : 'Upload'} ${esc(r.label)}" style="${r.uri ? `background-image:url('${esc(r.uri)}')` : ''}">${r.uri ? '' : '+'}</button>
 <div class="ptl" title="${esc(r.label)}">${esc(r.label)}</div><div class="ptb">${tag}<span class="acts"><button class="lnk" data-slot="${esc(r.slot)}">${r.uri ? 'Replace' : 'Upload'}</button>${rot}</span></div></div>`;
 }
@@ -1023,7 +1097,9 @@ $('impOut').addEventListener('click', async e => {
 async function b64buf(u){ const t = (await (await fetch(u)).text()).trim(); const bin = atob(t); const a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; }
 async function loadWorkbook(buf, name, base){
   try { st.wb = XLSX.read(buf, {type:'array'}); } catch (e) { showErr('That file is not a readable .xlsx workbook.'); return; }
-  if (!st.wb.Sheets.society || !st.wb.Sheets.units) { showErr('The workbook needs the "society" and "units" sheets. Start from the blank Excel.'); return; }
+  if (window.NBBatch && NBBatch.detect(st.wb)) { const wb = st.wb; st.uploads = {}; st.rot = {}; st.edits = {}; await openBatch(wb, name, base); return; }
+  st.batch = null; drawBatch();
+  if (!st.wb.Sheets.society || !st.wb.Sheets.units) { showErr('This is not the NoBroker form. Start from the "Blank Excel" button.'); return; }
   showErr(''); st.fileName = name; st.base = base; st.uploads = {}; st.rot = {}; st.edits = {}; st.txDrawn = false; st.txOpen = null;
   const wt = st.wb.Sheets.website_text; if (wt) try { st.edits = JSON.parse(XLSX.utils.sheet_to_json(wt, {header:1}).slice(1).map(r => r[0] || '').join('')); } catch { st.edits = {}; }
   render();
@@ -1088,20 +1164,26 @@ async function save(filename, data){
   try { await d.save({filename, data}); say(`Saved ${filename}`); return true; } catch (e) { say(e.code === 'declined' ? 'Download cancelled.' : `Could not save (${e.code || e.message}).`); return false; }
 }
 const fileStem = () => (st.ctx?.s.name || 'brochure').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'');
-$('tplBtn').addEventListener('click', async () => save('NoBroker_brochure_input.xlsx', new Blob([await b64buf('input_template.xlsx.txt')])));
+$('tplBtn').addEventListener('click', async () => save('NoBroker_brochures_one_tab.xlsx', new Blob([await b64buf('batch_template.xlsx.txt')])));
+$('footTplOld').addEventListener('click', async () => save('NoBroker_brochure_input_old_format.xlsx', new Blob([await b64buf('input_template.xlsx.txt')])));
 const toDataURL = blob => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
+/* the open brochure as a PDF (one picture per page, like the preview) */
+async function makePdfBlob(progress){
+  await rendering; const w = frame.contentWindow; if (!w.htmlToImage) throw new Error('the image renderer did not load');
+  const pages = [...frame.contentDocument.querySelectorAll('section.page')], pdf = new jspdf.jsPDF({orientation:'p', unit:'px', format:[794,1123], hotfixes:['px_scaling'], compress:true});
+  for (let i = 0; i < pages.length; i++){
+    if (progress) progress(i + 1, pages.length);
+    const url = await w.htmlToImage.toJpeg(pages[i], {pixelRatio:2, quality:0.92, width:794, height:1123, style:{margin:'0', outline:'none'}});
+    if (i) pdf.addPage([794,1123], 'p'); pdf.addImage(url, 'JPEG', 0, 0, 794, 1123, undefined, 'FAST');
+  }
+  return pdf.output('blob');
+}
 $('pdfBtn').addEventListener('click', async () => {
   if (!st.ctx) { say('Upload an Excel or try the sample first.'); return; }
   const b = $('pdfBtn'); b.disabled = true;
   try {
-    await rendering; const w = frame.contentWindow; if (!w.htmlToImage) throw new Error('the image renderer did not load');
-    const pages = [...frame.contentDocument.querySelectorAll('section.page')], pdf = new jspdf.jsPDF({orientation:'p', unit:'px', format:[794,1123], hotfixes:['px_scaling'], compress:true});
-    for (let i = 0; i < pages.length; i++){
-      say(`Rendering page ${i+1} of ${pages.length}…`);
-      const url = await w.htmlToImage.toJpeg(pages[i], {pixelRatio:2, quality:0.92, width:794, height:1123, style:{margin:'0', outline:'none'}});
-      if (i) pdf.addPage([794,1123], 'p'); pdf.addImage(url, 'JPEG', 0, 0, 794, 1123, undefined, 'FAST');
-    }
-    say('Preparing the file…'); await save(`${fileStem()}_NoBroker_brochure.pdf`, pdf.output('blob'));
+    const blob = await makePdfBlob((i, n) => say(`Rendering page ${i} of ${n}…`));
+    say('Preparing the file…'); await save(`${fileStem()}_NoBroker_brochure.pdf`, blob);
   } catch (e) { say('PDF export failed: ' + e.message); }
   b.disabled = false;
 });
@@ -1127,8 +1209,9 @@ $('footSample').addEventListener('click', () => $('sampleBtn').click()); $('foot
 const menu = $('menu'), setMenu = o => { menu.classList.toggle('open', o); $('menuBtn').setAttribute('aria-expanded', o); };
 $('menuBtn').addEventListener('click', () => setMenu(true)); $('menuClose').addEventListener('click', () => setMenu(false));
 menu.addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });
-const FAQ = [['What goes in the Excel?','Society details, the homes you have listed, amenities, nearby places and similar societies. Download the blank Excel and every tab explains itself.'],
- ['Can I use photo links?','Not on this page, because web links cannot be loaded here. Upload the photo on its slot instead. The command line tool does fetch links.'],
+const FAQ = [['What goes in the Excel?','One tab, one column per society. Download the blank Excel: every row says what to type, and the Example column shows a finished one. Only the society name, area and city are needed; leave the rest empty to skip it.'],
+ ['How do I make many brochures at once?','Fill column E for the first society, F for the second, G for the third, and so on. Upload the file, then press "Make all PDFs": you get one PDF per society in a .zip, plus a report of any pictures still missing.'],
+ ['Can I use photo links?','Yes: paste a link in the Photos rows (Google Drive "Anyone with the link", Dropbox, or any https picture address). The desktop and phone apps load them for you. A plain web browser is not allowed to open most links, so there you upload the picture on its slot instead.'],
  ['Why did my floor plan turn?','Landscape maps and floor plans turn upright so they fill the page. Use the Turn button on a slot to change it.'],
  ['Can I edit the text?','Download the HTML. It is one file with every image inside, so open it in any editor, change the words and print it to PDF.'],
  ['Can I mix designs?','Yes. Pick one design for everything, then change single pages from the bar above the preview, or use Compare all 6.'],

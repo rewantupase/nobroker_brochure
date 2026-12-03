@@ -119,3 +119,16 @@ production branch `claude/sharp-knuth-h6u7qb` (or `main`), framework preset None
 directory `web`.
 
 Vercel also works (`vercel.json` serves `web/`), but Vercel's free Hobby plan is for non-commercial use only.
+
+
+## One tab, many brochures (the easy Excel)
+`input_template/NoBroker_brochures_one_tab.xlsx` (also the website's **Blank Excel** button) is ONE tab laid out as a form: every row is a field with a plain-English
+hint and an example, and **every society is a column** (E, F, G ...). Only society name, area and city are required; leave anything else empty to skip it.
+Home types (up to 4) take carpet area, homes available, price from/to, facing and a floor plan link; amenities and places nearby are typed in one cell each
+("Name - 10 min"); similar societies (up to 3) and all the pictures are links (Google Drive "Anyone with the link", Dropbox or any https picture address).
+
+- **Website / Windows / Mac / Android app:** upload the file, pick a society from the chips to preview it, or press **Make all N PDFs (.zip)** (one PDF per society + `report.txt` listing pictures still missing).
+  The desktop and phone apps download the pictures from the links; a plain browser is not allowed to open most links, so upload the picture there.
+- **Command line:** `python brochure/build.py --batch file.xlsx -o out/` writes `out/<society>_NoBroker_brochure.pdf` for every column (real vector PDFs, Signature design).
+- The old multi-sheet workbook (society / units / floor_plans ...) still works (footer: "Blank Excel (old format)").
+- Fields live in `brochure/batch_input.py` (one list drives the Excel, the Python reader and `web/batch_fields.js`); regenerate the template with `python brochure/make_batch_template.py`. `web/batch.js` must stay in step with `batch_input.py` (checked by converting the same file with both).

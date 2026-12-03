@@ -224,6 +224,11 @@ def load(xlsx, uploads=None):
         rng = lambda a, f=str: (f"{f(min(a))}–{f(max(a))}" if a and min(a) != max(a) else (f(a[0]) if a else "–"))
         pk = Counter(str(u["parking"]) for u in us if u["parking"])
         avg = statistics.mean(pr) if pr else 0
+        # the one-tab form gives totals per home type (homes available, price from/to), not a list of single homes
+        hm = int(num(m.get("homes_available")) or 0); pmn = num(m.get("price_min_lac")); pmx = num(m.get("price_max_lac"))
+        agg = (not us) and bool(hm or pmn or pmx)
+        if agg and (pmn or pmx): pr = [pmn or pmx, pmx or pmn]; avg = statistics.mean(pr)
+        ftxt = str(m.get("facing_text") or "").strip()
         bhk = int(num(m.get("bhk")) or (num(us[0].get("bhk")) if us else 0) or 0)
         photos = []
         for i in (1, 2, 3):
@@ -237,12 +242,13 @@ def load(xlsx, uploads=None):
             vastu=m.get("vastu") or "", units=us, parking=pk.most_common(), high_floor=sum(1 for f in fl if f >= 20),
             emi=emi(avg, c) if avg else "–",
             saving=(lambda v: f"₹{v:.1f} L" if v < 100 else price(v))(avg * c.get("brokerage_rate", 0.01)) if avg else "–",
-            area_label=rng(ar), floors=rng(fl), avg_price=price(avg) if pr else "–",
+            area_label=rng(ar) if ar else (str(carpet) if m.get("carpet_sqft") else "–"), floors=rng(fl), avg_price=price(avg) if pr else "–",
             pmin=price(min(pr)) if pr else "–", pmax=price(max(pr)) if pr else "–",
             price_range=(f"{price(min(pr))} – {price(max(pr))}" if pr and min(pr) != max(pr) else (price(pr[0]) if pr else "–")),
             avg_pos=(round(100 * (avg - min(pr)) / (max(pr) - min(pr))) if pr and max(pr) != min(pr) else 50),
             facing=[(f, v, round(100 * v / total)) for f, v in fc.most_common()],
-            top_facing=fc.most_common(1)[0][0] if fc else "–"))
+            count=len(us) or (hm if agg else 0), facing_text=ftxt, pmin_lac=min(pr) if pr else 0,
+            top_facing=fc.most_common(1)[0][0] if fc else ((re.split(r"[,;/]", ftxt)[0].strip() or "–") if ftxt else "–")))
     for pl in plans: pl["why"] = why_buy(pl, meta.get(pl["type"], {}))
     plans.sort(key=lambda p: (p["bhk"], p["type"]))
 
@@ -307,7 +313,7 @@ def load(xlsx, uploads=None):
 
     allloc = [dict(cat=kk, **i) for kk, v in location.items() for i in v]
     nearest = min(allloc, key=lambda i: mins(i["time"])) if allloc else None
-    allp = [u["price_lac"] for u in units if u["price_lac"]]; alla = [u["area_sqft"] for u in units if u["area_sqft"]]
+    allp = [u["price_lac"] for u in units if u["price_lac"]] + [p["pmin_lac"] for p in plans if not p["units"] and p["pmin_lac"]]; alla = [u["area_sqft"] for u in units if u["area_sqft"]]
     bhks = sorted(({int(num(u.get("bhk")) or 0) for u in units} | {int(num(m.get("bhk")) or 0) for m in meta.values()}) - {0})
     cover_bhk = ((" & ".join(map(str, bhks)) if len(bhks) <= 2 else f"{bhks[0]}–{bhks[-1]}") + " BHK") if bhks else ""
     amen_flat = [a for v in amen.values() for a in v]
@@ -316,7 +322,7 @@ def load(xlsx, uploads=None):
         amen_icons=[(a, amenity_icon(a)) for a in amen_flat[:8]], icon=icon_svg,
         nearest=nearest, close_by=[min(v, key=lambda i: mins(i["time"])) | {"cat": kk} for kk, v in location.items()][:5],
         features=features[:4], gallery=gallery[:3], amenities=amen, amen_count=sum(len(v) for v in amen.values()),
-        location=location, plans=plans, nearby=nearby, cover_bhk=cover_bhk, units_count=len(units),
+        location=location, plans=plans, nearby=nearby, cover_bhk=cover_bhk, units_count=len(units) + sum(p["count"] for p in plans if not p["units"]),
         from_price=price(min(allp)) if allp else "", area_range=(f"{min(alla)}–{max(alla)}" if alla else ""),
         has_tower=has_tower, has_parking=has_parking, qr=qr_data_uri(s.get("qr_url") or c.get("qr_url", "https://www.nobroker.in/")))
     return ctx, img
@@ -380,6 +386,15 @@ if __name__ == "__main__":
     ap.add_argument("--style", choices=STYLES + ("all",), default="signature", help="design style; all = every style")
     ap.add_argument("--html", action="store_true", help="also write an editable HTML+CSS folder next to the PDF")
     ap.add_argument("--images", default=None, help="extra folder of slot-named images (overrides nothing typed in Excel)")
+    ap.add_argument("--batch", action="store_true", help="the file is the one-tab form (one column per society): make one PDF per society")
     a = ap.parse_args()
+    if a.batch:
+        import batch_input as B
+        out = Path(a.o or "output/" + Path(a.xlsx).stem + "_batch"); work = out / "_societies"; work.mkdir(parents=True, exist_ok=True); done = []
+        for soc in B.read_societies(a.xlsx):
+            nm = B.safe_name(soc); x = B.write_legacy_xlsx(soc, work / f"{nm}.xlsx"); print(f"== {soc['index']}. {soc['v'].get('name')}")
+            pdf, miss = build(x, out / f"{nm}_NoBroker_brochure", a.style if a.style != "all" else "signature", Path(a.images) if a.images else None, a.html)
+            done.append(f"{soc['v'].get('name')}: {pdf.name}" + (f" ({len(miss)} pictures missing)" if miss else ""))
+        (out / "report.txt").write_text("\n".join(done) + "\n"); print(f"\n{len(done)} brochures in {out}"); raise SystemExit
     for st in (STYLES if a.style == "all" else (a.style,)):
         build(a.xlsx, f"{a.o or 'output/' + Path(a.xlsx).stem}_{st}", st, Path(a.images) if a.images else None, a.html)

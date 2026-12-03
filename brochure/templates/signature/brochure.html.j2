@@ -85,7 +85,7 @@
 <div class="kick one sk" data-fit data-min="7">{{ fp.type }} · what you get</div>
 <div class="title sn" data-fit data-min="18">{{ fp.type }}<br>homes</div>
 <div class="rule"></div>{% if det_v3 %}<div class="about why3" data-fit data-min="10"><div class="kick">Why buy this home</div>{% for w in fp.why %}<p>{{ w }}</p>{% endfor %}</div>{% else %}<div class="about" data-fit data-min="10">{% if fp.units %}{{ fp.units|length }} homes of this layout are listed with us{% else %}This layout is part of {{ s.name }}{% endif %}{% if fp.carpet and fp.carpet != '–' %}, with {{ fp.carpet }} sq ft of carpet area{% endif %}{% if fp.top_facing and fp.top_facing != '–' %}, mostly {{ fp.top_facing }} facing{% endif %}{% if fp.floors and fp.floors != '–' %}, on floors {{ fp.floors }}{% endif %}. Buy directly from the owner, with zero brokerage.</div>{% endif %}
-{% set st2 = [(fp.units|length if fp.units else '–', 'homes listed'), (fp.avg_price, 'average price'), (fp.carpet, 'sq ft carpet'), (fp.emi, 'EMI per month')] %}
+{% set st2 = [(fp.count if fp.count else '–', 'homes listed'), (fp.avg_price, 'average price'), (fp.carpet, 'sq ft carpet'), (fp.emi, 'EMI per month')] %}
 {% for v, l in st2 %}<div class="st{{ ' dv' if not loop.first }}" style="left:{{ 44 + 177 * loop.index0 }}px"><b class="one" data-fit data-min="18">{{ v }}</b><span class="one" data-fit data-min="10">{{ l }}</span></div>{% endfor %}
 <div class="row" style="left:50px;top:392px;width:699px;height:232px;border-radius:0 8px 8px 0"></div>
 <div class="slot" style="left:50px;top:392px;width:262px;height:232px;border-radius:0 0 95px 0">{{ img(fp.photos[0] if fp.photos else None, fp.type ~ ' photo 1') }}</div>
@@ -93,7 +93,7 @@
 <div class="ct"><span>Configuration</span><b>{{ fp.type }}</b></div>
 <div class="ct"><span>Carpet area</span><b>{{ fp.carpet }} sq ft</b></div>
 {% if fp.builtup %}<div class="ct"><span>Built-up area</span><b>{{ fp.builtup }} sq ft</b></div>{% endif %}
-<div class="ct"><span>Facing</span><b>{% for f, v, pc in fp.facing[:3] %}{{ f }} {{ pc }}%{{ ' · ' if not loop.last }}{% else %}–{% endfor %}</b></div>
+<div class="ct"><span>Facing</span><b>{% for f, v, pc in fp.facing[:3] %}{{ f }} {{ pc }}%{{ ' · ' if not loop.last }}{% else %}{{ fp.facing_text or '–' }}{% endfor %}</b></div>
 <div class="ct"><span>Floors</span><b>{{ s.floors or fp.floors }}</b></div>
 <div class="ct"><span>Parking</span><b>{{ fp.parking[0][0] if fp.parking else '–' }}</b></div></div>
 <div class="row" style="left:51px;top:654px;width:698px;height:232px;border-radius:8px 0 0 8px"></div>
