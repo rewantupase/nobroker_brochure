@@ -266,3 +266,7 @@ img{display:block}
 .am .list li::before{position:static;display:inline-block;vertical-align:middle;margin:-2px 8px 0 0}
 .am .list .ct{width:100%;text-align:left}
 .am .list .more{text-align:center}
+
+/* amenities in a flow: photos overhang the red panels, a cream ring keeps the overlap clean */
+.am .slot.ov{z-index:2;box-shadow:0 0 0 7px #FFFAF5,0 16px 30px rgba(34,34,34,.22)}
+.am .list{z-index:3}

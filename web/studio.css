@@ -384,3 +384,10 @@
 .v-d.p-ty .n-svc,.v-d.p-ty .n-wy{border-radius:0 30px 0 30px}
 .v-d.p-mp .n-fpb,.v-d.p-lay .n-fpb{border-radius:0 40px 0 40px}
 .v-d .n-photo.col .n-pi img,.v-f .n-photo.col .n-pi img,.v-e .n-photo .n-pi img{filter:saturate(1.12) contrast(1.04)}
+
+/* amenities in a flow: photos sit above the text panels, which reach under them */
+.v-d.p-am .n-p0,.v-d.p-am .n-p1,.v-d.p-am .n-p2,.v-d.p-am .n-pc,.v-f.p-am .n-p0,.v-f.p-am .n-p1,.v-f.p-am .n-pc{z-index:2;box-shadow:0 0 0 6px #fffaf5,0 14px 26px rgba(34,34,34,.2)}
+.v-e.p-am .n-p0,.v-e.p-am .n-p1,.v-e.p-am .n-p2,.v-e.p-am .n-pc{z-index:2}
+.v-d.p-am .n-l0,.v-e.p-am .n-l0{padding-left:64px!important}
+.v-d.p-am .n-l1,.v-d.p-am .n-lc,.v-e.p-am .n-l1,.v-e.p-am .n-lc{padding-right:64px!important}
+.v-f.p-am .n-l0,.v-f.p-am .n-lc{padding-right:64px!important}.v-f.p-am .n-l1{padding-left:64px!important}

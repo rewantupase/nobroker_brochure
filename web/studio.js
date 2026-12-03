@@ -28,7 +28,7 @@ L.d = {
   soc:{hero:R(0,90,794,430,'col'), kick:R(64,440,380,16), name:R(64,460,392,100), tag:R(40,426,440,214), tagt:R(64,570,392,34), tagp:R(64,608,392,22), about:R(504,540,250,230), ...stats(40,806,714,112,934,112)},
   soc4:{hero:R(0,90,794,560,'col'), tag:R(40,556,440,214), kick:R(64,574,380,16), name:R(64,596,392,100), tagt:R(64,702,392,34), tagp:R(64,740,392,22), about:R(504,672,250,140), ...Object.fromEntries(row(4,40,836,714,190,10).map((r,i)=>['st'+i,r]))},
   mp:{kick:R(40,98,420,16), name:R(40,116,520,92), fp:R(40,222,714,840)},
-  am:{kick:R(40,98,420,16), name:R(40,116,520,76), p0:R(40,206,300,290,'col'), l0:R(352,206,402,290), l1:R(40,508,402,290), p1:R(454,508,300,290,'col'), lc:R(40,810,402,246), pc:R(454,810,300,246,'col')},
+  am:{kick:R(40,98,420,16), name:R(40,116,520,76), p0:R(40,200,308,304,'col'), l0:R(300,222,454,262), l1:R(40,520,468,278), p1:R(462,508,292,142,'col'), p2:R(462,658,292,142,'col'), lc:R(40,838,468,210), pc:R(462,812,292,244,'col')},
   lay:{kick:R(40,92,380,16), x:R(40,108,340,100), c0:R(440,110,150,78), c1:R(604,110,150,78), fp:R(40,212,714,850)},
   det:{kick:R(40,98,500,16), name:R(40,116,520,76), ...four(...row(4,40,206,714,84,10)), ttlA:R(40,312,400,22), tiles:R(40,342,440,246), ttlK:R(500,312,254,22), kh:R(500,342,254,246), ph0:R(40,614,230,442,'col'), ph1:R(282,614,230,442,'col'), ph2:R(524,614,230,442,'col')},
   nb:{kick:R(40,98,420,16), name:R(40,116,520,76), n0:R(40,206,351,424), n1:R(403,206,351,424), n2:R(40,644,351,412), n3:R(403,644,351,412)},
@@ -43,7 +43,7 @@ L.e = {
   soc:{hero:R(0,96,794,396,'diagr'), tag:R(40,396,380,112), tagt:R(60,408,330,60), tagp:R(60,474,330,22), kick:R(40,516,420,16), name:R(40,534,714,72), about:R(40,616,714,120), ...stats(40,782,714,112,914,112)},
   soc4:{hero:R(0,96,794,440,'diagr'), tag:R(40,440,380,112), tagt:R(60,452,330,60), tagp:R(60,518,330,22), kick:R(40,570,420,16), name:R(40,588,714,72), about:R(40,670,714,130), ...Object.fromEntries(row(4,40,906,714,130,10).map((r,i)=>['st'+i,r]))},
   mp:{kick:R(40,98,420,16), name:R(40,116,640,92), fp:R(40,222,714,838)},
-  am:{kick:R(40,98,420,16), name:R(40,116,640,76), p0:R(40,204,330,256,'diagr'), l0:R(386,204,368,256), l1:R(40,476,368,256), p1:R(424,476,330,256,'diagl'), lc:R(40,748,368,308), pc:R(424,748,330,308,'diagr')},
+  am:{kick:R(40,98,420,16), name:R(40,116,640,76), p0:R(40,200,350,268,'diagr'), l0:R(344,216,410,240), l1:R(40,488,404,236), p1:R(404,478,350,262,'diagl'), lc:R(40,770,404,282), pc:R(404,750,350,306,'diagr')},
   lay:{kick:R(40,98,380,16), x:R(40,114,340,100), c0:R(420,116,164,78), c1:R(596,116,158,78), fp:R(40,216,714,846)},
   det:{kick:R(40,98,500,16), name:R(40,116,640,76), ...four(...row(4,40,206,714,84,10)), ttlA:R(40,314,400,22), tiles:R(40,344,440,244), ttlK:R(500,314,254,22), kh:R(500,344,254,244), ph0:R(40,616,230,440,'diagr'), ph1:R(282,616,230,440,'chev'), ph2:R(524,616,230,440,'diagl')},
   nb:{kick:R(40,98,420,16), name:R(40,116,640,76), n0:R(40,206,351,424), n1:R(403,206,351,424), n2:R(40,644,351,412), n3:R(403,644,351,412)},
@@ -58,7 +58,7 @@ L.f = {
   soc:{hero:R(130,90,624,380,'col'), kick:R(130,486,420,16), name:R(130,504,624,86), about:R(130,600,376,120), tag:R(524,600,230,120), tagt:R(538,610,202,64), tagp:R(538,680,202,24), ...stats(130,742,624,148,904,148)},
   soc4:{hero:R(130,90,624,470,'col'), kick:R(130,576,420,16), name:R(130,594,624,86), about:R(130,690,376,130), tag:R(524,690,230,130), tagt:R(538,700,202,70), tagp:R(538,776,202,24), ...Object.fromEntries(row(4,130,880,624,170,8).map((r,i)=>['st'+i,r]))},
   mp:{kick:R(130,98,420,16), name:R(130,116,624,92), fp:R(130,222,624,838)},
-  am:{kick:R(130,98,420,16), name:R(130,116,624,76), l0:R(130,208,300,256), p0:R(442,208,312,256), p1:R(130,476,312,256), l1:R(454,476,300,256), lc:R(130,744,300,312), pc:R(442,744,312,312)},
+  am:{kick:R(130,98,420,16), name:R(130,116,624,76), l0:R(130,222,350,236), p0:R(436,204,318,264), p1:R(130,484,318,262), l1:R(404,500,350,232), lc:R(130,774,350,276), pc:R(436,756,318,300)},
   lay:{kick:R(130,98,380,16), x:R(130,114,320,110), c0:R(440,116,150,80), c1:R(604,116,150,80), fp:R(130,216,624,846)},
   det:{kick:R(130,98,500,16), name:R(130,116,624,76), ...four(...row(4,130,206,624,84,8)), ttlA:R(130,312,400,22), tiles:R(130,342,372,248), ttlK:R(518,312,236,22), kh:R(518,342,236,248), ph0:R(130,616,200,440), ph1:R(342,616,200,440), ph2:R(554,616,200,440)},
   nb:{kick:R(130,98,420,16), name:R(130,116,624,76), n0:R(130,206,306,424), n1:R(448,206,306,424), n2:R(130,644,306,412), n3:R(448,644,306,412)},
@@ -253,16 +253,16 @@ ${x.highlights.map(([v, l], i) => few ? `<div class="st big${i ? ' dv' : ''}" st
 ${fpBox(x.s.site_plan_image, [40, 240, 714, 826], o, 'masterplan', 'masterplan / map with connectivity', 'fpa')}</section>`; },
   am(x, o, n) { const cats = x.amenities, ul = c => `<ul>${c.map(a => `<li>${esc(a)}</li>`).join('')}</ul>`;
     return `<section class="page am" data-key="am" data-v="a">${deco()}${headA('Amenities', n)}<div class="ttl"><div class="kick">Ways to spend</div><div class="title">Lifestyle &amp;<br>amenities</div></div>
-<div class="row" style="left:50px;top:271px;width:603px;height:238px;border-radius:0 8px 8px 0"></div>
-<div class="slot" style="left:50px;top:271px;width:193px;height:238px;border-radius:0 0 95px 0">${imA(x.amen_slots[0].image, 'amenity photo 1')}</div>
-<div class="list" style="left:258px;top:283px;width:292px;height:214px" data-fit data-min="9" data-trim="li">${cats[0] ? `<h3>${esc(cats[0][0])}</h3>${ul(cats[0][1])}` : ''}</div>
-<div class="slot" style="left:557px;top:296px;width:192px;height:192px;border-radius:50%">${imA(x.amen_slots[1].image, 'amenity photo 2')}</div>
-<div class="row" style="left:51px;top:546px;width:698px;height:237px;border-radius:8px 0 0 8px"></div>
-<div class="list" style="left:76px;top:558px;width:392px;height:213px" data-fit data-min="9" data-trim="li">${cats[1] ? `<h3>${esc(cats[1][0])}</h3>${ul(cats[1][1])}` : ''}${cats.slice(2).map(([k, v]) => `<h3 class="sub">${esc(k)}</h3>${ul(v)}`).join('')}</div>
-<div class="slot" style="left:484px;top:546px;width:265px;height:237px;border-radius:0 0 0 95px">${imA(x.amen_slots[2].image, 'amenity photo 3')}</div>
-<div class="row" style="left:50px;top:816px;width:699px;height:237px;border-radius:0 8px 8px 0"></div>
-<div class="slot" style="left:50px;top:816px;width:257px;height:237px;border-radius:0 0 95px 0">${imA(x.s.connectivity_image, 'connectivity photo')}</div>
-<div class="list" style="left:326px;top:828px;width:400px;height:213px" data-fit data-min="9" data-trim=".ct"><h3>Connectivity</h3>${x.close_by.map(v => `<div class="ct"><span>${esc(v.name)}</span><b>${esc(v.time)}</b></div>`).join('')}</div></section>`; },
+<div class="row" style="left:50px;top:292px;width:699px;height:222px;border-radius:0 64px 64px 0"></div>
+<div class="slot ov" style="left:24px;top:260px;width:272px;height:286px;border-radius:112px 0 112px 0">${imA(x.amen_slots[0].image, 'amenity photo 1')}</div>
+<div class="list" style="left:314px;top:306px;width:240px;height:194px" data-fit data-min="9" data-trim="li">${cats[0] ? `<h3>${esc(cats[0][0])}</h3>${ul(cats[0][1])}` : ''}</div>
+<div class="slot ov" style="left:566px;top:278px;width:200px;height:200px;border-radius:50%">${imA(x.amen_slots[1].image, 'amenity photo 2')}</div>
+<div class="row" style="left:50px;top:566px;width:699px;height:236px;border-radius:64px 0 0 64px"></div>
+<div class="list" style="left:78px;top:580px;width:372px;height:208px" data-fit data-min="9" data-trim="li">${cats[1] ? `<h3>${esc(cats[1][0])}</h3>${ul(cats[1][1])}` : ''}${cats.slice(2).map(([k, v]) => `<h3 class="sub">${esc(k)}</h3>${ul(v)}`).join('')}</div>
+<div class="slot ov" style="left:468px;top:534px;width:300px;height:300px;border-radius:124px 0 124px 0">${imA(x.amen_slots[2].image, 'amenity photo 3')}</div>
+<div class="row" style="left:50px;top:848px;width:699px;height:204px;border-radius:0 64px 64px 0"></div>
+<div class="slot ov" style="left:24px;top:816px;width:292px;height:246px;border-radius:112px 0 112px 0">${imA(x.s.connectivity_image, 'connectivity photo')}</div>
+<div class="list" style="left:336px;top:860px;width:392px;height:182px" data-fit data-min="9" data-trim=".ct"><h3>Connectivity</h3>${x.close_by.map(v => `<div class="ct"><span>${esc(v.name)}</span><b>${esc(v.time)}</b></div>`).join('')}</div></section>`; },
   lay(x, o, n, fp) { return `<section class="page lay" data-key="lay" data-v="a">${deco()}${headA(fp.type + ' layout', n)}<div class="x">${esc(fp.bhk || 'X')}<em>BHK</em></div>
 <div class="chip" style="left:487px;width:135px;background:#F2F4F7"><b class="one" data-fit data-min="12">${esc(fp.area_label)}</b><span>sqft</span></div>
 <div class="chip" style="left:637px;width:112px;background:var(--red);color:#fff;text-align:right"><b class="one" data-fit data-min="12">${esc(fp.pmin.replace('\u20b9', ''))}</b><span>starting price</span></div>
