@@ -750,10 +750,45 @@ async function extract(bytes, name, only, log) {
   return data;
 }
 
+
+/* ------------------------------------------------------------------ bigger, sharper pictures
+   Small pictures are enlarged to print size (long side up to ~1800 px) in steps with smooth resampling, then lightly sharpened.
+   This is a clean enlargement, not an AI re-draw: it removes blockiness, it cannot invent detail that was never in the picture. */
+const ENH = {target: 1800, below: 1500, maxScale: 4};
+function enhanceOn() { try { return localStorage.getItem('nb_enhance') !== '0'; } catch { return true; } }
+function enhanceCanvas(src) {
+  const long = Math.max(src.width, src.height);
+  if (long >= ENH.below || long < 40) return src;
+  let scale = Math.min(ENH.maxScale, ENH.target / long), c = src;
+  while (scale > 1.01) {   /* steps of at most 2x keep edges smooth */
+    const k = Math.min(2, scale), n = document.createElement('canvas');
+    n.width = Math.round(c.width * k); n.height = Math.round(c.height * k);
+    const x = n.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, n.width, n.height);
+    c = n; scale /= k;
+  }
+  /* unsharp-style 3x3 sharpen on the colour channels */
+  const x = c.getContext('2d'), w = c.width, h = c.height, id = x.getImageData(0, 0, w, h), d = id.data, o = new Uint8ClampedArray(d), a = 0.45;
+  for (let y = 1; y < h - 1; y++) for (let xx = 1; xx < w - 1; xx++) {
+    const i = (y * w + xx) * 4;
+    for (let ch = 0; ch < 3; ch++) { const v = d[i + ch] * (1 + 4 * a) - a * (d[i + ch - 4] + d[i + ch + 4] + d[i + ch - w * 4] + d[i + ch + w * 4]); o[i + ch] = v; }
+  }
+  id.data.set(o); x.putImageData(id, 0, 0); return c;
+}
+async function enhanceBlob(blob) {
+  if (!enhanceOn() || !blob || !/^image\/(jpeg|png|webp)/.test(blob.type)) return blob;
+  try {
+    const bmp = await createImageBitmap(blob), long = Math.max(bmp.width, bmp.height);
+    if (long >= ENH.below) { bmp.close && bmp.close(); return blob; }
+    const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height; c.getContext('2d').drawImage(bmp, 0, 0); bmp.close && bmp.close();
+    const e = enhanceCanvas(c), png = blob.type === 'image/png';
+    return await new Promise(r => e.toBlob(b => r(b || blob), png ? 'image/png' : 'image/jpeg', 0.92));
+  } catch { return blob; }
+}
+
 /* ------------------------------------------------------------------ results: images + workbook */
 async function images(data) {   /* -> {files: {'cover.jpg': Blob}, links: {slot: 'images/cover.jpg'}} */
   const files = {}, links = {};
-  const put = async (slot, c, kind) => { const f = `${slot}.${kind === 'photo' ? 'jpg' : 'png'}`; files[f] = await toBlob(c, kind); links[slot] = 'images/' + f; };
+  const put = async (slot, c, kind) => { if (enhanceOn()) c = enhanceCanvas(c); const f = `${slot}.${kind === 'photo' ? 'jpg' : 'png'}`; files[f] = await toBlob(c, kind); links[slot] = 'images/' + f; };
   for (const [slot, v] of Object.entries(data.images)) await put(slot, v.canvas, v.kind);
   for (const p of data.plans) if (p.canvas) await put(`${slug(p.type)}_layout`, p.canvas, 'plan');
   return {files, links};
@@ -1013,5 +1048,5 @@ async function fetchImage(url, timeout = 20) {
   if (!type) throw new Error('the link did not give a picture: is sharing set to "Anyone with the link"?');
   return {bytes: r.bytes, type};
 }
-root.NBImport = {fetchImage, canRender, renderPage, canBrowse, browse, readStored, fetchSource, extractWeb, glanceWeb, osmNearby, glance, canSearch, findCandidates, download, extract, images, workbook, tokens, slug};
+root.NBImport = {enhanceBlob, enhanceOn, enhanceCanvas, fetchImage, canRender, renderPage, canBrowse, browse, readStored, fetchSource, extractWeb, glanceWeb, osmNearby, glance, canSearch, findCandidates, download, extract, images, workbook, tokens, slug};
 })(window);
