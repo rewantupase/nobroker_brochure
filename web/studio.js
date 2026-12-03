@@ -255,14 +255,14 @@ ${fpBox(x.s.site_plan_image, [40, 240, 714, 826], o, 'masterplan', 'masterplan /
     return `<section class="page am" data-key="am" data-v="a">${deco()}${headA('Amenities', n)}<div class="ttl"><div class="kick">Ways to spend</div><div class="title">Lifestyle &amp;<br>amenities</div></div>
 <div class="row" style="left:50px;top:313px;width:680px;height:180px;border-radius:0 6px 6px 0"></div>
 <div class="slot ov" style="left:24px;top:260px;width:272px;height:286px;border-radius:112px 0 112px 0">${imA(x.amen_slots[0].image, 'amenity photo 1')}</div>
-<div class="list" style="left:314px;top:306px;width:240px;height:194px" data-fit data-min="9" data-trim="li">${cats[0] ? `<h3>${esc(cats[0][0])}</h3>${ul(cats[0][1])}` : ''}</div>
+<div class="list" style="left:332px;top:327px;width:218px;height:152px" data-fit data-min="9" data-trim="li">${cats[0] ? `<h3>${esc(cats[0][0])}</h3>${ul(cats[0][1])}` : ''}</div>
 <div class="slot ov" style="left:566px;top:278px;width:200px;height:200px;border-radius:50%">${imA(x.amen_slots[1].image, 'amenity photo 2')}</div>
 <div class="row" style="left:70px;top:566px;width:680px;height:236px;border-radius:6px 0 0 6px"></div>
-<div class="list" style="left:78px;top:580px;width:372px;height:208px" data-fit data-min="9" data-trim="li">${cats[1] ? `<h3>${esc(cats[1][0])}</h3>${ul(cats[1][1])}` : ''}${cats.slice(2).map(([k, v]) => `<h3 class="sub">${esc(k)}</h3>${ul(v)}`).join('')}</div>
+<div class="list" style="left:98px;top:586px;width:354px;height:196px" data-fit data-min="9" data-trim="li">${cats[1] ? `<h3>${esc(cats[1][0])}</h3>${ul(cats[1][1])}` : ''}${cats.slice(2).map(([k, v]) => `<h3 class="sub">${esc(k)}</h3>${ul(v)}`).join('')}</div>
 <div class="slot ov" style="left:468px;top:534px;width:300px;height:300px;border-radius:124px 0 124px 0">${imA(x.amen_slots[2].image, 'amenity photo 3')}</div>
-<div class="row" style="left:50px;top:865px;width:680px;height:170px;border-radius:0 6px 6px 0"></div>
+<div class="row" style="left:50px;top:855px;width:680px;height:190px;border-radius:0 6px 6px 0"></div>
 <div class="slot ov" style="left:24px;top:816px;width:292px;height:246px;border-radius:112px 0 112px 0">${imA(x.s.connectivity_image, 'connectivity photo')}</div>
-<div class="list" style="left:336px;top:860px;width:392px;height:182px" data-fit data-min="9" data-trim=".ct"><h3>Connectivity</h3>${x.close_by.map(v => `<div class="ct"><span>${esc(v.name)}</span><b>${esc(v.time)}</b></div>`).join('')}</div></section>`; },
+<div class="list" style="left:346px;top:873px;width:358px;height:154px" data-fit data-min="9" data-trim=".ct"><h3>Connectivity</h3>${x.close_by.map(v => `<div class="ct"><span>${esc(v.name)}</span><b>${esc(v.time)}</b></div>`).join('')}</div></section>`; },
   lay(x, o, n, fp) { return `<section class="page lay" data-key="lay" data-v="a">${deco()}${headA(fp.type + ' layout', n)}<div class="x">${esc(fp.bhk || 'X')}<em>BHK</em></div>
 <div class="chip" style="left:487px;width:135px;background:#F2F4F7"><b class="one" data-fit data-min="12">${esc(fp.area_label)}</b><span>sqft</span></div>
 <div class="chip" style="left:637px;width:112px;background:var(--red);color:#fff;text-align:right"><b class="one" data-fit data-min="12">${esc(fp.pmin.replace('\u20b9', ''))}</b><span>starting price</span></div>
