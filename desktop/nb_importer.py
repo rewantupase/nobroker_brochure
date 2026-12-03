@@ -594,7 +594,8 @@ def api_rank_status():
 def studio_file(name):
     p = (WEB / name).resolve()
     if not str(p).startswith(str(WEB.resolve())) or not p.is_file(): abort(404)
-    return send_file(p)
+    r = send_file(p, max_age=0); r.headers["Cache-Control"] = "no-cache"   # the window must never keep an older studio.js / studio.css after an update
+    return r
 
 @app.get("/classic")
 def home():
@@ -817,6 +818,14 @@ def open_window(url):
         webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True
         WINDOW = webview.create_window(APP_NAME, url, width=1440, height=920, min_size=(1024, 680), text_select=True, zoomable=True)
         store = _appdata() / "window"; store.mkdir(parents=True, exist_ok=True)
+        try:   # a new build of the studio: drop the window's cached copy of the old files (cookies and saved work stay)
+            import hashlib, shutil
+            stamp = hashlib.sha1(b"".join((WEB / n).read_bytes() for n in ("index.html", "studio.js", "studio.css", "brochure.css") if (WEB / n).is_file())).hexdigest()
+            sf = store / "build.stamp"
+            if not sf.is_file() or sf.read_text() != stamp:
+                for d in list(store.rglob("Cache")) + list(store.rglob("Code Cache")): shutil.rmtree(d, ignore_errors=True)
+                sf.write_text(stamp)
+        except Exception as e: print("cache stamp:", e)
         webview.start(private_mode=False, storage_path=str(store))   # blocks until the window is closed
         return True
     except Exception as e:
