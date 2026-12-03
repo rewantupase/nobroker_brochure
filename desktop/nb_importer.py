@@ -202,6 +202,8 @@ def api_http():
     url, method = str(j.get("url", "")), str(j.get("method", "GET")).upper()
     if not re.match(r"^https?://", url) or method not in ("GET", "POST"): return "only http(s) GET/POST", 400
     try:
+        import time as _t
+        t_in = max(3.0, min(float(j.get("timeout") or 45), 120.0)); t_end = _t.time() + t_in   # the caller's patience is the total for both routes
         host = re.sub(r"^https?://([^/:]+).*$", r"\1", url)
         mapish = host.endswith("openstreetmap.org") or "overpass" in host or host.endswith("project-osrm.org")
         if not mapish and not os.environ.get("NB_NO_IMPERSONATE"):
@@ -209,7 +211,7 @@ def api_http():
             try:
                 body = j.get("body", "").encode("utf-8") if method == "POST" else None
                 hdr = {"Content-Type": j.get("type") or "application/x-www-form-urlencoded"} if method == "POST" else None
-                r = IB.browser_like_get(url, timeout=45, headers=hdr, method=method, data=body)
+                r = IB.browser_like_get(url, timeout=t_in, headers=hdr, method=method, data=body)
                 if r.status_code < 400:
                     if len(r.content) > 80 * 1024 * 1024: return "larger than 80 MB", 413
                     return r.content, 200, {"Content-Type": "application/octet-stream", "X-Status": str(r.status_code), "X-Type": r.headers.get("content-type", ""), "X-Url": str(r.url)}
@@ -218,7 +220,7 @@ def api_http():
         s = IB._http()
         if host.endswith("openstreetmap.org") or "overpass" in host or host.endswith("project-osrm.org"):
             s.headers["User-Agent"] = f"NoBrokerBrochure/{VERSION} (Windows app; society brochure connectivity)"   # OpenStreetMap services ask apps to name themselves
-        kw = {"timeout": 20 if ("overpass" in host or host.endswith("project-osrm.org")) else 45, "stream": True, "allow_redirects": True}
+        kw = {"timeout": 20 if ("overpass" in host or host.endswith("project-osrm.org")) else max(3.0, t_end - _t.time()), "stream": True, "allow_redirects": True}
         r = s.post(url, data=j.get("body", "").encode("utf-8"), headers={"Content-Type": j.get("type") or "application/x-www-form-urlencoded"}, **kw) if method == "POST" else s.get(url, **kw)
         buf = bytearray()
         for chunk in r.iter_content(1 << 16):

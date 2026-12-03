@@ -59,9 +59,9 @@ async function browse(url) {
 
 
 /* GET/POST any address. In the Android app this goes through the app (no browser limits); elsewhere plain fetch. */
-async function http(url, {method = 'GET', body = '', type = ''} = {}) {
+async function http(url, {method = 'GET', body = '', type = '', timeout = 0} = {}) {
   if (root.NBDesktop) {   /* Windows app: its local server fetches the address */
-    const res = await fetch('/api/http', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({method, url, body, type})});
+    const res = await fetch('/api/http', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({method, url, body, type, timeout})});
     if (res.status !== 200) throw new Error((await res.text()) || 'no connection');
     return {status: +res.headers.get('X-Status') || 200, type: res.headers.get('X-Type') || '', url: res.headers.get('X-Url') || url, bytes: new Uint8Array(await res.arrayBuffer())};
   }
@@ -845,8 +845,8 @@ const imgKind = im => { const t = (im.url + ' ' + im.alt).toLowerCase();
   if (/amenit|club|pool|gym|garden|lounge|play|court|lobby|yoga|deck|spa/.test(t)) return 'amenity';
   if (/location|map/.test(t)) return 'map';
   return 'photo'; };
-async function loadPicture(url) {
-  const r = await http(url); if (r.status >= 400 || r.bytes.length < 3000) throw new Error('bad image');
+async function loadPicture(url, timeout = 15) {
+  const r = await http(url, {timeout}); if (r.status >= 400 || r.bytes.length < 3000) throw new Error('bad image');
   const type = /png/i.test(r.type) || /\.png/i.test(url) ? 'image/png' : /webp/i.test(r.type) || /\.webp/i.test(url) ? 'image/webp' : 'image/jpeg';
   const bmp = await createImageBitmap(new Blob([r.bytes], {type}));
   const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height; c.getContext('2d').drawImage(bmp, 0, 0); return c;
@@ -899,7 +899,17 @@ async function extractWeb(src, name, only, log) {
   imgs = imgs.map(im => ({...im, kind: imgKind(im)})).sort((a, b) => (b.alt.includes('cover og') - a.alt.includes('cover og')) || order[a.kind] - order[b.kind]).slice(0, only === 'plans' ? 14 : 26);
   log(`Downloading ${imgs.length} pictures…`);
   const got = [];
-  for (const im of imgs) { try { const c = await loadPicture(im.url); if (c.width >= 300 && c.height >= 220) got.push({...im, canvas: c, area: c.width * c.height, planLike: looksLikePlan(c)}); } catch { /* skip */ } }
+  { /* six at a time, 15 s each, 90 s in all; a site that blocks pictures is given up on early */
+    const out = new Array(imgs.length), t0 = Date.now(); let next = 0, done = 0, fails = 0, ok = 0, stop = false;
+    const worker = async () => { while (!stop) {
+      const i = next++; if (i >= imgs.length) return;
+      if (Date.now() - t0 > 90000) { stop = true; return; }
+      try { out[i] = await loadPicture(imgs[i].url, 15); ok++; } catch { fails++; if (fails >= 8 && !ok) stop = true; }
+      done++; if (done % 4 === 0 || done === imgs.length) log(`Pictures: ${done} of ${imgs.length} (${ok} downloaded)…`); } };
+    await Promise.all(Array.from({length: Math.min(6, imgs.length)}, worker));
+    if (stop) log(ok ? 'The site is slow: using the pictures that arrived.' : 'The site does not give out its pictures (blocked or offline): continuing without them. Add them by hand, or read the brochure PDF instead.');
+    imgs.forEach((im, i) => { const c = out[i]; if (c && c.width >= 300 && c.height >= 220) got.push({...im, canvas: c, area: c.width * c.height, planLike: looksLikePlan(c)}); });
+  }
   const used = []; const keep = (slot, c, where, kind = 'photo') => { const h = ahash(c); if (used.some(u => same(u, h))) return false; used.push(h); data.images[slot] = {canvas: c, kind}; R.push([`picture: ${slot}`, `${c.width}×${c.height}`, where]); return true; };
   const short = u => u.split('/').pop().split('?')[0].slice(0, 60);
   /* masterplan */
