@@ -315,3 +315,72 @@
 .v-f .p.n-logo img{height:20px!important;width:auto}
 .v-f.p-bk .p.n-logo img{height:60px!important}
 
+
+/* ===== Atelier / Profile / Column on the Signature page: palette #222222 #fffaf5 #fb3853 #b13141 #000000, same background ===== */
+.v-d,.v-e,.v-f{--acc:#fb3853;--acc2:#b13141;--wine:#b13141;--bg:#fffaf5;--ink:#222222;--ink2:rgba(34,34,34,.84);--mute:rgba(34,34,34,.6);
+  --panel:#feebeb;--dark:#222222;--line:rgba(34,34,34,.16);--pink:#fdd5d8}
+
+/* the Signature page: cream, pale ring top-right, pale disc bottom-left, red bar at the foot */
+.v-d:not(.p-cover):not(.p-ty):not(.p-bk),.v-e:not(.p-cover):not(.p-ty):not(.p-bk),.v-f:not(.p-cover):not(.p-ty):not(.p-bk){
+  background-color:#fffaf5;background-repeat:no-repeat;background-size:794px 1123px;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 794 1123' width='794' height='1123'><circle cx='785' cy='-24' r='275' fill='none' stroke='%23fb3853' stroke-opacity='.2' stroke-width='50'/><circle cx='-2.5' cy='1115.5' r='287.5' fill='%23fb3853' fill-opacity='.2'/><rect y='1081' width='794' height='42' fill='%23fb3853'/></svg>")}
+
+/* Signature header: logo left, page title + round red badge right; footer text sits on the red bar */
+.v-d:not(.p-cover):not(.p-ty):not(.p-bk) .n-vl,.v-e:not(.p-cover):not(.p-ty):not(.p-bk) .n-vl,
+.v-d .n-bignum,.v-e .n-bignum{display:none}
+.v-d:not(.p-cover):not(.p-ty):not(.p-bk) .n-logo,.v-e:not(.p-cover):not(.p-ty):not(.p-bk) .n-logo{left:46px;top:47px;height:22px}
+.v-d:not(.p-cover):not(.p-ty):not(.p-bk) .n-pt,.v-e:not(.p-cover):not(.p-ty):not(.p-bk) .n-pt{display:flex;position:absolute;right:45px;top:40px;left:auto;gap:8px;align-items:center;font:600 10px/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;color:#333}
+.v-d:not(.p-cover):not(.p-ty):not(.p-bk) .n-pt b,.v-e:not(.p-cover):not(.p-ty):not(.p-bk) .n-pt b{clip-path:none;width:34px;height:34px;border-radius:50%;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;font:800 13px/1 var(--sans);letter-spacing:0}
+.v-d:not(.p-cover):not(.p-ty):not(.p-bk) .n-ft,.v-e:not(.p-cover):not(.p-ty):not(.p-bk) .n-ft,.v-f:not(.p-cover):not(.p-ty):not(.p-bk) .n-ft{display:block;top:1081px;height:42px;line-height:42px;color:#fff;font-size:10px;letter-spacing:.2em;left:46px;right:40px;z-index:4}
+.v-f:not(.p-cover):not(.p-ty):not(.p-bk) .n-ft{left:130px}
+
+/* Profile: its corner triangles and top bar give way to the Signature frame (cover, thank you and back page keep theirs) */
+.v-e:not(.p-cover):not(.p-ty):not(.p-bk):not(.p-soc) .n-d1,.v-e:not(.p-cover):not(.p-ty):not(.p-bk) .n-d2,.v-e:not(.p-cover):not(.p-ty):not(.p-bk):not(.p-soc) .n-d3{display:none}
+
+/* dark panels come from the palette: ink, wine, black */
+.v-d .n-l0{background:var(--wine)}.v-d .n-lc{background:var(--dark)}
+.v-d .n-tagp,.v-e .n-c1 span,.v-e.p-soc .n-st0 span,.v-e.p-soc .n-st1 span,.v-e.p-soc .n-st2 span,.v-e.p-soc .n-st3 span,.v-e.p-soc .n-st4 span,.v-e.p-soc .n-st5 span,.v-e.p-soc .n-st6 span,.v-e.p-soc .n-ft{color:rgba(255,250,245,.78)}
+.v-d.p-cover .n-site{color:rgba(255,250,245,.7)}.v-d.p-ty .n-sub{color:rgba(255,250,245,.82)}
+
+/* colourful photos: natural colour in every design */
+.v-d .n-pi img,.v-e .n-pi img,.v-f .n-pi img,.v-d .n-ci img,.v-e .n-ci img,.v-f .n-ci img{filter:saturate(1.12) contrast(1.04)}
+.v-e .n-pi::after,.v-e .n-ci::after{display:none}
+.v-f .n-photo.bw .n-pi img{filter:saturate(1.12) contrast(1.04)}
+
+/* ===== Atelier: curves (leaf-shaped panels and photos) over the Signature background ===== */
+.v-d .n-d1,.v-d .n-d2,.v-d .n-d3{z-index:0}
+
+
+/* cover: the photo ends in a wave, the dark page flows up under it */
+.v-d.p-cover .n-ph{border-radius:0 0 50% 50% / 0 0 130px 130px}
+.v-d.p-cover .n-chips span{border-radius:999px}
+.v-d.p-cover .n-hl{position:relative}
+
+/* the society: photo with a big curve, the dark title card folded over it */
+.v-d.p-soc .n-hero{border-radius:0 0 0 170px}
+.v-d.p-soc .n-tag{border-radius:0 90px 0 0}
+
+/* amenities: leaves that interlock around the junctions */
+.v-d.p-am .n-p0{border-radius:110px 0 110px 0}
+.v-d.p-am .n-l0{border-radius:0 80px 0 80px}
+.v-d.p-am .n-l1{border-radius:80px 0 80px 0}
+.v-d.p-am .n-p1{border-radius:0 80px 0 0}
+.v-d.p-am .n-p2{border-radius:0 0 80px 0}
+.v-d.p-am .n-lc{border-radius:0 80px 0 80px}
+.v-d.p-am .n-pc{border-radius:110px 0 0 110px}
+
+/* home details: soft tiles, leaf photos */
+.v-d.p-det .n-c0,.v-d.p-det .n-c1,.v-d.p-det .n-c2,.v-d.p-det .n-c3{border-radius:0 26px 0 26px}
+.v-d.p-det .n-ph0{border-radius:100px 0 100px 0}
+.v-d.p-det .n-ph1{border-radius:0 100px 0 100px}
+.v-d.p-det .n-ph2{border-radius:100px 0 100px 0}
+.v-d.p-det .n-tiles,.v-d.p-det .n-kh{border-radius:0 30px 0 30px}
+
+/* why NoBroker, similar societies, thank you */
+.v-d.p-why .n-cta{border-radius:0 0 0 90px}
+.v-d.p-why .n-s0,.v-d.p-why .n-s1,.v-d.p-why .n-s2,.v-d.p-why .n-s3{border-radius:0 24px 0 24px}
+.v-d.p-nb .n-n0,.v-d.p-nb .n-n1,.v-d.p-nb .n-n2,.v-d.p-nb .n-n3{border-radius:0 80px 0 0;overflow:hidden}
+.v-d.p-ty .n-ph{border-radius:0 0 50% 50% / 0 0 110px 110px}
+.v-d.p-ty .n-svc,.v-d.p-ty .n-wy{border-radius:0 30px 0 30px}
+.v-d.p-mp .n-fpb,.v-d.p-lay .n-fpb{border-radius:0 40px 0 40px}
+.v-d .n-photo.col .n-pi img,.v-f .n-photo.col .n-pi img,.v-e .n-photo .n-pi img{filter:saturate(1.12) contrast(1.04)}

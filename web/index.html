@@ -796,7 +796,7 @@ const drop = $('drop'); ['dragenter','dragover'].forEach(t => drop.addEventListe
 $('slots').addEventListener('dragover', e => { const t = e.target.closest('.pt'); if (!t) return; e.preventDefault(); t.classList.add('dz'); });
 $('slots').addEventListener('dragleave', e => { const t = e.target.closest('.pt'); if (t) t.classList.remove('dz'); });
 $('slots').addEventListener('drop', e => { const t = e.target.closest('.pt'); if (!t) return; e.preventDefault(); t.classList.remove('dz'); const f = [...e.dataTransfer.files].find(f => f.type.startsWith('image/')); if (f) { st.uploads[t.dataset.tile] = URL.createObjectURL(f); schedule(); } });
-const SWATCH = {a:['#222','#FD3753','#FFFAF5'], d:['#EBE5DA','#34383A','#FD3753'], e:['#fff','#1F2329','#FD3753'], f:['#FD3753','#E9E1D5','#1B1B1B']};
+const SWATCH = {a:['#222','#FD3753','#FFFAF5'], d:['#FFFAF5','#B13141','#222222'], e:['#FFFAF5','#FB3853','#222222'], f:['#FB3853','#FEEBEB','#222222']};
 function drawStyles(){
   const vs = Object.values(st.picks), all = vs.every(v => v === vs[0]) ? vs[0] : null;
   $('styles').innerHTML = S.STYLES.map(s => `<button class="sty${all === s.id ? ' on' : ''}" data-style="${s.id}"><div class="sw">${SWATCH[s.id].map(c => `<i style="background:${c}"></i>`).join('')}</div><b>${s.name}</b><span>${s.note}</span></button>`).join('')
