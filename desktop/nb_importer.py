@@ -36,6 +36,7 @@ import import_builder as IB                                                     
 
 APP_NAME = "NoBroker Brochure Importer"
 VERSION = "1.0.0"
+WINDOW_ERROR = ""
 
 # ------------------------------------------------------------------ where things are saved
 def _appdata():
@@ -807,12 +808,12 @@ def api_show():
 def open_window(url):
     """The studio in its own app window: Edge WebView2 on Windows (part of Windows 10/11), WebKit on macOS.
     Returns False when no window can be made (then the web browser is used)."""
-    global WINDOW
+    global WINDOW, WINDOW_ERROR
     if "--browser" in sys.argv or os.environ.get("NB_USE_BROWSER"): return False
     try:
         import webview
     except Exception as e:
-        print("app window not available:", e); return False
+        WINDOW_ERROR = f"pywebview missing: {e}"; print("app window not available:", e); return False
     try:
         webview.settings["ALLOW_DOWNLOADS"] = True
         webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True
@@ -829,7 +830,7 @@ def open_window(url):
         webview.start(private_mode=False, storage_path=str(store))   # blocks until the window is closed
         return True
     except Exception as e:
-        WINDOW = None; print("app window failed:", e); traceback.print_exc(); return False
+        WINDOW = None; WINDOW_ERROR = str(e)[:200]; print("app window failed:", e); traceback.print_exc(); return False
 
 def selftest(path):
     """--selftest <file>: checks the parts the window app needs (used by the build workflows; the exe has no console)."""
@@ -880,7 +881,14 @@ def main():
         except OSError: time.sleep(0.1)
     if open_window(url):
         os._exit(0)       # window closed: the app stops (the background browser and server go with it)
-    webbrowser.open(url)  # no app window possible: use the web browser as before
+    if "--browser" not in sys.argv and not os.environ.get("NB_USE_BROWSER"):   # the app must be its own window: say why it could not open one
+        msg = f"{APP_NAME} could not open its own window ({WINDOW_ERROR or 'unknown reason'}).\n\nIt will open in your web browser instead.\nThe details are in: {_appdata() / 'app.log'}"
+        print(msg)
+        try:
+            if os.name == "nt":
+                import ctypes; ctypes.windll.user32.MessageBoxW(0, msg, APP_NAME, 0x40)
+        except Exception: pass
+    webbrowser.open(url)
     print("(close this window, or Quit in the studio, to stop)")
     while True: time.sleep(3600)
 
