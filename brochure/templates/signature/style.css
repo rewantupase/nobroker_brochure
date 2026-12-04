@@ -198,7 +198,7 @@ img{display:block}
 
 /* society page with four or fewer highlights: taller photo, larger stats with dividers (no empty band) */
 .soc.few .hero{height:625px}
-.soc.few .tl{top:770px}
+.soc.few .tl{top:773px}
 .soc .st.big{top:938px;padding:4px 6px 0}
 .soc .st.big b{font-size:52px;width:100%}
 .soc .st.big span{width:100%;height:58px;font-size:17px}
