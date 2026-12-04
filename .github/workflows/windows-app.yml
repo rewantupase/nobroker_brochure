@@ -71,9 +71,3 @@ jobs:
           if ($LASTEXITCODE -ne 0) { gh release create importer-latest --prerelease --title "NoBroker Brochure Importer (Windows)" --notes $notes --target $env:GITHUB_SHA }
           else { gh release edit importer-latest --notes $notes }
           gh release upload importer-latest desktop/dist/NoBrokerImporter.exe --clobber
-      - uses: actions/upload-artifact@v4
-        continue-on-error: true   # Actions storage can be full; the release above is the main download
-        with:
-          name: NoBrokerImporter-windows
-          path: desktop/dist/NoBrokerImporter.exe
-          retention-days: 7
