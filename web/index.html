@@ -224,7 +224,7 @@ body.side #sideOpen{display:none}
 .irep .miss{background:#ffe4e8;font-weight:700}
 .ipics{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:10px 0}
 .ipics figure{margin:0;border:2px solid var(--line);border-radius:12px;padding:6px;background:var(--paper);font:700 12px/1.2 var(--f);text-transform:uppercase}
-.ipics img{width:100%;aspect-ratio:4/3;object-fit:contain;border-radius:8px;display:block;margin-bottom:5px;background:var(--surface)}
+.ipics figure{position:relative}.ipics .ptag{position:absolute;top:10px;left:10px;z-index:1;border-radius:999px;padding:3px 8px;font:800 10px/1.2 var(--f);background:var(--ink);color:var(--paper)}.ipics .punused{opacity:.62}.ipics .punused .ptag{background:var(--paper);color:var(--ink);border:1px solid var(--ink)}.ipics img{width:100%;aspect-ratio:4/3;object-fit:contain;border-radius:8px;display:block;margin-bottom:5px;background:var(--surface)}
 .ipics figure label{display:block;font:700 11px/1.2 var(--f);text-transform:uppercase;margin:4px 0}
 .ipics select{display:block;width:100%;margin-top:4px;border:2px solid var(--line);border-radius:10px;padding:7px 8px;font:600 13px/1.2 var(--f);background:var(--paper);color:var(--ink)}
 .ipics .lnk{margin-top:6px;width:100%;cursor:pointer;background:var(--paper)}
@@ -1078,9 +1078,16 @@ async function importFrom({url, bytes, name, file, fill, src: given, mode: force
     if (src.kind === 'pdf') { imLog(`PDF: ${(src.bytes.length / 1048576).toFixed(1)} MB`); data = await IM.extract(src.bytes, nm, only, imLog); }
     else { imLog('No PDF here: reading the web page'); data = await IM.extractWeb(src, nm, only, imLog); }
     if (only === 'all' && data.location.length < 4) await mapConnectivity(data);
-    const {files, links} = await IM.images(data);
+    let {files, links} = await IM.images(data);
+    /* every picture of every source is kept: a new brochure starts the pool, each next source adds its own (names get a source tag so nothing is overwritten) */
+    if (mode === 'all') { imPool = {}; imSrcN = 1; } else {
+      const tag = 's' + (++imSrcN) + '_', nf = {}, nl = {};
+      for (const [f, b] of Object.entries(files)) nf[tag + f] = b;
+      for (const [k, l] of Object.entries(links)) nl[k] = String(l).replace('images/', 'images/' + tag);
+      files = nf; links = nl; }
+    Object.assign(imPool, files);
     if (mode === 'all') newFromImport(data, files, links); else mergePlans(data, files, links, mode === 'fill');
-    imLog('Done.'); showImport(data, files, mode); ok = true;
+    imLog('Done.'); showImport(data, imPool, mode); ok = true;
     if (lastCands && lastCands.c.length) $('impOut').insertAdjacentHTML('afterbegin', '<button class="pill sec sm" id="impBackList" style="margin:0 0 12px">← Back to the results</button>');
     if (src.kind === 'pdf') try { const g = await IM.glance(src.bytes, nm, 8, 130); $('impOut').insertAdjacentHTML('afterbegin', `<h3 style="margin-top:22px">The brochure</h3>${glanceHTML(g, !!nm)}`); } catch { /* the preview is optional */ }
   } catch (e) { imLog('Did not work: ' + e.message); $('impOut').innerHTML = `<p class="err">${esc(e.message)}</p>`; }
@@ -1098,7 +1105,7 @@ async function mapConnectivity(data){
     data.report.push(['connectivity (map)', `${add.length} places from OpenStreetMap`, r.timed ? 'driving times, with a city-traffic allowance' : 'times estimated from distance']);
   } catch (e) { data.report.push(['connectivity (map)', 'NOT FOUND', e.message]); }
 }
-let lastImport = null;
+let lastImport = null, imPool = {}, imSrcN = 1;
 function newFromImport(data, files, links){
   /* pictures are kept as imp_<name> and linked from the images sheet, so "Use as" can move them freely */
   st.files = {}; const pfiles = {}, plinks = {};
@@ -1179,15 +1186,15 @@ function showImport(data, files, mode){
   const types = [...new Set([...(st.ctx ? st.ctx.plans.map(p => p.type) : []), ...data.plans.map(p => p.type)])];
   const choices = slotChoices(types);
   const pics = Object.entries(files).map(([f, b]) => { const cur = picSlots(f)[0] || '';
-    return `<figure data-f="${esc(f)}"><img src="${URL.createObjectURL(b)}" alt=""><label>Use as<select data-use>${choices.map(([v, l]) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label><button class="lnk" data-dl>Download</button></figure>`; }).join('');
+    return `<figure data-f="${esc(f)}" class="${cur ? 'pused' : 'punused'}"><span class="ptag">${cur ? '✓ ' + esc((choices.find(c => c[0] === cur) || [0, cur])[1]) : 'Not used'}</span><img src="${URL.createObjectURL(b)}" alt=""><label>Use as<select data-use>${choices.map(([v, l]) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label><button class="lnk" data-dl>Download</button></figure>`; }).join('');
   $('impOut').innerHTML = `<h3 style="margin-top:22px">What we found</h3>
 <div class="btns" style="margin:10px 0">${mode === 'all' ? '<button class="pill" id="impZip">Save import (.zip)</button>' : ''}<button class="pill sec" id="impSee">See the brochure</button>${IM.canSearch() ? '<button class="pill sec" id="impMore">Not happy? Read another website</button>' : ''}</div>
 <p class="hint">Fill in what is marked under Text, and check every picture.${mode === 'all' ? ' Save the .zip to open this import again later with Upload Excel.' : ''}${IM.canSearch() ? ' Not enough? "Read another website" finds other pages about this building and fills in only what is still missing.' : ''}</p>
 <table class="irep"><tr><th>Item</th><th>Value</th><th>Where</th></tr>${data.report.map(r => `<tr class="${miss(r) ? 'miss' : ''}"><td>${esc(r[0])}</td><td>${esc(String(r[1]))}</td><td>${esc(String(r[2]))}</td></tr>`).join('')}</table>
-${pics ? `<h3>Pictures</h3><p class="hint">Wrong place? Change "Use as" and the brochure updates. Download keeps a picture on this device.</p><div class="btns" style="margin:6px 0 10px"><button class="pill sec sm" id="impDlAll">Download all pictures (.zip)</button></div><div class="ipics">${pics}</div>` : ''}`;
+${pics ? `<h3>All pictures (${Object.keys(files).length})</h3><p class="hint">Every picture from every source is here. The ones that matched a place in the brochure are marked <b>✓</b>; the rest say <b>Not used</b> and stay out of the brochure until you choose a place. Wrong place? Change "Use as" and the brochure updates. Download keeps a picture on this device.</p><div class="btns" style="margin:6px 0 10px"><button class="pill sec sm" id="impDlAll">Download all pictures (.zip)</button></div><div class="ipics">${pics}</div>` : ''}`;
 }
 let imPics = {};
-$('impOut').addEventListener('change', e => { const sel = e.target.closest('[data-use]'); if (!sel) return; const f = sel.closest('figure').dataset.f; usePicture(f, imPics[f], sel.value); });
+$('impOut').addEventListener('change', e => { const sel = e.target.closest('[data-use]'); if (!sel) return; const fg = sel.closest('figure'), f = fg.dataset.f; usePicture(f, imPics[f], sel.value); const on = !!sel.value; fg.classList.toggle('pused', on); fg.classList.toggle('punused', !on); fg.querySelector('.ptag').textContent = on ? '✓ ' + sel.options[sel.selectedIndex].text : 'Not used'; });
 $('impOut').addEventListener('click', async e => {
   const dl = e.target.closest('[data-dl]'); if (dl) { const f = dl.closest('figure').dataset.f; await save(`${fileStem()}_${f}`, imPics[f]); return; }
   if (e.target.id === 'impDlAll' && window.JSZip) { const z = new JSZip(); for (const [f, b] of Object.entries(imPics)) z.file(f, b); await save(`${fileStem()}_pictures.zip`, await z.generateAsync({type:'blob'})); return; }
@@ -1334,7 +1341,7 @@ const FAQ = [['What goes in the Excel?','One tab, one column per society. Downlo
  ['What if a photo is missing?','The page shows a placeholder and the slot stays on the Still needed list. You can download anyway.']];
 $('qs').innerHTML = FAQ.map(([q, a], i) => `<div class="q"><button aria-expanded="false" aria-controls="qa${i}">${esc(q)}<span class="pl"></span></button><div class="a" id="qa${i}"><div><p>${esc(a)}</p></div></div></div>`).join('');
 $('qs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const q = b.parentElement, o = !q.classList.contains('open'); q.classList.toggle('open', o); b.setAttribute('aria-expanded', o); });
-window.__app = {st, render, S, picks: p => { Object.assign(st.picks, p); return render(); }, ready: () => rendering, showCands};
+window.__app = {st, render, S, picks: p => { Object.assign(st.picks, p); return render(); }, ready: () => rendering, showCands, importSeveral};
 drawStyles();
 const keep = NBPersist({st, $, render: () => render(), showErr}); window.NBStore = keep;
 keep.startup().catch(() => false).then(back => { if (!back) $('sampleBtn').click(); });
