@@ -1360,7 +1360,7 @@ $('qs').addEventListener('click', e => { const b = e.target.closest('button'); i
 /* status bar at the bottom of the window */
 setInterval(() => { try {
   const a = $('sbL'); if (!a) return; const n = st.ctx && st.ctx.s && st.ctx.s.name, pg = st.pages && st.pages.length;
-  a.innerHTML = '<span class="dot"></span><b>NoBroker Studio</b>' + (window.NBDesktop ? ' · app' : '');
+  a.innerHTML = '<b>NoBroker Studio</b>' + (window.NBDesktop ? ' · app' : '');
   $('sbM').textContent = st.wb ? [n || st.fileName, pg ? 'page ' + (st.cur + 1) + ' of ' + pg : '', imScrape.length ? imScrape.length + ' source' + (imScrape.length > 1 ? 's' : '') + ' read' : '', Object.keys(imPool).length ? Object.keys(imPool).length + ' pictures' : ''].filter(Boolean).join('  ·  ') : 'No brochure open';
   $('sbR').textContent = 'Saved on this device  ·  © NoBroker';
 } catch { /* not ready */ } }, 1000);
