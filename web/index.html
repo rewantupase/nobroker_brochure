@@ -155,18 +155,37 @@ main{overflow:auto;background:var(--surface);position:relative}
 #impm textarea{width:100%;box-sizing:border-box;border:2px solid var(--line);border-radius:12px;padding:11px 12px;font:500 15px/1.35 var(--f);background:var(--paper);color:var(--ink);resize:vertical}
 #impm .isel{display:flex;align-items:center;padding:0 12px 0 2px}#impm .isel input{width:22px;height:22px;accent-color:var(--ink);cursor:pointer}
 
-.hist{display:flex;flex-direction:column;gap:8px;margin-top:10px;max-height:300px;overflow:auto;padding-right:2px}
-.hist .hrow{display:flex;align-items:stretch;border:2px solid var(--line);border-radius:14px;background:var(--paper);overflow:hidden}
-.hist .hrow.on{border-color:var(--ink);box-shadow:inset 5px 0 0 var(--red,#FD3753)}
-.hist .hgo{flex:1;min-width:0;display:flex;gap:10px;align-items:center;text-align:left;background:none;border:0;padding:8px 10px;cursor:pointer;font:inherit;color:inherit}
-.hist .hgo:hover{background:#f2f2f2}
-.hist .hth{flex:none;width:46px;height:46px;border-radius:10px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font:800 20px/1 var(--f);overflow:hidden}
-.hist .hth img{width:100%;height:100%;object-fit:cover;display:block}
-.hist .htx{min-width:0;display:flex;flex-direction:column;gap:2px}
-.hist .htx b{font:800 15px/1.2 var(--f);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hist .htx small{font:500 12px/1.2 var(--f);color:#555;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hist .hdel{flex:none;width:36px;border:0;border-left:2px solid var(--line);background:none;font:700 20px/1 var(--f);cursor:pointer;color:#555}
-.hist .hdel:hover{background:var(--red,#FD3753);color:#000}
+/* history sidebar (like Claude / ChatGPT): full-height panel on the left, the page shifts to the right */
+body.side{padding-left:288px}
+body.side .hero .shot{transform:scale(.78);transform-origin:right bottom}
+#side{position:fixed;left:0;top:0;bottom:0;width:288px;z-index:30;background:#1B1B1B;color:#fff;display:flex;flex-direction:column;transform:translateX(-100%);transition:transform .2s ease;border-right:2px solid #000}
+body.side #side{transform:none}
+#side .sdtop{display:flex;gap:8px;align-items:center;padding:14px 12px 8px}
+#side .snew{flex:1;display:flex;align-items:center;gap:8px;background:var(--red,#FD3753);color:#000;border:0;border-radius:999px;padding:11px 16px;font:800 14px/1 var(--f);text-transform:uppercase;cursor:pointer}
+#side .snew:hover{background:#fff}
+#side .sx{flex:none;width:40px;height:40px;border-radius:12px;border:2px solid #444;background:none;color:#fff;font:700 16px/1 var(--f);cursor:pointer}
+#side .sx:hover{border-color:#fff}
+#side .sq{margin:6px 12px 8px;border:2px solid #444;background:#262626;color:#fff;border-radius:12px;padding:9px 12px;font:500 14px/1.2 var(--f)}
+#side .sq::placeholder{color:#999}
+#side .hist{flex:1;overflow:auto;padding:0 8px 8px;scrollbar-width:thin;scrollbar-color:#555 #1B1B1B}
+#side .hg{margin:14px 8px 6px;font:800 11px/1 var(--f);text-transform:uppercase;letter-spacing:.08em;color:#999}
+#side .hrow{display:flex;align-items:center;border-radius:12px;margin-bottom:2px;position:relative}
+#side .hrow:hover{background:#2c2c2c}
+#side .hrow.on{background:#3a3a3a;box-shadow:inset 4px 0 0 var(--red,#FD3753)}
+#side .hgo{flex:1;min-width:0;display:flex;gap:10px;align-items:center;text-align:left;background:none;border:0;padding:8px 10px;cursor:pointer;font:inherit;color:inherit}
+#side .hth{flex:none;width:36px;height:36px;border-radius:9px;background:#444;color:#fff;display:flex;align-items:center;justify-content:center;font:800 16px/1 var(--f);overflow:hidden}
+#side .hth img{width:100%;height:100%;object-fit:cover;display:block}
+#side .htx{min-width:0;display:flex;flex-direction:column;gap:2px}
+#side .htx b{font:700 14px/1.2 var(--f);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#side .htx small{font:500 11.5px/1.2 var(--f);color:#aaa;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#side .hdel{flex:none;width:30px;height:30px;margin-right:6px;border:0;border-radius:8px;background:none;color:#aaa;font:700 18px/1 var(--f);cursor:pointer;opacity:0}
+#side .hrow:hover .hdel,#side .hrow.on .hdel,#side .hdel:focus{opacity:1}
+#side .hdel:hover{background:var(--red,#FD3753);color:#000}
+#side .hint{color:#aaa;margin:10px 14px;font-size:13px}
+#side .sdfoot{padding:10px 14px;border-top:2px solid #333;font:500 12px/1.3 var(--f);color:#999}
+#sideOpen{position:fixed;left:12px;top:12px;z-index:29;border:2px solid var(--ink);background:var(--paper);border-radius:999px;padding:9px 16px;font:800 13px/1 var(--f);text-transform:uppercase;cursor:pointer}
+body.side #sideOpen{display:none}
+@media(max-width:768px){body.side{padding-left:0}#side{box-shadow:6px 0 24px rgba(0,0,0,.35)}#sideOpen{top:auto;bottom:74px;left:12px}}
 #impm .sumrow{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--line);font:600 14px/1.3 var(--f)}#impm .sumrow b{flex:none}
 #impm .inm{display:grid;grid-template-columns:2fr 1fr;gap:14px;margin:0 0 18px}#impm .inm label{margin-top:0}#impFile{display:none}
 #impm .imode{margin:18px 0;border:2px solid var(--line);border-radius:16px;padding:12px 16px;background:var(--paper)}
@@ -304,6 +323,13 @@ button,label,summary{touch-action:manipulation;-webkit-tap-highlight-color:trans
 }
 </style>
 
+<aside id="side" aria-label="Brochure history">
+  <div class="sdtop"><button class="snew" id="sideNew" type="button">＋ New brochure</button><button class="sx" id="sideX" type="button" aria-label="Hide the history" title="Hide">«</button></div>
+  <input class="sq" id="histQ" type="search" placeholder="Search brochures" aria-label="Search brochures">
+  <div id="hist" class="hist"></div>
+  <div class="sdfoot">Saved on this device only. Click a brochure to switch to it.</div>
+</aside>
+<button id="sideOpen" type="button" aria-label="Show the history">☰ History</button>
 <header class="nav"><div class="wrap">
   <div class="mark"><img src="assets/nobroker-logo.svg" alt="NoBroker"><span>Studio</span></div>
   <nav class="links"><a href="#photos">Photos</a><a href="#text">Text</a><a href="#design">Design</a><a href="#download">Download</a><a href="#faq">Questions</a></nav>
@@ -325,12 +351,6 @@ button,label,summary{touch-action:manipulation;-webkit-tap-highlight-color:trans
 
 <div class="app">
 <aside id="rail">
-  <section class="card" id="histCard">
-    <span class="num">00</span><h2>History</h2>
-    <p class="lead">Click a brochure to switch to it.</p>
-    <div id="hist" class="hist"></div>
-  </section>
-
   <section class="card" id="photos">
     <span class="num">01</span><h2>Photos</h2>
     <p class="lead">Add the pictures the brochure needs. Maps and floor plans turn upright by themselves.</p>

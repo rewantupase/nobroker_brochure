@@ -59,15 +59,29 @@ window.NBPersist = function (env) {
 
   /* ---- the History card */
   const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : new Date(t).toLocaleDateString(undefined, {day: 'numeric', month: 'short'}); };
+  const dayGroup = t => { const d = new Date(), s0 = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), day = 86400000; return t >= s0 ? 'Today' : t >= s0 - day ? 'Yesterday' : t >= s0 - 7 * day ? 'Previous 7 days' : 'Older'; };
   async function drawHist() {
     const box = $('hist'); if (!box) return;
     let list = []; try { list = (await entries()).filter(([, v]) => v && v.wb).map(([k, v]) => ({k, ...v, title: v.title || String(v.name || 'Brochure').replace(/\.xlsx$/i, '')})).sort((a, b) => b.t - a.t); } catch { /* storage not available */ }
-    if (!list.length) { box.innerHTML = '<p class="hint">Nothing yet. Every brochure you open or import is kept here, so you can switch back to it.</p>'; return; }
-    box.innerHTML = list.map(x => `<div class="hrow${x.k === curKey ? ' on' : ''}" data-k="${esc(x.k)}"><button class="hgo" type="button" aria-label="Open ${esc(x.title)}">`
-      + `<span class="hth">${x.thumb ? `<img src="${x.thumb}" alt="">` : esc((x.title || '?').trim().charAt(0).toUpperCase())}</span>`
-      + `<span class="htx"><b>${esc(x.title)}</b><small>${esc([x.city, x.pages ? x.pages + ' pages' : '', ago(x.t)].filter(Boolean).join(' · '))}</small></span></button>`
-      + `<button class="hdel" type="button" aria-label="Remove ${esc(x.title)} from history" title="Remove from history">×</button></div>`).join('');
+    const q = ($('histQ') && $('histQ').value || '').trim().toLowerCase(); if (q) list = list.filter(x => (x.title + ' ' + (x.city || '')).toLowerCase().includes(q));
+    if (!list.length) { box.innerHTML = `<p class="hint">${q ? 'No brochure matches.' : 'Nothing yet. Every brochure you open or import is kept here, so you can switch back to it.'}</p>`; return; }
+    let last = '', html = '';
+    for (const x of list) {
+      const g = dayGroup(x.t); if (g !== last) { html += `<div class="hg">${g}</div>`; last = g; }
+      html += `<div class="hrow${x.k === curKey ? ' on' : ''}" data-k="${esc(x.k)}"><button class="hgo" type="button" aria-label="Open ${esc(x.title)}">`
+        + `<span class="hth">${x.thumb ? `<img src="${x.thumb}" alt="">` : esc((x.title || '?').trim().charAt(0).toUpperCase())}</span>`
+        + `<span class="htx"><b>${esc(x.title)}</b><small>${esc([x.city, x.pages ? x.pages + ' pages' : '', ago(x.t)].filter(Boolean).join(' · '))}</small></span></button>`
+        + `<button class="hdel" type="button" aria-label="Remove ${esc(x.title)} from history" title="Remove from history">×</button></div>`;
+    }
+    box.innerHTML = html;
   }
+  /* the sidebar itself: open on wide screens, a drawer on phones */
+  const phone = () => matchMedia('(max-width:768px)').matches;
+  function setSide(on, keep) { document.body.classList.toggle('side', on); if (!keep) try { localStorage.setItem('nb_side', on ? '1' : '0'); } catch { /* fine */ } }
+  (() => { let v = null; try { v = localStorage.getItem('nb_side'); } catch { /* fine */ } setSide(phone() ? false : v === null ? innerWidth >= 1100 : v === '1', true); })();
+  $('sideX').addEventListener('click', () => setSide(false)); $('sideOpen').addEventListener('click', () => setSide(true));
+  $('sideNew').addEventListener('click', () => { if (phone()) setSide(false, true); scrollTo({top: 0, behavior: 'smooth'}); });
+  $('histQ').addEventListener('input', drawHist);
   async function switchTo(k) {
     if (k === curKey) return;
     await save(true);   /* what you have open now is saved first */
@@ -79,7 +93,7 @@ window.NBPersist = function (env) {
     const row = e.target.closest && e.target.closest('#hist .hrow'); if (!row) return;
     const k = row.dataset.k;
     if (e.target.closest('.hdel')) { if (!confirm('Remove this brochure from the history?')) return; await del(k); if (k === curKey) { curKey = null; baseline = lastSig = sig(); sampleLike = true; } drawHist(); }
-    else if (e.target.closest('.hgo')) switchTo(k);
+    else if (e.target.closest('.hgo')) { switchTo(k); if (phone()) setSide(false, true); }
   });
 
   const fresh = $('resume');
