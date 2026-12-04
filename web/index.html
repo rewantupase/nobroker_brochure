@@ -158,6 +158,7 @@ main{overflow:auto;background:var(--surface);position:relative}
 /* history sidebar (like Claude / ChatGPT): full-height panel on the left, the page shifts to the right */
 body.side{padding-left:288px}
 body.side .hero .shot{transform:scale(.78);transform-origin:right bottom}
+#sbar{display:none}
 /* app-style shell (desktop): no landing page, a slim action bar, the workspace fills the window */
 @media (min-width:769px){
 html,body{height:100%}body{display:flex;flex-direction:column;height:100vh;overflow:hidden;background:var(--paper)}
@@ -168,6 +169,7 @@ html,body{height:100%}body{display:flex;flex-direction:column;height:100vh;overf
 .hero .pill.sec{background:var(--paper)}
 #resume{margin:0 0 8px!important}
 .app{flex:1;min-height:0;height:auto;margin-top:0;border:0}
+#sbar{display:flex;flex:none;align-items:center;gap:18px;height:28px;padding:0 16px;background:#1B1B1B;color:#cfcfcf;font:600 12px/1 var(--f);border-top:1px solid #333;white-space:nowrap;overflow:hidden}#sbar #sbM{flex:1;overflow:hidden;text-overflow:ellipsis}#sbar b{color:#fff}#sbar .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#009587;margin-right:6px}
 #side{top:0}
 body:not(.side) .nav .wrap{padding-left:140px}#railBtn{display:none!important}
 .nav .navpill{padding:8px 16px;font-size:13px;height:auto;border-radius:999px}
@@ -224,7 +226,7 @@ body.side #sideOpen{display:none}
 .irep .miss{background:#ffe4e8;font-weight:700}
 .ipics{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:10px 0}
 .ipics figure{margin:0;border:2px solid var(--line);border-radius:12px;padding:6px;background:var(--paper);font:700 12px/1.2 var(--f);text-transform:uppercase}
-.ipics figure{position:relative}.ipics .ptag{position:absolute;top:10px;left:10px;z-index:1;border-radius:999px;padding:3px 8px;font:800 10px/1.2 var(--f);background:var(--ink);color:var(--paper)}.ipics .punused{opacity:.62}.ipics .punused .ptag{background:var(--paper);color:var(--ink);border:1px solid var(--ink)}.ipics img{width:100%;aspect-ratio:4/3;object-fit:contain;border-radius:8px;display:block;margin-bottom:5px;background:var(--surface)}
+.scr{border:2px solid var(--line);border-radius:12px;padding:8px 12px;margin:8px 0;background:var(--paper)}.scr summary{cursor:pointer;font:700 13px/1.35 var(--f)}.scr h4{margin:10px 0 4px;font:800 11px/1 var(--f);text-transform:uppercase}.chip2{display:inline-block;margin:2px 4px 2px 0;padding:3px 9px;border:1px solid var(--ink);border-radius:999px;font:600 12px/1.3 var(--f)}.scr i{font-size:12px;color:#777}.ipics figure{position:relative}.ipics .ptag{position:absolute;top:10px;left:10px;z-index:1;border-radius:999px;padding:3px 8px;font:800 10px/1.2 var(--f);background:var(--ink);color:var(--paper)}.ipics .punused{opacity:.62}.ipics .punused .ptag{background:var(--paper);color:var(--ink);border:1px solid var(--ink)}.ipics img{width:100%;aspect-ratio:4/3;object-fit:contain;border-radius:8px;display:block;margin-bottom:5px;background:var(--surface)}
 .ipics figure label{display:block;font:700 11px/1.2 var(--f);text-transform:uppercase;margin:4px 0}
 .ipics select{display:block;width:100%;margin-top:4px;border:2px solid var(--line);border-radius:10px;padding:7px 8px;font:600 13px/1.2 var(--f);background:var(--paper);color:var(--ink)}
 .ipics .lnk{margin-top:6px;width:100%;cursor:pointer;background:var(--paper)}
@@ -451,6 +453,7 @@ button,label,summary{touch-action:manipulation;-webkit-tap-highlight-color:trans
   <div class="links"><button id="footSample">Try the sample</button><button id="footTpl">Blank Excel</button><button id="footTplOld">Blank Excel (old format)</button><a href="https://www.nobroker.in" target="_blank" rel="noopener">nobroker.in</a></div>
 </div></footer>
 
+<div id="sbar" role="status"><span id="sbL">NoBroker Studio</span><span id="sbM"></span><span id="sbR"></span></div>
 <div class="mbar"><button class="pill" data-pdf>Download PDF</button></div>
 <div id="menu" role="dialog" aria-label="Menu"><a href="#photos">Photos</a><a href="#text">Text</a><a href="#design">Design</a><a href="#download">Download</a><a href="#faq">Questions</a><button id="menuClose">Close</button></div>
 
@@ -1086,6 +1089,8 @@ async function importFrom({url, bytes, name, file, fill, src: given, mode: force
       for (const [k, l] of Object.entries(links)) nl[k] = String(l).replace('images/', 'images/' + tag);
       files = nf; links = nl; }
     Object.assign(imPool, files);
+    if (mode === 'all') imScrape = [];
+    imScrape.push({src: (src.url || url || file || 'PDF file').replace(/^https?:\/\/(www\.)?/, '').slice(0, 70), facts: {...(data.facts || {})}, nums: (data.highlights || []).map(x => x[0] + ' ' + x[1]), am: (data.amenities || []).map(x => x[0]), loc: (data.location || []).map(x => x[1] + (x[2] ? ' (' + x[2] + ')' : '')), plans: (data.plans || []).map(x => `${x.type || x.bhk + ' BHK'}${x.carpet ? ' · ' + x.carpet + ' sq ft' : ''}`), pics: Object.keys(files).length});
     if (mode === 'all') newFromImport(data, files, links); else mergePlans(data, files, links, mode === 'fill');
     imLog('Done.'); showImport(data, imPool, mode); ok = true;
     if (lastCands && lastCands.c.length) $('impOut').insertAdjacentHTML('afterbegin', '<button class="pill sec sm" id="impBackList" style="margin:0 0 12px">← Back to the results</button>');
@@ -1105,7 +1110,7 @@ async function mapConnectivity(data){
     data.report.push(['connectivity (map)', `${add.length} places from OpenStreetMap`, r.timed ? 'driving times, with a city-traffic allowance' : 'times estimated from distance']);
   } catch (e) { data.report.push(['connectivity (map)', 'NOT FOUND', e.message]); }
 }
-let lastImport = null, imPool = {}, imSrcN = 1;
+let lastImport = null, imPool = {}, imSrcN = 1, imScrape = [];
 function newFromImport(data, files, links){
   /* pictures are kept as imp_<name> and linked from the images sheet, so "Use as" can move them freely */
   st.files = {}; const pfiles = {}, plinks = {};
@@ -1180,6 +1185,15 @@ function mergePlans(data, files, links, fill){   /* floor plans, carpet areas an
   }
   putSheet('floor_plans', fp); putSheet('images', im); st.txDrawn = false; render();
 }
+function scrapeHTML(){
+  if (!imScrape.length) return '';
+  const FL = {developer: 'Developer', address: 'Address', locality: 'Locality', city: 'City', tagline: 'Tagline', about: 'About', rera: 'RERA'}, chips = a => a.length ? a.map(x => `<span class="chip2">${esc(x)}</span>`).join('') : '<i>nothing</i>';
+  const cards = imScrape.map((r, i) => {
+    const facts = Object.entries(FL).filter(([k]) => r.facts[k]).map(([k, l]) => `<div class="sumrow"><b>${l}</b><span>${esc(String(r.facts[k]).slice(0, 160))}</span></div>`).join('');
+    return `<details class="scr"${i === imScrape.length - 1 ? ' open' : ''}><summary><b>Source ${i + 1}</b> · ${esc(r.src)} · ${r.am.length} amenities · ${r.nums.length} key numbers · ${r.loc.length} places · ${r.plans.length} layouts · ${r.pics} pictures</summary>${facts || '<p class="hint">No society details (developer, address…) found here.</p>'}<h4>Key numbers</h4>${chips(r.nums)}<h4>Amenities</h4>${chips(r.am)}<h4>Connectivity</h4>${chips(r.loc)}<h4>Layouts</h4>${chips(r.plans)}</details>`; }).join('');
+  const all = k => new Set(imScrape.flatMap(r => r[k])).size;
+  return `<h3>What we scraped${imScrape.length > 1 ? ' (all ' + imScrape.length + ' sources)' : ''}</h3><p class="hint">Together: <b>${all('am')}</b> different amenities, <b>${all('nums')}</b> key numbers, <b>${all('loc')}</b> places, <b>${all('plans')}</b> layouts. Open a source to see exactly what it gave. Edit anything under Text.</p>${cards}`;
+}
 function showImport(data, files, mode){
   const miss = r => /NOT FOUND|CHECK|hand/.test(r[1] + ' ' + r[2]);
   imPics = files;
@@ -1191,6 +1205,7 @@ function showImport(data, files, mode){
 <div class="btns" style="margin:10px 0">${mode === 'all' ? '<button class="pill" id="impZip">Save import (.zip)</button>' : ''}<button class="pill sec" id="impSee">See the brochure</button>${IM.canSearch() ? '<button class="pill sec" id="impMore">Not happy? Read another website</button>' : ''}</div>
 <p class="hint">Fill in what is marked under Text, and check every picture.${mode === 'all' ? ' Save the .zip to open this import again later with Upload Excel.' : ''}${IM.canSearch() ? ' Not enough? "Read another website" finds other pages about this building and fills in only what is still missing.' : ''}</p>
 <table class="irep"><tr><th>Item</th><th>Value</th><th>Where</th></tr>${data.report.map(r => `<tr class="${miss(r) ? 'miss' : ''}"><td>${esc(r[0])}</td><td>${esc(String(r[1]))}</td><td>${esc(String(r[2]))}</td></tr>`).join('')}</table>
+${scrapeHTML()}
 ${pics ? `<h3>All pictures (${Object.keys(files).length})</h3><p class="hint">Every picture from every source is here. The ones that matched a place in the brochure are marked <b>✓</b>; the rest say <b>Not used</b> and stay out of the brochure until you choose a place. Wrong place? Change "Use as" and the brochure updates. Download keeps a picture on this device.</p><div class="btns" style="margin:6px 0 10px"><button class="pill sec sm" id="impDlAll">Download all pictures (.zip)</button></div><div class="ipics">${pics}</div>` : ''}`;
 }
 let imPics = {};
@@ -1341,6 +1356,14 @@ const FAQ = [['What goes in the Excel?','One tab, one column per society. Downlo
  ['What if a photo is missing?','The page shows a placeholder and the slot stays on the Still needed list. You can download anyway.']];
 $('qs').innerHTML = FAQ.map(([q, a], i) => `<div class="q"><button aria-expanded="false" aria-controls="qa${i}">${esc(q)}<span class="pl"></span></button><div class="a" id="qa${i}"><div><p>${esc(a)}</p></div></div></div>`).join('');
 $('qs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const q = b.parentElement, o = !q.classList.contains('open'); q.classList.toggle('open', o); b.setAttribute('aria-expanded', o); });
+
+/* status bar at the bottom of the window */
+setInterval(() => { try {
+  const a = $('sbL'); if (!a) return; const n = st.ctx && st.ctx.s && st.ctx.s.name, pg = st.pages && st.pages.length;
+  a.innerHTML = '<span class="dot"></span><b>NoBroker Studio</b>' + (window.NBDesktop ? ' · app' : '');
+  $('sbM').textContent = st.wb ? [n || st.fileName, pg ? 'page ' + (st.cur + 1) + ' of ' + pg : '', imScrape.length ? imScrape.length + ' source' + (imScrape.length > 1 ? 's' : '') + ' read' : '', Object.keys(imPool).length ? Object.keys(imPool).length + ' pictures' : ''].filter(Boolean).join('  ·  ') : 'No brochure open';
+  $('sbR').textContent = 'Saved on this device  ·  © NoBroker';
+} catch { /* not ready */ } }, 1000);
 window.__app = {st, render, S, picks: p => { Object.assign(st.picks, p); return render(); }, ready: () => rendering, showCands, importSeveral};
 drawStyles();
 const keep = NBPersist({st, $, render: () => render(), showErr}); window.NBStore = keep;
