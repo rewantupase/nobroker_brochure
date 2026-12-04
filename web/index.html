@@ -158,6 +158,25 @@ main{overflow:auto;background:var(--surface);position:relative}
 /* history sidebar (like Claude / ChatGPT): full-height panel on the left, the page shifts to the right */
 body.side{padding-left:288px}
 body.side .hero .shot{transform:scale(.78);transform-origin:right bottom}
+/* app-style shell (desktop): no landing page, a slim action bar, the workspace fills the window */
+@media (min-width:769px){
+html,body{height:100%}body{display:flex;flex-direction:column;height:100vh;overflow:hidden;background:var(--paper)}
+.nav{flex:none;border-bottom:1px solid #e6dfd6}.nav .wrap{height:52px;gap:16px;max-width:none;padding-inline:20px}.nav .links{display:none}
+.hero{flex:none;background:var(--paper);color:var(--ink);border-bottom:1px solid #e6dfd6}
+.hero .wrap{max-width:none;padding:10px 20px}.hero .disp,.hero .facts,.hero .shot,.faq,.foot{display:none!important}
+.hero .btns{margin:0}.hero .btns{display:flex;gap:8px;flex-wrap:nowrap}.hero .btns .pill{padding:7px 12px;font-size:12px;white-space:nowrap}
+.hero .pill.sec{background:var(--paper)}
+#resume{margin:0 0 8px!important}
+.app{flex:1;min-height:0;height:auto;margin-top:0;border:0}
+#side{top:0}
+.nav .navpill{padding:8px 16px;font-size:13px;height:auto;border-radius:999px}
+.hero .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.hero .btns{flex:none}.hero .sum{margin:0!important;padding:6px 14px!important;border-width:1px!important;border-radius:12px!important;max-width:none!important;flex:1;min-width:260px}
+.hero .sum *{font-size:13px!important;line-height:1.3!important;margin:0!important}
+.hero .sum h2,.hero .sum b{font-size:14px!important}
+.app main .pill,.app main .seg button{padding:6px 12px!important;font-size:12px!important}.app:not(.imp){grid-template-columns:clamp(380px,32vw,500px) minmax(0,1fr)}
+#rail{padding:16px 12px 16px 16px}
+}
 #side{position:fixed;left:0;top:0;bottom:0;width:288px;z-index:30;background:#1B1B1B;color:#fff;display:flex;flex-direction:column;transform:translateX(-100%);transition:transform .2s ease;border-right:2px solid #000}
 body.side #side{transform:none}
 #side .sdtop{display:flex;gap:8px;align-items:center;padding:14px 12px 8px}
