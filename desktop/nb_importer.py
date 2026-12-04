@@ -67,6 +67,7 @@ KEYS = [  # (setting, label, help, secret)
     ("OPENAI_MODEL", "AI reading: other service model", "Optional. A model that can see pictures, e.g. llama-3.2-90b-vision-preview.", False),
     ("AI_PROVIDER", "AI reading: which one", "Optional: anthropic, gemini or openai. Empty = the first key that is filled in.", False),
     ("AI_MODEL", "AI reading: model name", "Optional. Empty = Claude Sonnet / Gemini 2.5 Flash.", False),
+    ("AI_READER", "AI reading: reader version", "v1 (previous) or v2 (real-estate reader). desktop/ai_eval.py picks the better one.", False),
 ]
 DEFAULTS = {"website_url": "https://nobroker-brochure.pages.dev"}
 
@@ -553,10 +554,36 @@ def api_rank():
 
 import ai_extract as AI     # noqa: E402  (optional AI reading of builder brochures)
 
+AI_CHECK = {"sig": None, "ok": None, "msg": "", "t": 0}
+def _ai_sig():
+    return "|".join(os.environ.get(k, "") for k in ("AI_PROVIDER", "AI_MODEL", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "OPENAI_API_KEY", "OPENAI_BASE_URL", "OPENAI_MODEL"))
+
 @app.get("/api/ai/status")
 def api_ai_status():
-    apply_settings(load_settings()); p, m = AI.provider()
-    return {"configured": bool(p), "provider": p, "model": m}
+    """Is a key set, and did it answer? The check is a tiny request, repeated at most every 30 minutes or when the key changes."""
+    apply_settings(load_settings()); p, m = AI.provider(); sig = _ai_sig()
+    if p and (request.args.get("check") or (AI_CHECK["sig"] != sig) or time.time() - AI_CHECK["t"] > 1800):
+        ok, msg = AI.ping(); AI_CHECK.update(sig=sig, ok=ok, msg=msg, t=time.time())
+    if not p: AI_CHECK.update(sig=sig, ok=None, msg="", t=0)
+    return {"configured": bool(p), "provider": p, "model": m, "reader": AI.reader(), "working": AI_CHECK["ok"], "message": AI_CHECK["msg"]}
+
+AI_FIELDS = ("AI_PROVIDER", "AI_MODEL", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "OPENAI_API_KEY", "OPENAI_BASE_URL", "OPENAI_MODEL", "AI_READER")
+@app.get("/api/settings/ai")
+def api_settings_ai_get():
+    s = load_settings(); secret = {k for k, _, _, sec in KEYS if sec}
+    return {k: (("•" * 8 + s[k][-4:]) if k in secret and s.get(k) else s.get(k, "")) for k in AI_FIELDS}
+
+@app.post("/api/settings/ai")
+def api_settings_ai_set():
+    j = request.get_json(force=True, silent=True) or {}; s = load_settings()
+    for k in AI_FIELDS:
+        if k not in j: continue
+        v = str(j[k] or "").strip()
+        if v.startswith("•"): continue   # masked value sent back unchanged
+        if v: s[k] = v
+        else: s.pop(k, None)
+    save_settings(s); AI_CHECK["sig"] = None
+    return api_ai_status()
 
 @app.post("/api/ai/extract")
 def api_ai_extract():
@@ -568,7 +595,7 @@ def api_ai_extract():
     if not re.fullmatch(r"[0-9a-f]{16}-v[\d.]+", key) or not str(work).startswith(str(ANALYSIS.resolve())) or not (work / "brochure.pdf").is_file(): return {"error": "unknown PDF"}, 404
     p, model = AI.provider()
     if not p: return {"error": "No AI key is set. Add one under Settings."}, 400
-    cache = work / f"ai-{p}-{re.sub(r'[^A-Za-z0-9.-]+', '_', model)}.json"
+    cache = work / f"ai-{p}-{re.sub(r'[^A-Za-z0-9.-]+', '_', model)}-{AI.reader()}.json"
     if cache.exists() and not j.get("refresh"): return cache.read_text(encoding="utf-8"), 200, {"Content-Type": "application/json"}
     try:
         import pymupdf as fitz

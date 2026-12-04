@@ -80,7 +80,11 @@ window.NBPersist = function (env) {
   function setSide(on, keep) { document.body.classList.toggle('side', on); if (!keep) try { localStorage.setItem('nb_side', on ? '1' : '0'); } catch { /* fine */ } }
   (() => { let v = null; try { v = localStorage.getItem('nb_side'); } catch { /* fine */ } setSide(phone() ? false : v === null ? innerWidth >= 1100 : v === '1', true); })();
   $('sideX').addEventListener('click', () => setSide(false)); $('sideOpen').addEventListener('click', () => setSide(true));
-  $('sideNew').addEventListener('click', () => { if (phone()) setSide(false, true); scrollTo({top: 0, behavior: 'smooth'}); });
+  $('sideNew').addEventListener('click', async () => {   /* save what is open, then start clean: no restore, Import opens */
+    try { await save(true); } catch { /* fine */ }
+    try { sessionStorage.setItem('nb_skip_restore', '1'); sessionStorage.setItem('nb_new', '1'); } catch { /* fine */ }
+    location.reload();
+  });
   $('histQ').addEventListener('input', drawHist);
   async function switchTo(k) {
     if (k === curKey) return;

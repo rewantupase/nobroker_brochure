@@ -189,6 +189,18 @@ body.side #side{transform:none}
 #side .sx:hover{border-color:#fff}
 #side .sq{margin:6px 12px 8px;border:2px solid #444;background:#262626;color:#fff;border-radius:12px;padding:9px 12px;font:500 14px/1.2 var(--f)}
 #side .sq::placeholder{color:#999}
+#side .sdfoot{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#side .sset{border:1px solid #555;background:none;color:#ddd;border-radius:999px;padding:6px 12px;font:700 12px/1 var(--f);cursor:pointer}#side .sset:hover{border-color:#fff;color:#fff}
+#setPane{padding:4px 14px 10px;overflow:auto;flex:1}#side.setting #hist,#side.setting .sq{display:none}
+#setPane .sph{display:flex;align-items:center;justify-content:space-between;margin:6px 0 10px}#setPane .sph b{font:800 15px/1 var(--f);text-transform:uppercase}
+#setPane .sx{width:32px;height:32px}
+#setPane label{display:block;margin:0 0 10px;font:700 12px/1.2 var(--f);color:#ccc}#setPane small{font-weight:500;color:#888}
+#setPane input,#setPane select{display:block;width:100%;box-sizing:border-box;margin-top:5px;border:2px solid #444;background:#262626;color:#fff;border-radius:10px;padding:8px 10px;font:500 13px/1.2 var(--f)}
+#setPane .sbtn{display:flex;gap:8px;margin:4px 0 8px}#setPane .ssave{flex:1;background:#fff;color:#000;border:0;border-radius:999px;padding:9px 12px;font:800 12px/1 var(--f);text-transform:uppercase;cursor:pointer}
+#setPane .sclr{background:none;border:1px solid #555;color:#ccc;border-radius:999px;padding:8px 12px;font:700 12px/1 var(--f);cursor:pointer}
+#setPane .spn{font:500 12px/1.4 var(--f);color:#aaa;margin:6px 0}#setPane .ok{color:#7fd6c9}#setPane .bad{color:#ff9aa8}
+#sbar>span{display:inline-flex;align-items:center;height:28px;padding:0!important;margin:0!important;border:0!important}#sbar .sbai{color:#cfcfcf;cursor:pointer;font:600 12px/1 var(--f)!important;text-transform:none!important}#sbar .sbai.on{color:#fff}#sbar .sbai.err{color:#ff9aa8}#setPane label[hidden]{display:none}
+
 #side .hist{flex:1;overflow:auto;padding:0 8px 8px;scrollbar-width:thin;scrollbar-color:#555 #1B1B1B}
 #side .hg{margin:14px 8px 6px;font:800 11px/1 var(--f);text-transform:uppercase;letter-spacing:.08em;color:#999}
 #side .hrow{display:flex;align-items:center;border-radius:12px;margin-bottom:2px;position:relative}
@@ -349,7 +361,21 @@ button,label,summary{touch-action:manipulation;-webkit-tap-highlight-color:trans
   <div class="sdtop"><button class="snew" id="sideNew" type="button">＋ New brochure</button><button class="sx" id="sideX" type="button" aria-label="Hide the history" title="Hide">«</button></div>
   <input class="sq" id="histQ" type="search" placeholder="Search brochures" aria-label="Search brochures">
   <div id="hist" class="hist"></div>
-  <div class="sdfoot">Saved on this device only. Click a brochure to switch to it.</div>
+  <div id="setPane" hidden>
+    <div class="sph"><b>AI reading</b><button class="sx" id="setX" type="button" aria-label="Close settings">×</button></div>
+    <p class="spn" id="setWeb" hidden>The AI reader runs in the Windows and Mac app. In the browser, brochures are read with the built-in rules.</p>
+    <div id="setForm">
+      <label>Service<select id="aiProv"><option value="anthropic">Claude (Anthropic)</option><option value="gemini">Gemini (Google)</option><option value="openai">Other (OpenAI-compatible)</option></select></label>
+      <label>API key<input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste the key"></label>
+      <label id="aiBaseL" hidden>Service address<input id="aiBase" type="text" placeholder="https://api.groq.com/openai/v1"></label>
+      <label>Model <small>(empty = default)</small><input id="aiModel" type="text" placeholder=""></label>
+      <label>Reader<select id="aiReader"><option value="">Previous (v1)</option><option value="v2">Real-estate (v2)</option></select></label>
+      <div class="sbtn"><button class="ssave" id="aiSave" type="button">Save &amp; check</button><button class="sclr" id="aiClear" type="button">Remove key</button></div>
+      <p class="spn" id="aiMsg"></p>
+      <p class="spn">The key stays on this computer. Brochures go to the chosen service only while it reads them.</p>
+    </div>
+  </div>
+  <div class="sdfoot"><span>Saved on this device only.</span><button class="sset" id="setBtn" type="button">Settings</button></div>
 </aside>
 <button id="sideOpen" type="button" aria-label="Show the history">☰ History</button>
 <header class="nav"><div class="wrap">
@@ -453,7 +479,7 @@ button,label,summary{touch-action:manipulation;-webkit-tap-highlight-color:trans
   <div class="links"><button id="footSample">Try the sample</button><button id="footTpl">Blank Excel</button><button id="footTplOld">Blank Excel (old format)</button><a href="https://www.nobroker.in" target="_blank" rel="noopener">nobroker.in</a></div>
 </div></footer>
 
-<div id="sbar" role="status"><span id="sbL">NoBroker Studio</span><span id="sbM"></span><span id="sbR"></span></div>
+<div id="sbar" role="status"><span id="sbL">NoBroker Studio</span><span id="sbM"></span><span class="sbai" id="sbAI" role="button" tabindex="0" title="AI reading settings"></span><span id="sbR"></span></div>
 <div class="mbar"><button class="pill" data-pdf>Download PDF</button></div>
 <div id="menu" role="dialog" aria-label="Menu"><a href="#photos">Photos</a><a href="#text">Text</a><a href="#design">Design</a><a href="#download">Download</a><a href="#faq">Questions</a><button id="menuClose">Close</button></div>
 
@@ -1362,11 +1388,67 @@ setInterval(() => { try {
   const a = $('sbL'); if (!a) return; const n = st.ctx && st.ctx.s && st.ctx.s.name, pg = st.pages && st.pages.length;
   a.innerHTML = '<b>NoBroker Studio</b>' + (window.NBDesktop ? ' · app' : '');
   $('sbM').textContent = st.wb ? [n || st.fileName, pg ? 'page ' + (st.cur + 1) + ' of ' + pg : '', imScrape.length ? imScrape.length + ' source' + (imScrape.length > 1 ? 's' : '') + ' read' : '', Object.keys(imPool).length ? Object.keys(imPool).length + ' pictures' : ''].filter(Boolean).join('  ·  ') : 'No brochure open';
-  $('sbR').textContent = 'Saved on this device  ·  © NoBroker';
+  $('sbR').textContent = '© NoBroker';
 } catch { /* not ready */ } }, 1000);
+
+/* ---- AI reading: settings in the history panel + the state in the bottom bar (desktop apps only) */
+const aiState = {s: null};
+function aiLine(){
+  const el = $('sbAI'); if (!el) return; const a = aiState.s; el.className = 'sbai';
+  if (!window.NBDesktop) { el.textContent = 'AI reader: app only'; return; }
+  if (!a) { el.textContent = 'AI reader: checking…'; return; }
+  const nm = {anthropic: 'Claude', gemini: 'Gemini', openai: 'Other service'}[a.provider] || a.provider;
+  if (!a.configured) el.textContent = 'AI reader: off (no key)';
+  else if (a.working === false) { el.textContent = `AI reader: ${nm} key not working`; el.classList.add('err'); el.title = a.message || ''; }
+  else { el.textContent = `AI reader: ${nm} · ${a.model}${a.reader === 'v2' ? ' · v2' : ''} · connected`; el.classList.add('on'); el.title = 'Key checked and working'; }
+}
+async function aiStatus(check){
+  if (!window.NBDesktop) return aiLine();
+  try { aiState.s = await (await fetch('/api/ai/status' + (check ? '?check=1' : ''))).json(); } catch { aiState.s = {configured: false}; }
+  aiLine(); return aiState.s;
+}
+function openSettings(){
+  $('side').classList.add('setting'); $('setPane').hidden = false; if (!document.body.classList.contains('side')) document.body.classList.add('side');
+  $('setWeb').hidden = !!window.NBDesktop; $('setForm').hidden = !window.NBDesktop;
+  if (window.NBDesktop) fetch('/api/settings/ai').then(r => r.json()).then(v => {
+    const p = v.AI_PROVIDER || (v.ANTHROPIC_API_KEY ? 'anthropic' : v.GEMINI_API_KEY ? 'gemini' : (v.OPENAI_API_KEY || v.OPENAI_BASE_URL) ? 'openai' : 'anthropic');
+    $('aiProv').value = p; $('aiKey').value = {anthropic: v.ANTHROPIC_API_KEY, gemini: v.GEMINI_API_KEY, openai: v.OPENAI_API_KEY}[p] || '';
+    $('aiBase').value = v.OPENAI_BASE_URL || ''; $('aiModel').value = p === 'openai' ? (v.OPENAI_MODEL || v.AI_MODEL || '') : (v.AI_MODEL || ''); $('aiReader').value = v.AI_READER === 'v2' ? 'v2' : '';
+    $('aiBaseL').hidden = p !== 'openai'; aiMsg();
+  }).catch(() => {});
+}
+function closeSettings(){ $('side').classList.remove('setting'); $('setPane').hidden = true; }
+function aiMsg(){ const a = aiState.s, m = $('aiMsg'); if (!m) return; m.className = 'spn';
+  if (!a || !a.configured) m.textContent = 'No key yet: brochures are read with the built-in rules.';
+  else if (a.working === false) { m.textContent = 'This key did not work: ' + (a.message || ''); m.classList.add('bad'); }
+  else { m.textContent = 'Connected. New imports are read by ' + a.model + '.'; m.classList.add('ok'); } }
+$('setBtn').addEventListener('click', () => $('setPane').hidden ? openSettings() : closeSettings());
+$('setX').addEventListener('click', closeSettings);
+$('sbAI').addEventListener('click', openSettings);
+$('aiProv').addEventListener('change', () => { $('aiBaseL').hidden = $('aiProv').value !== 'openai'; $('aiKey').value = ''; });
+async function aiSave(clear){
+  const p = $('aiProv').value, key = clear ? '' : $('aiKey').value.trim(), model = $('aiModel').value.trim();
+  const body = {AI_PROVIDER: clear ? '' : p, AI_READER: $('aiReader').value, AI_MODEL: p === 'openai' ? '' : model};
+  body[{anthropic: 'ANTHROPIC_API_KEY', gemini: 'GEMINI_API_KEY', openai: 'OPENAI_API_KEY'}[p]] = key;
+  if (p === 'openai') { body.OPENAI_BASE_URL = clear ? '' : $('aiBase').value.trim(); body.OPENAI_MODEL = clear ? '' : model; }
+  $('aiMsg').className = 'spn'; $('aiMsg').textContent = 'Checking the key…';
+  try { aiState.s = await (await fetch('/api/settings/ai', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)})).json(); } catch (e) { aiState.s = {configured: false}; }
+  if (clear) $('aiKey').value = ''; aiLine(); aiMsg();
+}
+$('aiSave').addEventListener('click', () => aiSave(false));
+$('aiClear').addEventListener('click', () => aiSave(true));
+aiStatus(); setInterval(() => aiStatus(), 10 * 60 * 1000);
 window.__app = {st, render, S, picks: p => { Object.assign(st.picks, p); return render(); }, ready: () => rendering, showCands, importSeveral};
 drawStyles();
 const keep = NBPersist({st, $, render: () => render(), showErr}); window.NBStore = keep;
-keep.startup().catch(() => false).then(back => { if (!back) $('sampleBtn').click(); });
+keep.startup().catch(() => false).then(async back => {
+  let fresh = false; try { fresh = sessionStorage.getItem('nb_new') === '1'; sessionStorage.removeItem('nb_new'); } catch { /* fine */ }
+  if (!back) $('sampleBtn').click();
+  if (fresh) { /* "+ New brochure": the sample stays as a placeholder (never saved) and Import opens, ready for a name */
+    await new Promise(r => setTimeout(r, 400)); $('resume').hidden = false;
+    $('resume').innerHTML = 'New brochure: type the building name under Import, or upload an Excel. <span style="opacity:.7">(The sample is shown until then and is not saved.)</span>';
+    if ($('impm').hidden) openImport(); setTimeout(() => { $('impName').value = ''; $('impCity').value = ''; $('impName').focus(); }, 250);
+  }
+});
 })();
 </script>
